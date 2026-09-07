@@ -20,8 +20,8 @@ const slugify = (text: string) => {
     .trim()
     .replace(/&/g, '--')
     .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-{2,}/g, '--');
+    .replace(/\s/g, '-')
+    .replace(/-{3,}/g, '--');
 };
 
 export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
@@ -63,6 +63,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
   // Parse markdown with marked
   useEffect(() => {
     const headings: TOCHeading[] = [];
+    const slugCounts = new Map<string, number>();
     const renderer = new marked.Renderer();
 
     renderer.heading = (arg: any) => {
@@ -74,13 +75,21 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         text = arg.text ?? (arg.tokens ? arg.tokens.map((t: any) => t.text ?? t.raw ?? '').join('') : '');
         depth = arg.depth ?? 2;
       }
-      const id = slugify(text);
+      const rawSlug = slugify(text) || 'section';
+      const count = slugCounts.get(rawSlug) ?? 0;
+      slugCounts.set(rawSlug, count + 1);
+      const id = count === 0 ? rawSlug : `${rawSlug}-${count}`;
 
       if (depth <= 3 && text.trim()) {
         headings.push({ id, text: text.trim(), level: depth });
       }
 
-      return `<h${depth} id="${id}">${text}</h${depth}>`;
+      const collapsedSlug = rawSlug.replace(/-+/g, '-');
+      const alias = (collapsedSlug !== rawSlug && count === 0)
+        ? `<span id="${collapsedSlug}" class="anchor-alias" aria-hidden="true"></span>`
+        : '';
+
+      return `${alias}<h${depth} id="${id}">${text}</h${depth}>`;
     };
 
     marked.setOptions({

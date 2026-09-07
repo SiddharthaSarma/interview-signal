@@ -5,7 +5,7 @@
 2. [The Recursion Recipe](#the-recursion-recipe)
 3. [What is Backtracking?](#what-is-backtracking)
 4. [The Backtracking Template](#the-backtracking-template)
-5. [The Subset / Permutation / Combination Family](#the-subset-permutation-combination-family)
+5. [The Subset / Permutation / Combination Family](#the-subset--permutation--combination-family)
 6. [Common Patterns & Problems](#common-patterns--problems)
 7. [Time & Space Complexity](#time--space-complexity)
 8. [Quick Reference](#quick-reference)

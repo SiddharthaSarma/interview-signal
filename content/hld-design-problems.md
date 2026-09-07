@@ -3,7 +3,7 @@
 ## Table of Contents
 1. [How to Use This Guide](#how-to-use-this-guide)
 2. [URL Shortener](#url-shortener)
-3. [News Feed (Twitter/Instagram)](#news-feed)
+3. [News Feed (Twitter/Instagram)](#news-feed-twitterinstagram)
 4. [Chat / Messaging App](#chat--messaging-app)
 5. [Rate Limiter](#rate-limiter)
 6. [Distributed Cache](#distributed-cache)

@@ -75,14 +75,14 @@ export const TableOfContents: React.FC<TableOfContentsProps> = ({
       {/* Headings list */}
       {!collapsed && (
         <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-0.5 text-xs">
-          {headings.map(h => {
+          {headings.map((h, idx) => {
             const isActive = activeId === h.id;
             const indentClass =
               h.level === 1 ? 'pl-2.5' : h.level === 2 ? 'pl-4' : 'pl-6';
 
             return (
               <button
-                key={h.id}
+                key={`${h.id}-${idx}`}
                 onClick={() => onSelectHeading(h.id)}
                 className={`w-full text-left py-1.5 pr-2 rounded-md transition-all truncate block ${indentClass}
                   ${isActive 

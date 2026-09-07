@@ -12,7 +12,7 @@
 9. [Video Streaming](#video-streaming)
 10. [Image & Media Processing Pipeline](#image--media-processing-pipeline)
 11. [Uploading Media Safely](#uploading-media-safely)
-12. [Designing a Video Platform](#designing-a-video-platform)
+12. [Designing a Video Platform](#designing-a-video-platform-worked-example)
 13. [Interview Questions](#interview-questions)
 14. [Quick Reference Card](#quick-reference-card)
 
