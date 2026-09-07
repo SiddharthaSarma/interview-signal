@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interview Preparation</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Marked.js for Markdown parsing -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Highlight.js for code syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/cpp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/typescript.min.js"></script>
+    <!-- Mermaid.js for UML diagram rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head>
+<body>
+    <script>
+        // Apply collapsed states before first paint to avoid flash of open sidebar/TOC
+        document.documentElement.classList.add('no-anim');
+        try {
+            if (localStorage.getItem('sidebar-collapsed') === '1') {
+                document.documentElement.classList.add('sidebar-collapsed-pref');
+            }
+            if (localStorage.getItem('toc-collapsed') === '1') {
+                document.documentElement.classList.add('toc-collapsed-pref');
+            }
+        } catch (e) { /* localStorage unavailable - ignore */ }
+    </script>
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">
+                <h1>Interview Preparation</h1>
+            </div>
+            <button class="sidebar-toggle" id="sidebar-toggle" title="Collapse sidebar">«</button>
+        </div>
+        <ul class="nav-links">
+            <li class="nav-group">Basics</li>
+            <li>
+                <a href="#" data-topic="python">Python Fundamentals</a>
+            </li>
+            <li>
+                <a href="#" data-topic="cpp">C++ Fundamentals</a>
+            </li>
+            <li>
+                <a href="#" data-topic="uml">UML Diagrams</a>
+            </li>
+
+            <li class="nav-group">DSA</li>
+            <li class="active">
+                <a href="#" data-topic="graphs">Graphs</a>
+            </li>
+            <li>
+                <a href="#" data-topic="arrays">Arrays</a>
+            </li>
+            <li>
+                <a href="#" data-topic="linkedlists">Linked Lists</a>
+            </li>
+            <li>
+                <a href="#" data-topic="stacks-queues">Stacks &amp; Queues</a>
+            </li>
+            <li>
+                <a href="#" data-topic="heaps">Heaps</a>
+            </li>
+            <li>
+                <a href="#" data-topic="binary-search">Binary Search</a>
+            </li>
+            <li>
+                <a href="#" data-topic="backtracking">Recursion &amp; Backtracking</a>
+            </li>
+            <li>
+                <a href="#" data-topic="trees">Trees</a>
+            </li>
+            <li>
+                <a href="#" data-topic="tries">Tries</a>
+            </li>
+            <li>
+                <a href="#" data-topic="dynamic-programming">Dynamic Programming</a>
+            </li>
+
+            <li class="nav-group">LLD</li>
+            <li>
+                <a href="#" data-topic="oop">OOP & Design Patterns</a>
+            </li>
+            <li>
+                <a href="#" data-topic="solid-principles">SOLID Principles</a>
+            </li>
+            <li>
+                <a href="#" data-topic="lld-problems">LLD Machine Coding</a>
+            </li>
+            <li>
+                <a href="#" data-topic="lld-parking-lot">LLD: Parking Lot</a>
+            </li>
+            <li>
+                <a href="#" data-topic="lld-rate-limiter">LLD: Rate Limiter</a>
+            </li>
+            <li>
+                <a href="#" data-topic="lld-splitwise">LLD: Splitwise</a>
+            </li>
+            <li>
+                <a href="#" data-topic="lld-elevator-system">LLD: Elevator System</a>
+            </li>
+
+            <li class="nav-group">Frontend</li>
+            <li>
+                <a href="#" data-topic="design-system">Design System</a>
+            </li>
+            <li>
+                <a href="#" data-topic="solid-vue3">SOLID in Vue 3</a>
+            </li>
+            <li>
+                <a href="#" data-topic="newsfeed">News Feed</a>
+            </li>
+            <li>
+                <a href="#" data-topic="autocomplete">Autocomplete</a>
+            </li>
+            <li>
+                <a href="#" data-topic="pinterest">Pinterest Grid</a>
+            </li>
+            <li>
+                <a href="#" data-topic="rich-text-editor">Rich Text Editor</a>
+            </li>
+            <li>
+                <a href="#" data-topic="google-docs">Google Docs (Collab)</a>
+            </li>
+            <li>
+                <a href="#" data-topic="design-tool">Design Tool (Figma-style)</a>
+            </li>
+            <li>
+                <a href="#" data-topic="video-streaming">Video Streaming (Netflix-style)</a>
+            </li>
+
+            <li class="nav-group">HLD</li>
+            <li>
+                <a href="#" data-topic="hld-fundamentals">HLD Fundamentals</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-process">System Design Process</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-radio">RADIO Framework (HLD)</a>
+            </li>
+            <li>
+                <a href="#" data-topic="frontend-radio">RADIO Framework (Frontend)</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-load-balancing">Load Balancing</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-caching">Caching</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-databases">Databases &amp; Storage</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-messaging">Messaging &amp; Async</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-cap">CAP &amp; Consistency</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-cdn">CDN &amp; Media</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-microservices">Microservices</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-distributed">Distributed Systems</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-design-problems">Design Case Studies</a>
+            </li>
+            <li>
+                <a href="#" data-topic="hld-security">Security</a>
+            </li>
+        </ul>
+    </nav>
+
+    <aside class="toc-sidebar" id="toc-sidebar">
+        <div class="toc-header">
+            <span class="toc-title">On this page</span>
+            <button class="toc-toggle" id="toc-toggle" title="Collapse TOC">«</button>
+        </div>
+        <nav class="toc-nav" id="toc-nav">
+            <!-- Populated by script.js -->
+        </nav>
+    </aside>
+
+    <main class="content">
+        <div class="header">
+            <div class="breadcrumb">
+                <span>Home</span> / <span id="current-topic">Graphs</span>
+            </div>
+        </div>
+
+        <article id="markdown-content" class="markdown-body">
+            <div class="loading">Loading content...</div>
+        </article>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

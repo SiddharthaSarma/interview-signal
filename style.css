@@ -1,0 +1,648 @@
+:root {
+    --bg-primary: #0d1117;
+    --bg-secondary: #161b22;
+    --bg-tertiary: #21262d;
+    --text-primary: #e6edf3;
+    --text-secondary: #8b949e;
+    --accent: #58a6ff;
+    --accent-hover: #79c0ff;
+    --border: #30363d;
+    --sidebar-width: 280px;
+    --toc-width: 240px;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    background-color: var(--bg-primary);
+    color: var(--text-primary);
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+    width: var(--sidebar-width);
+    background-color: var(--bg-secondary);
+    border-right: 1px solid var(--border);
+    position: fixed;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 100;
+    transition: transform 0.25s ease, width 0.25s ease;
+}
+
+.sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background-color: var(--bg-secondary);
+    z-index: 1;
+}
+
+.logo {
+    padding: 1.5rem;
+}
+
+.logo h1 {
+    font-size: 1.5rem;
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.sidebar-toggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.85rem;
+    margin-right: 1rem;
+    transition: all 0.2s ease;
+    flex-shrink: 0;
+}
+
+.sidebar-toggle:hover {
+    color: var(--text-primary);
+    border-color: var(--accent);
+}
+
+/* Disable sidebar/TOC transitions during initial load to prevent flash */
+.no-anim .sidebar,
+.no-anim .toc-sidebar {
+    transition: none;
+}
+
+/* Pre-paint collapsed states (applied via inline script before first paint) */
+html.sidebar-collapsed-pref .sidebar {
+    width: 48px;
+}
+
+html.sidebar-collapsed-pref .sidebar .logo,
+html.sidebar-collapsed-pref .sidebar .nav-links {
+    display: none;
+}
+
+html.sidebar-collapsed-pref .sidebar .sidebar-header {
+    justify-content: center;
+    border-bottom: none;
+    padding: 1.2rem 0;
+}
+
+html.sidebar-collapsed-pref .sidebar .sidebar-toggle {
+    margin-right: 0;
+    padding: 0.2rem 0.4rem;
+}
+
+html.sidebar-collapsed-pref .sidebar ~ .content {
+    margin-left: 48px;
+}
+
+html.toc-collapsed-pref .toc-sidebar {
+    width: 40px;
+}
+
+html.toc-collapsed-pref .toc-sidebar .toc-title,
+html.toc-collapsed-pref .toc-sidebar .toc-nav {
+    display: none;
+}
+
+html.toc-collapsed-pref .toc-sidebar .toc-header {
+    justify-content: center;
+    border-bottom: none;
+    padding: 1.2rem 0;
+}
+
+html.toc-collapsed-pref .toc-sidebar .toc-toggle {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    padding: 0.3rem 0.2rem;
+}
+
+html.toc-collapsed-pref .toc-sidebar ~ .content {
+    margin-right: 40px;
+}
+
+/* Collapsed state: shrink to a narrow rail keeping the toggle visible */
+.sidebar.collapsed {
+    width: 48px;
+}
+
+.sidebar.collapsed .logo,
+.sidebar.collapsed .nav-links {
+    display: none;
+}
+
+.sidebar.collapsed .sidebar-header {
+    justify-content: center;
+    border-bottom: none;
+    padding: 1.2rem 0;
+}
+
+.sidebar.collapsed .sidebar-toggle {
+    margin-right: 0;
+    padding: 0.2rem 0.4rem;
+}
+
+.sidebar.collapsed ~ .content {
+    margin-left: 48px;
+}
+
+.nav-links {
+    list-style: none;
+    padding: 1rem 0;
+}
+
+.nav-links li {
+    margin: 0.25rem 0;
+}
+
+.nav-links .nav-group {
+    padding: 1.25rem 1.5rem 0.45rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-secondary);
+    opacity: 0.75;
+    margin-top: 0.25rem;
+}
+
+.nav-links .nav-group:first-child {
+    margin-top: 0;
+}
+
+.nav-links a {
+    display: block;
+    padding: 0.75rem 1.5rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    transition: all 0.2s ease;
+    font-size: 0.95rem;
+}
+
+.nav-links li:not(.nav-group) a {
+    padding-left: 2rem;
+}
+
+.nav-links a:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+}
+
+.nav-links li.active a {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+    border-left: 3px solid var(--accent);
+    padding-left: calc(2rem - 3px);
+}
+
+/* Main Content */
+.content {
+    margin-left: var(--sidebar-width);
+    margin-right: var(--toc-width);
+    flex: 1;
+    padding: 2rem;
+    max-width: calc(1000px + var(--toc-width));
+}
+
+/* TOC Sidebar */
+.toc-sidebar {
+    width: var(--toc-width);
+    background-color: var(--bg-secondary);
+    border-left: 1px solid var(--border);
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    overflow-y: auto;
+    z-index: 90;
+    transition: transform 0.25s ease, width 0.25s ease;
+}
+
+.toc-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background-color: var(--bg-secondary);
+}
+
+.toc-title {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+}
+
+.toc-toggle {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    border-radius: 4px;
+    cursor: pointer;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+
+.toc-toggle:hover {
+    color: var(--text-primary);
+    border-color: var(--accent);
+}
+
+.toc-nav {
+    padding: 0.75rem 0;
+}
+
+.toc-link {
+    display: block;
+    padding: 0.4rem 1rem;
+    color: var(--text-secondary);
+    text-decoration: none;
+    font-size: 0.82rem;
+    line-height: 1.4;
+    border-left: 2px solid transparent;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.toc-link:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+}
+
+.toc-link.active {
+    color: var(--accent);
+    border-left-color: var(--accent);
+    background-color: var(--bg-tertiary);
+}
+
+/* Collapsed state: shrink to a narrow rail keeping the toggle visible */
+.toc-sidebar.collapsed {
+    width: 40px;
+}
+
+.toc-sidebar.collapsed .toc-title,
+.toc-sidebar.collapsed .toc-nav {
+    display: none;
+}
+
+.toc-sidebar.collapsed .toc-header {
+    justify-content: center;
+    border-bottom: none;
+    padding: 1.2rem 0;
+}
+
+.toc-sidebar.collapsed .toc-toggle {
+    writing-mode: vertical-rl;
+    text-orientation: mixed;
+    padding: 0.3rem 0.2rem;
+}
+
+.toc-sidebar.collapsed ~ .content {
+    margin-right: 40px;
+}
+
+.header {
+    margin-bottom: 2rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--border);
+}
+
+.breadcrumb {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.breadcrumb span:last-child {
+    color: var(--accent);
+}
+
+/* Markdown Styles */
+.markdown-body {
+    line-height: 1.7;
+    font-size: 16px;
+}
+
+.markdown-body h1 {
+    font-size: 2rem;
+    margin: 2rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-primary);
+}
+
+.markdown-body h2 {
+    font-size: 1.5rem;
+    margin: 2rem 0 1rem;
+    color: var(--accent);
+}
+
+.markdown-body h3 {
+    font-size: 1.25rem;
+    margin: 1.5rem 0 0.75rem;
+    color: var(--text-primary);
+}
+
+.markdown-body h4 {
+    font-size: 1.1rem;
+    margin: 1.25rem 0 0.5rem;
+    color: var(--text-primary);
+}
+
+.markdown-body p {
+    margin: 1rem 0;
+    color: var(--text-primary);
+}
+
+.markdown-body a {
+    color: var(--accent);
+    text-decoration: none;
+}
+
+.markdown-body a:hover {
+    text-decoration: underline;
+}
+
+.markdown-body ul, .markdown-body ol {
+    margin: 1rem 0;
+    padding-left: 2rem;
+}
+
+.markdown-body li {
+    margin: 0.5rem 0;
+    color: var(--text-primary);
+}
+
+.markdown-body strong {
+    color: var(--text-primary);
+    font-weight: 600;
+}
+
+.markdown-body code {
+    background-color: var(--bg-tertiary);
+    padding: 0.2em 0.4em;
+    border-radius: 4px;
+    font-size: 0.9em;
+    font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+}
+
+.markdown-body pre {
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    margin: 1rem 0;
+    overflow-x: auto;
+}
+
+.markdown-body pre code {
+    background-color: transparent;
+    padding: 0;
+    font-size: 0.9rem;
+    line-height: 1.6;
+}
+
+.markdown-body table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 1rem 0;
+    font-size: 0.95rem;
+}
+
+.markdown-body th, .markdown-body td {
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    text-align: left;
+}
+
+.markdown-body th {
+    background-color: var(--bg-secondary);
+    font-weight: 600;
+}
+
+.markdown-body tr:nth-child(even) {
+    background-color: var(--bg-secondary);
+}
+
+.markdown-body blockquote {
+    border-left: 4px solid var(--accent);
+    padding: 0.5rem 1rem;
+    margin: 1rem 0;
+    background-color: var(--bg-secondary);
+    border-radius: 0 4px 4px 0;
+}
+
+.markdown-body hr {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 2rem 0;
+}
+
+.markdown-body img {
+    max-width: 100%;
+    border-radius: 8px;
+}
+
+/* Loading State */
+.loading {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+    .toc-sidebar {
+        display: none;   /* hide TOC when screen is too narrow */
+    }
+
+    .content {
+        margin-left: var(--sidebar-width);
+        margin-right: 0;
+    }
+}
+
+@media (max-width: 768px) {
+    body {
+        flex-wrap: wrap;
+    }
+
+    .sidebar {
+        width: 100%;
+        height: auto;
+        position: relative;
+        flex: 0 0 100%;
+    }
+
+    .toc-sidebar {
+        display: none;   /* hide TOC on small screens */
+    }
+    
+    .content {
+        margin-left: 0;
+        margin-right: 0;
+        max-width: 100%;
+        padding: 1rem;
+    }
+    
+    .nav-links {
+        display: flex;
+        overflow-x: auto;
+        padding: 0.5rem;
+        align-items: center;
+    }
+    
+    .nav-links li {
+        flex-shrink: 0;
+        margin: 0;
+    }
+    
+    .nav-links a {
+        white-space: nowrap;
+    }
+
+    .nav-links .nav-group {
+        padding: 0.25rem 0.75rem;
+        margin: 0;
+        font-size: 0.7rem;
+    }
+
+    .nav-links li:not(.nav-group) a,
+    .nav-links li.active a {
+        padding-left: 1.5rem;
+    }
+
+    /* Sidebar is inline on mobile - keep it visible even if collapsed state set */
+    .sidebar.collapsed,
+    html.sidebar-collapsed-pref .sidebar {
+        width: 100%;
+    }
+
+    .sidebar.collapsed .logo,
+    .sidebar.collapsed .nav-links,
+    html.sidebar-collapsed-pref .sidebar .logo,
+    html.sidebar-collapsed-pref .sidebar .nav-links {
+        display: block;
+    }
+
+    .sidebar.collapsed .sidebar-header,
+    html.sidebar-collapsed-pref .sidebar .sidebar-header {
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+        padding: 0;
+    }
+
+    .sidebar.collapsed .sidebar-toggle,
+    html.sidebar-collapsed-pref .sidebar .sidebar-toggle {
+        margin-right: 1rem;
+    }
+
+    .sidebar.collapsed ~ .content,
+    html.sidebar-collapsed-pref .sidebar ~ .content {
+        margin-left: 0;
+    }
+}
+
+/* Mermaid Diagrams */
+.mermaid {
+    margin: 1.5rem 0;
+    background-color: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem;
+    overflow-x: auto;
+    text-align: center;
+}
+
+.mermaid svg {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Code Tabs */
+.code-tabs {
+    margin: 1rem 0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.tab-buttons {
+    display: flex;
+    background-color: var(--bg-secondary);
+    border-bottom: 1px solid var(--border);
+}
+
+.tab-button {
+    padding: 0.75rem 1.5rem;
+    background: transparent;
+    border: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-family: inherit;
+    transition: all 0.2s ease;
+    border-bottom: 2px solid transparent;
+}
+
+.tab-button:hover {
+    color: var(--text-primary);
+    background-color: var(--bg-tertiary);
+}
+
+.tab-button.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+    background-color: var(--bg-tertiary);
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+.tab-content pre {
+    margin: 0;
+    border: none;
+    border-radius: 0;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--bg-primary);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--bg-tertiary);
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--border);
+}
