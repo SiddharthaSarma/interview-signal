@@ -1,2 +1,6 @@
 # Command Code agent state
 .commandcode/
+
+# Python bytecode
+__pycache__/
+*.pyc
