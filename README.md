@@ -6,24 +6,38 @@ Interactive interview preparation platform (Data Structures & Algorithms, OOP, d
 
 ### Local Development
 
-1. Navigate to the project directory:
+1. Install dependencies:
 ```bash
-cd dsa
+npm install
 ```
 
-2. Start a local server:
+2. Start the Vite development server:
 ```bash
-# Python 3
-python3 -m http.server 8000
-
-# Or with Node.js (if installed)
-npx serve .
+npm run dev
 ```
 
 3. Open in browser:
 ```
-http://localhost:8000
+http://localhost:3000
 ```
+
+### Production Build
+
+```bash
+npm run build
+```
+
+## Architecture & Standards
+
+- **Runtime & Bundler**: Vite + React 19 + TypeScript
+- **Styling**: Tailwind CSS v4 + Dark-mode optimized GitHub theme
+- **Content Engine**: High-performance Markdown parser (`marked`) with syntax highlighting (`highlight.js`) and UML diagram generation (`mermaid`)
+- **Features**:
+  - Instant client-side search across 44+ topics and categories
+  - Multi-language tabbed code groups (Python, C++, TypeScript, Java)
+  - Interactive table of contents with scroll-spy
+  - One-click copy for code blocks
+  - Reading progress tracking & responsive mobile layout
 
 ## Project Structure
 

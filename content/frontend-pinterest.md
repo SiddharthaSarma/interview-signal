@@ -87,18 +87,64 @@ flowchart LR
 
 ## Data model
 
-### Core state
+### Core state (TypeScript & Object Structure)
 
-```js
-{
-  entities: { pins: { id: { id, imageUrl, width, height, title, saved } } },
+```typescript
+export interface Pin {
+  id: string;
+  imageUrl: string;
+  width: number;
+  height: number;
+  title: string;
+  saved: boolean;
+}
+
+export interface PinPosition {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface MasonryGridState {
+  entities: {
+    pins: Record<string, Pin>;
+  };
   grid: {
-    ids: […], nextCursor,
-    columnCount: 4, columnWidth: 236, gutter: 16,
-    positions: { id: { x, y, w, h } },   // derived — recomputed on resize/new items only
+    ids: string[];
+    nextCursor: string | null;
+    columnCount: number;
+    columnWidth: number;
+    gutter: number;
+    positions: Record<string, PinPosition>; // derived — recomputed on resize/new items only
+    totalHeight: number;
+  };
+}
+```
+
+```javascript
+// Example normalized runtime state
+const state = {
+  entities: {
+    pins: {
+      'pin_1': { id: 'pin_1', imageUrl: 'https://cdn.example.com/p1.jpg', width: 600, height: 800, title: 'Nordic Interior', saved: false },
+      'pin_2': { id: 'pin_2', imageUrl: 'https://cdn.example.com/p2.jpg', width: 600, height: 400, title: 'Coffee Roast Guide', saved: true }
+    }
+  },
+  grid: {
+    ids: ['pin_1', 'pin_2'],
+    nextCursor: 'cursor_page_2',
+    columnCount: 4,
+    columnWidth: 236,
+    gutter: 16,
+    positions: {
+      'pin_1': { id: 'pin_1', x: 0, y: 0, width: 236, height: 315 },
+      'pin_2': { id: 'pin_2', x: 252, y: 0, width: 236, height: 157 }
+    },
     totalHeight: 12480,
   },
-}
+};
 ```
 
 ### Layout source: two candidates
@@ -142,9 +188,25 @@ Option 2 — and if dimensions are genuinely unavailable, render a **fixed aspec
 
 ### Server API
 
+```http
+GET /v1/pins?cursor=cursor_page_1&limit=25 HTTP/1.1
+Host: api.example.com
 ```
-GET /v1/pins?cursor=&limit=25
-→ { items: [{ id, title, imageUrl, width, height }], nextCursor }
+
+Response payload:
+```json
+{
+  "items": [
+    {
+      "id": "pin_1",
+      "title": "Minimalist Studio",
+      "imageUrl": "https://cdn.example.com/pin_1.jpg",
+      "width": 800,
+      "height": 1200
+    }
+  ],
+  "nextCursor": "cursor_page_2"
+}
 ```
 
 **Dimensions in the payload are the contract** — the single most important line in this design.
@@ -174,9 +236,97 @@ Five pins arrive with metadata heights (at width 234): P1=200, P2=300, P3=150, P
 
 `totalHeight = max(colHeights) = 370`, every position `{x, y}` is now known **before a single image byte arrives**. Deterministic, O(n), no measurement — that's the walkthrough the interviewer wants to see.
 
+##### Layout engine implementation in TypeScript
+
+```typescript
+interface PinItem {
+  id: string;
+  width: number;
+  height: number;
+}
+
+interface PinPosition {
+  id: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+interface MasonryLayoutResult {
+  positions: Record<string, PinPosition>;
+  columnHeights: number[];
+  totalHeight: number;
+}
+
+/**
+ * Pure layout function: maps items with metadata to absolute coordinates.
+ * Time complexity: O(N * columnCount), memory: O(N).
+ */
+function computeMasonryLayout(
+  items: PinItem[],
+  containerWidth: number,
+  idealColumnWidth = 236,
+  gutter = 16
+): MasonryLayoutResult {
+  const columnCount = Math.max(1, Math.floor((containerWidth + gutter) / (idealColumnWidth + gutter)));
+  const columnWidth = Math.floor((containerWidth - (columnCount - 1) * gutter) / columnCount);
+  const columnHeights = new Array(columnCount).fill(0);
+  const positions: Record<string, PinPosition> = {};
+
+  for (const item of items) {
+    // 1. Find the column with the minimum height
+    let shortestCol = 0;
+    for (let c = 1; c < columnCount; c++) {
+      if (columnHeights[c] < columnHeights[shortestCol]) {
+        shortestCol = c;
+      }
+    }
+
+    // 2. Compute proportional card height based on intrinsic aspect ratio (zero CLS)
+    const scaledHeight = Math.round((item.height / item.width) * columnWidth);
+    const x = shortestCol * (columnWidth + gutter);
+    const y = columnHeights[shortestCol];
+
+    positions[item.id] = { id: item.id, x, y, width: columnWidth, height: scaledHeight };
+    columnHeights[shortestCol] += scaledHeight + gutter;
+  }
+
+  const totalHeight = Math.max(0, ...columnHeights);
+  return { positions, columnHeights, totalHeight };
+}
+```
+
 #### Windowing: the y-range query
 
 Masonry isn't a flat list — virtualization runs over the layout's **offset map**. Scroll to y=3000 with an 800px viewport and 800px buffer: binary-search the offsets for the range [2200, 4600], render only those pins, absolutely positioned in one scroll container. **Columns are a placement concept, not DOM structure** — the DOM is a flat, position-styled set of cards. Scroll never triggers layout; it only moves the window (binary search over sorted offsets = O(log n)).
+
+```typescript
+/**
+ * Windowed slice: calculates visible pins within viewport bounds plus buffer.
+ */
+function getVisiblePins(
+  positions: Record<string, PinPosition>,
+  scrollTop: number,
+  viewportHeight: number,
+  bufferPx = 800
+): PinPosition[] {
+  const renderTop = Math.max(0, scrollTop - bufferPx);
+  const renderBottom = scrollTop + viewportHeight + bufferPx;
+  const visible: PinPosition[] = [];
+
+  for (const id in positions) {
+    const pos = positions[id];
+    const cardBottom = pos.y + pos.height;
+    // Intersects render window?
+    if (cardBottom >= renderTop && pos.y <= renderBottom) {
+      visible.push(pos);
+    }
+  }
+
+  return visible;
+}
+```
 
 #### Scroll anchoring on relayout — the resize trace
 
@@ -188,6 +338,37 @@ Resize 4 → 6 columns: every position changes, `totalHeight` shrinks:
 | 1 | Relayout (pure function, ms-fast — no image involvement) | Scroll position points at *different content* | `scrollTop = newPos(P17) − viewportOffset` |
 | 2 | — | User is lost mid-grid | Pixel-stable view of P17 |
 
+```typescript
+/**
+ * Re-anchors viewport scroll on resize so the user remains anchored to the same pin.
+ */
+function anchorScrollOnResize(
+  prevPositions: Record<string, PinPosition>,
+  nextPositions: Record<string, PinPosition>,
+  currentScrollTop: number
+): number {
+  // 1. Identify pin nearest to the current top of viewport
+  let anchorPinId: string | null = null;
+  let minDistance = Infinity;
+
+  for (const id in prevPositions) {
+    const dist = Math.abs(prevPositions[id].y - currentScrollTop);
+    if (dist < minDistance) {
+      minDistance = dist;
+      anchorPinId = id;
+    }
+  }
+
+  if (!anchorPinId || !nextPositions[anchorPinId]) {
+    return currentScrollTop;
+  }
+
+  // 2. Recompute scroll position relative to anchor pin's new Y position
+  const viewportOffset = currentScrollTop - prevPositions[anchorPinId].y;
+  return Math.max(0, nextPositions[anchorPinId].y + viewportOffset);
+}
+```
+
 ### Images
 
 #### The pipeline: bytes → paint, stage by stage
@@ -195,7 +376,20 @@ Resize 4 → 6 columns: every position changes, `totalHeight` shrinks:
 1. **Metadata reserves the box** — `aspect-ratio: w/h` from the API payload; layout never waits.
 2. **LQIP/blurhash placeholder** — a ~30-byte blur string decodes to an instant structure preview (real-world: Pinterest/Unsplash both ship these).
 3. **CDN resize to column width** — request `w=236`, and `srcset` 236/472 for DPR 1/2. Never desktop bytes on a phone.
-4. **`img.decode()` before swapping in** — decode off the paint path; swapping a not-yet-decoded image causes the exact jank you were avoiding.
+4. **`img.decode()` before swapping in** — decode off the paint path; swapping a not-yet-decoded image causes the exact jank you were avoiding:
+
+```javascript
+async function loadAndDecodeImage(src) {
+  const img = new Image();
+  img.src = src;
+  // Decode off the main thread before inserting into the DOM
+  if ('decode' in img) {
+    await img.decode();
+  }
+  return img;
+}
+```
+
 5. **Progressive JPEG/AVIF** — the image refines instead of popping.
 
 **The decoded-size arithmetic** (same weapon as the feed's memory math): the *compressed* image is what the network sees, the *decoded bitmap* is what memory sees. A 236×300 card ≈ **283KB decoded**; a 1080-wide image crammed into that same 236px column ≈ **5.9MB decoded** — 20× the memory for identical on-screen pixels. This is why "resize at the CDN" is a memory optimization, not just a bandwidth one.

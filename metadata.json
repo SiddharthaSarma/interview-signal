@@ -1,0 +1,8 @@
+{
+  "name": "Interview Preparation",
+  "description": "Comprehensive interview preparation guide covering DSA, LLD, HLD, and frontend system design.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

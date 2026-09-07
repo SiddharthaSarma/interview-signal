@@ -172,17 +172,18 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph Undirected["Undirected"]
+    subgraph Undirected["Undirected Graph"]
         direction TB
         A1(("A")) --- B1(("B"))
         B1 --- C1(("C"))
-        A1 --- D1(("D"))
-        D1 --- E1(("E"))
+        C1 --- E1(("E"))
+        E1 --- D1(("D"))
+        D1 --- A1
     end
-    subgraph Directed["Directed"]
+    subgraph Directed["Directed Graph"]
         direction TB
-        B2(("B")) --> C2(("C"))
-        A2(("A")) --> B2
+        A2(("A")) --> B2(("B"))
+        B2 --> C2(("C"))
         C2 --> D2(("D"))
     end
     Undirected ~~~ Directed
