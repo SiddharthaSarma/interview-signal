@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { marked } from 'marked';
+import katex from 'katex';
 import hljs from 'highlight.js';
 import mermaid from 'mermaid';
 import { AppTheme, TOCHeading, Topic } from '../types';
@@ -23,6 +24,76 @@ const slugify = (text: string) => {
     .replace(/\s/g, '-')
     .replace(/-{3,}/g, '--');
 };
+
+// KaTeX Block Math Extension ($$ ... $$)
+const blockMathExtension: any = {
+  name: 'blockMath',
+  level: 'block',
+  start(src: string) {
+    return src.indexOf('$$');
+  },
+  tokenizer(src: string) {
+    const match = src.match(/^ *?\$\$([\s\S]*?)\$\$/);
+    if (match) {
+      return {
+        type: 'blockMath',
+        raw: match[0],
+        text: match[1].trim(),
+      };
+    }
+    return undefined;
+  },
+  renderer(token: any) {
+    try {
+      const rendered = katex.renderToString(token.text, {
+        displayMode: true,
+        throwOnError: false,
+      });
+      return `<div class="katex-display-wrapper my-4 overflow-x-auto py-3 px-4 bg-[var(--bg-secondary)]/70 border border-[var(--border)] rounded-lg text-center">\n${rendered}\n</div>\n`;
+    } catch {
+      return token.raw;
+    }
+  },
+};
+
+// KaTeX Inline Math Extension ($ ... $)
+const inlineMathExtension: any = {
+  name: 'inlineMath',
+  level: 'inline',
+  start(src: string) {
+    let index = src.indexOf('$');
+    while (index !== -1) {
+      if (index === 0 || src[index - 1] !== '\\') {
+        return index;
+      }
+      index = src.indexOf('$', index + 1);
+    }
+    return -1;
+  },
+  tokenizer(src: string) {
+    const match = src.match(/^\$([^\$\s\n](?:[^\$\n]*?[^\$\s\n])?)\$/);
+    if (match) {
+      return {
+        type: 'inlineMath',
+        raw: match[0],
+        text: match[1].trim(),
+      };
+    }
+    return undefined;
+  },
+  renderer(token: any) {
+    try {
+      return katex.renderToString(token.text, {
+        displayMode: false,
+        throwOnError: false,
+      });
+    } catch {
+      return token.raw;
+    }
+  },
+};
+
+marked.use({ extensions: [blockMathExtension, inlineMathExtension] });
 
 export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
   content,

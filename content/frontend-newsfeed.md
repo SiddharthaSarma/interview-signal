@@ -249,6 +249,52 @@ function toggleLike(postId) {
 }
 ```
 
+#### Deep Dive: Post Composer with Image Upload Pipeline
+
+Publishing posts with images introduces severe frontend challenges: slow mobile network connections, browser memory crashes during canvas resizing, and jarring layout shifts.
+
+##### 1. Client-Side Pre-Upload Image Compression
+Modern phone cameras take $12\text{MP} - 48\text{MP}$ images resulting in $4\text{MB} - 15\text{MB}$ files. Uploading raw files over mobile 4G/LTE wastes battery and causes frequent timeouts.
+- **Client Compression Strategy**: Before upload, pass the image file through `createImageBitmap()` or `OffscreenCanvas` in a Web Worker:
+  - Downscale image maximum width/height to $1600\text{px}$.
+  - Convert to `image/webp` at `quality: 0.82`.
+  - Typical file reduction: $6.5\text{MB} \rightarrow 380\text{KB}$ (**$94\%$ bandwidth savings**).
+- **Web Worker Offloading**: Image compression is CPU-intensive. Resizing on the main thread freezes scroll frames; always compress in a dedicated Web Worker.
+
+##### 2. Direct-to-Storage Upload with Real Progress Tracking
+Standard `fetch()` does not expose upload progress events. Use `XMLHttpRequest` or `fetch` with `ReadableStream` to power the progress bar:
+
+```typescript
+// 1. Request pre-signed URL
+const { uploadUrl, mediaId } = await api.getPresignedUrl({
+  mimeType: compressedBlob.type,
+  size: compressedBlob.size,
+});
+
+// 2. Direct binary PUT to S3 / GCS
+await new Promise((resolve, reject) => {
+  const xhr = new XMLHttpRequest();
+  xhr.open('PUT', uploadUrl);
+  xhr.setRequestHeader('Content-Type', compressedBlob.type);
+  xhr.upload.onprogress = (e) => {
+    if (e.lengthComputable) {
+      const percent = Math.round((e.loaded / e.total) * 100);
+      updateComposerProgress(percent);
+    }
+  };
+  xhr.onload = () => (xhr.status === 200 ? resolve(xhr.response) : reject(xhr.statusText));
+  xhr.onerror = reject;
+  xhr.send(compressedBlob);
+});
+```
+
+##### 3. Optimistic Feed Insertion & Blob URL Swap
+- When the user taps **Publish**, immediately insert a draft post into the normalized store `entities.posts` with:
+  - `status: 'uploading'`
+  - `previewUrl: URL.createObjectURL(compressedBlob)` (instant local preview, zero latency!)
+- The new post immediately mounts at the top of the feed with an inline progress ring.
+- Once S3 confirms the upload and `POST /api/v1/posts` succeeds, swap `previewUrl` with the CDN URL and call `URL.revokeObjectURL()` to prevent browser memory leaks.
+
 The details that matter: `pending` flag (block double-taps or queue them), idempotent API (retries are safe), and reconciliation **by entity id** — possible only because the store is normalized.
 
 ### User experience

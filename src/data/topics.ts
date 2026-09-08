@@ -7,6 +7,7 @@ export interface TopicMeta {
   /** Path to the markdown source (relative to project root). */
   path: string;
   badge?: string;
+  section?: string;
 }
 
 const TOPIC_META: TopicMeta[] = [
@@ -48,30 +49,45 @@ const TOPIC_META: TopicMeta[] = [
   { id: 'video-streaming', title: 'Video Streaming (Netflix-style)', category: 'Frontend', path: 'content/frontend-video-streaming.md' },
   { id: 'radio-framework', title: 'RADIO Framework (Frontend)', category: 'Frontend', path: 'content/frontend-radio-framework.md' },
 
-  // HLD
-  { id: 'hld-fundamentals', title: 'HLD Fundamentals', category: 'HLD', path: 'content/hld-fundamentals.md' },
-  { id: 'hld-process', title: 'System Design Process', category: 'HLD', path: 'content/hld-system-design-process.md' },
-  { id: 'hld-radio', title: 'RADIO Framework (HLD)', category: 'HLD', path: 'content/hld-radio-framework.md' },
-  { id: 'hld-load-balancing', title: 'Load Balancing', category: 'HLD', path: 'content/hld-load-balancing.md' },
-  { id: 'hld-caching', title: 'Caching', category: 'HLD', path: 'content/hld-caching.md' },
-  { id: 'hld-databases', title: 'Databases & Storage', category: 'HLD', path: 'content/hld-databases.md' },
-  { id: 'hld-messaging', title: 'Messaging & Async', category: 'HLD', path: 'content/hld-messaging.md' },
-  { id: 'hld-cap', title: 'CAP & Consistency', category: 'HLD', path: 'content/hld-cap-consistency.md' },
-  { id: 'hld-cdn', title: 'CDN & Media', category: 'HLD', path: 'content/hld-cdn-media.md' },
-  { id: 'hld-microservices', title: 'Microservices', category: 'HLD', path: 'content/hld-microservices.md' },
-  { id: 'hld-distributed', title: 'Distributed Systems', category: 'HLD', path: 'content/hld-distributed-systems.md' },
-  { id: 'hld-design-problems', title: 'Design Case Studies', category: 'HLD', path: 'content/hld-design-problems.md' },
-  { id: 'hld-security', title: 'Security', category: 'HLD', path: 'content/hld-security.md' },
+  // HLD — Fundamentals & Core Components
+  { id: 'hld-fundamentals', title: 'HLD Fundamentals', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-fundamentals.md' },
+  { id: 'hld-process', title: 'System Design Process', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-system-design-process.md' },
+  { id: 'hld-radio', title: 'RADIO Framework (HLD)', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-radio-framework.md' },
+  { id: 'hld-load-balancing', title: 'Load Balancing', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-load-balancing.md' },
+  { id: 'hld-api-gateway', title: 'API Gateway & Proxies', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-api-gateway.md', badge: 'new' },
+  { id: 'hld-caching', title: 'Caching', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-caching.md' },
+  { id: 'hld-databases', title: 'Databases & Storage', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-databases.md' },
+  { id: 'hld-messaging', title: 'Messaging & Async', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-messaging.md' },
+  { id: 'hld-cap', title: 'CAP & Consistency', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-cap-consistency.md' },
+  { id: 'hld-cdn', title: 'CDN & Media', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-cdn-media.md' },
+  { id: 'hld-microservices', title: 'Microservices', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-microservices.md' },
+  { id: 'hld-distributed', title: 'Distributed Systems', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-distributed-systems.md' },
+  { id: 'hld-security', title: 'Security', category: 'HLD', section: 'Fundamentals & Building Blocks', path: 'content/hld-security.md' },
+
+  // HLD — Real-World Interview Questions
+  { id: 'hld-interview-framework', title: 'Master Interview Approach', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-interview-framework.md', badge: 'guide' },
+  { id: 'hld-design-url-shortener', title: 'Design: URL Shortener', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-url-shortener.md', badge: 'tinyurl' },
+  { id: 'hld-design-news-feed', title: 'Design: News Feed (Twitter)', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-news-feed.md', badge: 'feed' },
+  { id: 'hld-design-instagram', title: 'Design: Photo Feed & Media Upload (Instagram)', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-instagram.md', badge: 'photo' },
+  { id: 'hld-design-chat-system', title: 'Design: Chat App (WhatsApp)', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-chat-system.md', badge: 'chat' },
+  { id: 'hld-design-video-streaming', title: 'Design: Video Platform (YouTube)', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-video-streaming.md', badge: 'video' },
+  { id: 'hld-design-ride-sharing', title: 'Design: Ride-Sharing (Uber)', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-ride-sharing.md', badge: 'geo' },
+  { id: 'hld-design-rate-limiter', title: 'Design: Rate Limiter', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-rate-limiter.md', badge: 'system' },
+  { id: 'hld-design-autocomplete', title: 'Design: Search Autocomplete', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-autocomplete.md', badge: 'search' },
+  { id: 'hld-design-ecommerce', title: 'Design: Flash Sale / Tickets', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-ecommerce.md', badge: 'ecom' },
+  { id: 'hld-design-web-crawler', title: 'Design: Web Crawler', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-web-crawler.md', badge: 'crawler' },
+  { id: 'hld-design-problems', title: 'All Case Studies Overview', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-problems.md', badge: 'all' },
 ];
 
 const CATEGORY_ORDER: Category[] = ['Basics', 'DSA', 'LLD', 'Frontend', 'HLD'];
 
-export const TOPICS: Topic[] = TOPIC_META.map(({ id, title, category, path, badge }) => ({
+export const TOPICS: Topic[] = TOPIC_META.map(({ id, title, category, path, badge, section }) => ({
   id,
   title,
   category,
   path,
   badge,
+  section,
 }));
 
 export const NAV_GROUPS: NavGroup[] = CATEGORY_ORDER.map(name => ({

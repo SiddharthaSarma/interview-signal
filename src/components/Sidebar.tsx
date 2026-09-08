@@ -51,6 +51,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }));
   };
 
+  const totalTopics = useMemo(() => {
+    return navGroups.reduce((acc, g) => acc + g.topics.length, 0);
+  }, [navGroups]);
+
   const filteredGroups = useMemo(() => {
     if (!searchQuery.trim()) return navGroups;
     const q = searchQuery.toLowerCase();
@@ -178,38 +182,64 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {/* Topics in category */}
                 {(!isCatCollapsed || collapsed) && (
                   <ul className="space-y-0.5">
-                    {group.topics.map(topic => {
+                    {group.topics.map((topic, index) => {
                       const isActive = currentTopic.id === topic.id;
+                      const prevTopic = index > 0 ? group.topics[index - 1] : null;
+                      const showSectionHeader = !collapsed && topic.section && (!prevTopic || prevTopic.section !== topic.section);
+
                       return (
-                        <li key={topic.id}>
-                          <button
-                            onClick={() => {
-                              onSelectTopic(topic);
-                              if (window.innerWidth < 1024) onCloseMobile();
-                            }}
-                            title={collapsed ? topic.title : undefined}
-                            className={`w-full text-left flex items-center gap-2 rounded-lg transition-all text-xs font-medium
-                              ${collapsed 
-                                ? 'justify-center p-2.5' 
-                                : 'px-2.5 py-1.5'
-                              }
-                              ${isActive 
-                                ? 'bg-[var(--accent-subtle)] text-[var(--accent)] font-semibold shadow-xs border border-[var(--border-highlight)]' 
-                                : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]/50 hover:text-[var(--text-primary)]'
-                              }
-                            `}
-                          >
-                            {collapsed ? (
-                              <span
-                                className={`w-2 h-2 rounded-full shrink-0 ${
-                                  isActive ? 'bg-[var(--accent)]' : 'bg-[var(--text-muted)]'
-                                }`}
-                              />
-                            ) : (
-                              <span className="truncate">{topic.title}</span>
-                            )}
-                          </button>
-                        </li>
+                        <React.Fragment key={topic.id}>
+                          {showSectionHeader && (
+                            <li className="pt-2.5 pb-1 px-2 flex items-center gap-2 select-none">
+                              <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--accent)] opacity-85">
+                                {topic.section}
+                              </span>
+                              <div className="flex-1 h-px bg-[var(--border)] opacity-60" />
+                            </li>
+                          )}
+                          <li>
+                            <button
+                              onClick={() => {
+                                onSelectTopic(topic);
+                                if (window.innerWidth < 1024) onCloseMobile();
+                              }}
+                              title={collapsed ? topic.title : undefined}
+                              className={`w-full text-left flex items-center gap-2 rounded-lg transition-all text-xs font-medium
+                                ${collapsed 
+                                  ? 'justify-center p-2.5' 
+                                  : 'px-2.5 py-1.5'
+                                }
+                                ${isActive 
+                                  ? 'bg-[var(--accent-subtle)] text-[var(--accent)] font-semibold shadow-xs border border-[var(--border-highlight)]' 
+                                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]/50 hover:text-[var(--text-primary)]'
+                                }
+                              `}
+                            >
+                              {collapsed ? (
+                                <span
+                                  className={`w-2 h-2 rounded-full shrink-0 ${
+                                    isActive ? 'bg-[var(--accent)]' : 'bg-[var(--text-muted)]'
+                                  }`}
+                                />
+                              ) : (
+                                <>
+                                  <span className="truncate flex-1">{topic.title}</span>
+                                  {topic.badge && (
+                                    <span className={`shrink-0 text-[9px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider ${
+                                      topic.badge === 'new' 
+                                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' 
+                                        : topic.badge === 'guide'
+                                        ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                                        : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
+                                    }`}>
+                                      {topic.badge}
+                                    </span>
+                                  )}
+                                </>
+                              )}
+                            </button>
+                          </li>
+                        </React.Fragment>
                       );
                     })}
                   </ul>
@@ -228,7 +258,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Footer info */}
         {!collapsed && (
           <div className="p-3 border-t border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] text-[var(--text-muted)] flex items-center justify-between shrink-0">
-            <span className="font-mono">44 Topics</span>
+            <span className="font-mono">{totalTopics} Topics</span>
             <span className="bg-[var(--bg-tertiary)] text-[var(--text-secondary)] px-2 py-0.5 rounded text-[10px] font-mono">
               DSA &bull; LLD &bull; HLD
             </span>

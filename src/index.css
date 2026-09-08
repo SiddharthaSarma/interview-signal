@@ -411,3 +411,32 @@ code, pre, kbd {
 .mermaid-wrapper svg .classGroup text {
   fill: var(--text-primary) !important;
 }
+
+/* KaTeX Math Equations Styling */
+.katex {
+  color: var(--text-primary);
+  font-size: 1.05em;
+  text-rendering: geometricPrecision;
+}
+
+.katex .mord.text {
+  color: var(--text-secondary);
+  font-family: inherit;
+}
+
+.katex-display-wrapper {
+  background-color: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.3);
+  transition: border-color 0.2s ease;
+}
+
+.katex-display-wrapper:hover {
+  border-color: var(--border-highlight);
+}
+
+.katex-display-wrapper .katex-display {
+  margin: 0.5rem 0;
+}
+

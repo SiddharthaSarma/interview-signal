@@ -5,7 +5,8 @@ import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { TableOfContents } from './components/TableOfContents';
 import { MarkdownViewer } from './components/MarkdownViewer';
-import { Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { NewsFeedInteractive } from './components/NewsFeedInteractive';
+import { Loader2, AlertCircle, RefreshCw, Sparkles, BookOpen } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [currentTopic, setCurrentTopic] = useState<Topic>(() => {
@@ -46,6 +47,9 @@ export const App: React.FC = () => {
 
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [headings, setHeadings] = useState<TOCHeading[]>([]);
+  const [feedViewMode, setFeedViewMode] = useState<'interactive' | 'notes'>('interactive');
+
+  const isNewsFeedTopic = ['newsfeed', 'hld-design-news-feed', 'hld-design-instagram'].includes(currentTopic.id);
 
   // Apply data-theme attribute on document root and body
   useEffect(() => {
@@ -192,13 +196,56 @@ export const App: React.FC = () => {
           )}
 
           {!loading && !error && (
-            <MarkdownViewer
-              content={content}
-              topic={currentTopic}
-              currentTheme={theme}
-              onHeadingsExtracted={setHeadings}
-              onNavigateTopicByPath={handleNavigateTopicByPath}
-            />
+            <>
+              {isNewsFeedTopic && (
+                <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mb-4">
+                  <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-2 rounded-2xl bg-[var(--bg-secondary)] border border-[var(--border)] shadow-xs">
+                    <div className="flex items-center gap-1.5 bg-[var(--bg-tertiary)]/70 p-1 rounded-xl">
+                      <button
+                        onClick={() => setFeedViewMode('interactive')}
+                        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                          feedViewMode === 'interactive'
+                            ? 'bg-[var(--accent)] text-[var(--bg-primary)] shadow-sm font-bold'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Interactive Feed & Image Uploader</span>
+                      </button>
+                      <button
+                        onClick={() => setFeedViewMode('notes')}
+                        className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                          feedViewMode === 'notes'
+                            ? 'bg-[var(--accent)] text-[var(--bg-primary)] shadow-sm font-bold'
+                            : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                        }`}
+                      >
+                        <BookOpen className="w-3.5 h-3.5" />
+                        <span>System Design Notes & Calculations</span>
+                      </button>
+                    </div>
+                    <div className="flex items-center gap-2 px-2 text-[11px] text-[var(--text-muted)] font-mono">
+                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                      <span>Direct-to-S3 Upload Simulator</span>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {isNewsFeedTopic && feedViewMode === 'interactive' ? (
+                <div className="px-4 sm:px-6 lg:px-8">
+                  <NewsFeedInteractive />
+                </div>
+              ) : (
+                <MarkdownViewer
+                  content={content}
+                  topic={currentTopic}
+                  currentTheme={theme}
+                  onHeadingsExtracted={setHeadings}
+                  onNavigateTopicByPath={handleNavigateTopicByPath}
+                />
+              )}
+            </>
           )}
         </main>
 

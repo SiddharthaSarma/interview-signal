@@ -17,6 +17,7 @@ export interface Topic {
   path: string;
   badge?: string;
   description?: string;
+  section?: string;
 }
 
 export interface NavGroup {
