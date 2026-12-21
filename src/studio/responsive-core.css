@@ -1,0 +1,2514 @@
+/* ==========================================================================
+   Signal — responsive & adaptive layer (core)
+   App shell + Today / Learn / Track / Lesson / Search palette.
+   Loaded after studio.css. Media queries only (plus reduced-motion / hover
+   preference guards at the end) — no base component styles live here.
+
+   Breakpoints descend:
+   1280 → 1180 → 1120 → 1079 (rail becomes drawer) → 1000 → 980 → 960 → 900
+   → 767 (bottom tab bar) → 760 → 700 → 680 → 640 → 600 → 560 → 480 → 420 → 380
+   ========================================================================== */
+
+/* ==========================================================================
+   ≤1280 — rail still visible; ease page + card padding
+   ========================================================================== */
+@media (max-width: 1280px) {
+  .topbar {
+    padding: 0 30px;
+    gap: 14px;
+  }
+  .page {
+    padding: 36px 32px 84px;
+  }
+  .topbar-current {
+    max-width: 34vw;
+  }
+
+  /* Today */
+  .today-tracks,
+  .today-lower {
+    margin-top: 48px;
+  }
+  .resume-card {
+    padding: 28px 28px;
+    gap: 20px;
+  }
+
+  /* Learn */
+  .learn-track {
+    grid-template-columns: 172px minmax(0, 1fr);
+  }
+  .learn-track-cover {
+    padding: 23px 22px 21px;
+  }
+  .learn-track-body {
+    padding: 23px 26px 20px;
+  }
+
+  /* Track */
+  .track-hero {
+    padding: 38px 38px 34px;
+    gap: 30px;
+  }
+
+  /* Lesson */
+  .lesson-layout {
+    gap: 40px;
+  }
+}
+
+/* ==========================================================================
+   ≤1180 — comfortable two-column tablet-with-rail; lesson outline retires
+   ========================================================================== */
+@media (max-width: 1180px) {
+  .topbar {
+    padding: 0 24px;
+    gap: 12px;
+  }
+  .topbar-current {
+    max-width: 30vw;
+  }
+  .search-trigger {
+    min-width: 220px;
+  }
+  .page {
+    padding: 32px 26px 76px;
+  }
+
+  /* Today */
+  .today-tracks,
+  .today-lower {
+    margin-top: 46px;
+  }
+  .resume-card {
+    min-height: 320px;
+    padding: 26px 24px;
+    gap: 18px;
+  }
+  .resume-title {
+    font-size: clamp(2rem, 2.9vw, 2.75rem);
+  }
+  .resume-promise {
+    margin-top: 12px;
+  }
+  .resume-meta {
+    margin-top: 15px;
+  }
+  .resume-actions {
+    padding-top: 20px;
+    gap: 8px;
+  }
+  .plan-card {
+    padding: 23px 22px 18px;
+  }
+
+  /* Today tracks: 2-up grid, every card equal */
+  .track-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .track-card,
+  .track-card:nth-child(n + 4) {
+    grid-column: span 1;
+    min-height: 212px;
+  }
+
+  /* Learn: slimmer cover column */
+  .learn-track {
+    grid-template-columns: 166px minmax(0, 1fr);
+  }
+  .learn-track-cover {
+    padding: 22px 20px 20px;
+  }
+  .learn-track-index {
+    font-size: 48px;
+  }
+  .learn-track-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+  }
+  .learn-track-icon svg {
+    width: 30px;
+    height: 30px;
+  }
+  .learn-track-body {
+    padding: 22px 24px 19px;
+  }
+
+  /* Track */
+  .module-block {
+    gap: 30px;
+  }
+
+  /* Lesson: single-column article; sticky aside is hidden below this width */
+  .lesson-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    max-width: 860px;
+    margin-inline: auto;
+  }
+  .lesson-article {
+    max-width: none;
+  }
+  .lesson-aside {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   ≤1120 — Today hero collapses to a single column
+   ========================================================================== */
+@media (max-width: 1120px) {
+  .today-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .resume-card {
+    min-height: 300px;
+    padding: 30px 30px 28px;
+    gap: 22px;
+  }
+  .resume-card-copy {
+    max-width: 620px;
+  }
+  .resume-title {
+    font-size: clamp(2.15rem, 4.3vw, 2.9rem);
+  }
+  .plan-card {
+    padding: 24px 24px 19px;
+  }
+  .plan-title {
+    font-size: 30px;
+  }
+}
+
+/* ==========================================================================
+   ≤1079 — the rail becomes an off-canvas drawer + topbar gains menu/theme
+   ========================================================================== */
+@media (max-width: 1079px) {
+  .rail {
+    width: min(300px, 86vw);
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    visibility: hidden;
+    transform: translateX(-105%);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, visibility 0s linear 0.25s;
+    box-shadow: none;
+    will-change: transform;
+  }
+  .rail.is-open {
+    visibility: visible;
+    transform: translateX(0);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, visibility 0s linear 0s;
+    box-shadow: 24px 0 64px -22px rgba(7, 13, 11, 0.62);
+  }
+  .rail-close {
+    display: inline-flex;
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+  }
+  .rail-head {
+    padding-top: 4px;
+  }
+  .rail-label {
+    margin-top: 22px;
+  }
+  .rail-link {
+    padding: 11px 11px;
+  }
+  .rail-track {
+    padding: 9px 11px;
+  }
+
+  .rail-backdrop {
+    animation: fadeIn 0.2s ease both;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+
+  .app-main {
+    margin-left: 0;
+  }
+  .topbar {
+    padding: 0 24px;
+  }
+  .topbar-menu {
+    display: inline-flex;
+  }
+  .topbar-theme {
+    display: inline-flex;
+  }
+  .topbar-menu,
+  .topbar-theme {
+    width: 44px;
+    height: 44px;
+  }
+  .topbar-current {
+    max-width: 32vw;
+  }
+  .search-trigger {
+    min-width: 230px;
+  }
+  .page {
+    padding: 34px 28px 84px;
+  }
+  .today-tracks,
+  .today-lower {
+    margin-top: 46px;
+  }
+}
+
+/* ==========================================================================
+   ≤1000 — Track hero stacks; readiness ring becomes a compact row under copy
+   ========================================================================== */
+@media (max-width: 1000px) {
+  .track-hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 22px;
+    padding: 34px 34px 30px;
+  }
+  .track-hero-copy {
+    max-width: none;
+  }
+  .track-hero-orbit {
+    width: 340px;
+    height: 340px;
+    right: -110px;
+    top: -140px;
+    opacity: 0.82;
+  }
+  .track-hero-side {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px 16px;
+    width: 100%;
+    min-width: 0;
+    flex-shrink: 1;
+    padding-top: 20px;
+    border-top: 1px solid rgba(250, 244, 229, 0.18);
+    text-align: left;
+  }
+  .track-hero-ring {
+    width: 104px !important;
+    height: 104px !important;
+  }
+  .track-hero-ring svg {
+    width: 100%;
+    height: 100%;
+  }
+  .track-hero-ring .ring-number {
+    font-size: 36px;
+  }
+  .track-hero-readiness {
+    margin: 0;
+    font-size: 24px;
+  }
+  .track-hero-readiness-sub {
+    margin: 0;
+  }
+  .track-hero-breakdown {
+    justify-content: flex-start;
+    gap: 16px;
+    width: auto;
+    margin: 0 0 0 auto;
+    padding-top: 0;
+    border-top: 0;
+  }
+  .track-modules {
+    margin-top: 40px;
+  }
+}
+
+/* ==========================================================================
+   ≤980 — Today lower row (question + method) collapses to one column
+   ========================================================================== */
+@media (max-width: 980px) {
+  .today-lower {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    margin-top: 44px;
+  }
+}
+
+/* ==========================================================================
+   ≤960 — Page heads and section heads wrap/stack; notes align left
+   ========================================================================== */
+@media (max-width: 960px) {
+  .page-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 22px;
+    margin-bottom: 28px;
+  }
+  .page-head-stats {
+    justify-content: flex-start;
+    flex-shrink: 1;
+    max-width: none;
+    padding-bottom: 0;
+    gap: 14px 28px;
+  }
+  .section-head {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 24px;
+    margin-bottom: 22px;
+  }
+  .section-head--compact {
+    align-items: center;
+    margin-bottom: 18px;
+  }
+  .section-head > .text-link {
+    flex-shrink: 0;
+  }
+  .section-note {
+    max-width: 560px;
+    text-align: left;
+  }
+  .section-head .section-note {
+    max-width: 540px;
+  }
+}
+
+/* ==========================================================================
+   ≤900 — Learn cover turns into a horizontal banner; Track modules stack
+   ========================================================================== */
+@media (max-width: 900px) {
+  .topbar {
+    padding: 0 20px;
+  }
+  .search-trigger {
+    min-width: 190px;
+  }
+  .page {
+    padding: 32px 24px 80px;
+  }
+
+  /* Learn: banner cover over a full-width body */
+  .learn-track {
+    grid-template-columns: minmax(0, 1fr);
+    border-radius: 26px;
+  }
+  .learn-track-cover {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px 14px;
+    min-height: 140px;
+    padding: 20px 24px;
+  }
+  .learn-track-cover::after {
+    right: -50px;
+    bottom: -108px;
+  }
+  .learn-track-index {
+    font-size: 50px;
+    line-height: 1;
+  }
+  .learn-track-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+  }
+  .learn-track-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+  .learn-track-cover-label {
+    margin-left: auto;
+  }
+  .learn-track-body {
+    padding: 22px 24px 20px;
+  }
+  .learn-track-head {
+    gap: 18px;
+  }
+
+  /* Track: module heading above its lesson list */
+  .module-block {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+    padding: 26px 0 28px;
+  }
+  .module-head {
+    gap: 12px;
+  }
+  .module-index {
+    font-size: 42px;
+  }
+  .module-title {
+    font-size: 28px;
+  }
+  .module-summary {
+    max-width: 560px;
+  }
+  .module-lessons {
+    gap: 9px;
+  }
+  .track-modules {
+    margin-top: 38px;
+  }
+  .track-prove {
+    padding-top: 28px;
+  }
+}
+
+/* ==========================================================================
+   ≤767 — phone chrome: 64px topbar, icon search, bottom tab bar, page rhythm
+   ========================================================================== */
+@media (max-width: 767px) {
+  :root {
+    --topbar-h: 64px;
+  }
+
+  /* ---- Topbar ---- */
+  .topbar {
+    height: 64px;
+    padding: 0 14px;
+    gap: 8px;
+  }
+  .topbar-left {
+    gap: 7px;
+  }
+  .topbar-context {
+    gap: 6px;
+    font-size: 11.5px;
+  }
+  .topbar-current {
+    max-width: 38vw;
+    font-size: 12.5px;
+  }
+  .topbar-actions {
+    gap: 5px;
+  }
+  .topbar-menu,
+  .topbar-theme {
+    width: 44px;
+    height: 44px;
+  }
+  .search-trigger {
+    flex-shrink: 0;
+    justify-content: center;
+    gap: 0;
+    width: 44px;
+    height: 44px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .search-trigger-text,
+  .search-trigger-kbd {
+    display: none;
+  }
+  .search-trigger svg {
+    flex-shrink: 0;
+  }
+  .streak-pill {
+    height: 44px;
+    min-width: 44px;
+    justify-content: center;
+    padding: 0 11px;
+    gap: 4px;
+    font-size: 10.5px;
+  }
+  .streak-pill svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  /* ---- Bottom tab bar (base is display:none) ---- */
+  .bottom-nav {
+    display: flex;
+    position: fixed;
+    inset: auto 0 0 0;
+    z-index: 50;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line-soft);
+    background: var(--surface-glass);
+    box-shadow: 0 -16px 36px -28px rgba(15, 31, 26, 0.5);
+    backdrop-filter: blur(18px) saturate(1.25);
+    -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  }
+  .bottom-nav-link {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-width: 0;
+    min-height: 50px;
+    padding: 5px 2px;
+    border-radius: 14px;
+    color: var(--ink-soft);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    text-align: center;
+    white-space: nowrap;
+    transition: color 0.16s ease, background-color 0.16s ease;
+  }
+  .bottom-nav-link svg {
+    flex-shrink: 0;
+    opacity: 0.82;
+  }
+  .bottom-nav-link:hover {
+    color: var(--ink);
+  }
+  .bottom-nav-link.is-active {
+    color: var(--signal-deep);
+    background: var(--signal-soft);
+  }
+  .bottom-nav-link.is-active svg {
+    opacity: 1;
+  }
+
+  /* ---- Page rhythm & shared atoms ---- */
+  .page {
+    padding: 26px 16px calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+  .display {
+    font-size: clamp(2.35rem, 9.6vw, 3.15rem);
+    line-height: 1.02;
+  }
+  .today-title {
+    margin-top: 14px;
+    font-size: clamp(2.45rem, 10.4vw, 3.4rem);
+    line-height: 1;
+  }
+  .lesson-title {
+    font-size: clamp(2.25rem, 9.6vw, 3rem);
+    line-height: 1.01;
+  }
+  .page-title {
+    margin-top: 14px;
+  }
+  .page-lede {
+    margin-top: 14px;
+  }
+  .lede {
+    font-size: 15px;
+    line-height: 1.64;
+  }
+  .section-title {
+    font-size: clamp(1.75rem, 7vw, 2.2rem);
+  }
+  .section-head--compact {
+    margin-bottom: 16px;
+  }
+  .section-head:not(.section-head--compact) {
+    margin-bottom: 18px;
+  }
+  .back-link {
+    margin-bottom: 16px;
+    padding: 3px 0;
+    font-size: 11.5px;
+  }
+  .eyebrow {
+    gap: 6px;
+  }
+
+  /* ---- Today ---- */
+  .today-intro {
+    margin-bottom: 24px;
+  }
+  .today-lede {
+    margin-top: 14px;
+  }
+  .today-hero-grid {
+    gap: 14px;
+  }
+  .resume-card {
+    min-height: 0;
+    padding: 26px 24px 24px;
+    gap: 18px;
+    border-radius: 26px;
+  }
+  .resume-title {
+    margin-top: 10px;
+    font-size: clamp(2rem, 6.6vw, 2.75rem);
+  }
+  .resume-promise {
+    margin-top: 11px;
+    font-size: 12.5px;
+    line-height: 1.62;
+  }
+  .resume-meta {
+    margin-top: 14px;
+  }
+  .resume-actions {
+    padding-top: 19px;
+    gap: 8px;
+  }
+  .resume-card-side {
+    padding-left: 4px;
+  }
+  .plan-card {
+    padding: 22px 20px 18px;
+    border-radius: 26px;
+  }
+  .today-tracks,
+  .today-lower {
+    margin-top: 40px;
+  }
+
+  /* ---- Learn ---- */
+  .learn-tracks {
+    gap: 14px;
+  }
+  .learn-track-cover {
+    min-height: 118px;
+    padding: 16px 18px;
+    gap: 8px 12px;
+  }
+  .learn-track-index {
+    font-size: 42px;
+  }
+  .learn-track-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+  }
+  .learn-track-icon svg {
+    width: 25px;
+    height: 25px;
+  }
+  .learn-track-body {
+    padding: 19px 18px 17px;
+  }
+  .learn-track-head {
+    gap: 14px;
+  }
+  .learn-track-title {
+    font-size: clamp(1.72rem, 6.4vw, 2rem);
+  }
+  .learn-track-tagline {
+    margin-top: 5px;
+    font-size: 19px;
+  }
+  .learn-track-desc {
+    margin-top: 12px;
+    font-size: 12.5px;
+    line-height: 1.66;
+  }
+  .learn-track-outcome {
+    margin-top: 13px;
+    padding: 10px 12px 11px;
+  }
+  .learn-track-foot {
+    padding-top: 15px;
+    gap: 10px 12px;
+  }
+  .learn-track-meta {
+    gap: 4px 12px;
+  }
+
+  /* ---- Track ---- */
+  .track-hero {
+    padding: 28px 24px 25px;
+    gap: 20px;
+    border-radius: 26px;
+  }
+  .track-hero-title {
+    font-size: clamp(2.55rem, 8.8vw, 3.7rem);
+    line-height: 0.98;
+  }
+  .track-hero-tagline {
+    margin-top: 10px;
+  }
+  .track-hero-desc {
+    margin-top: 12px;
+  }
+  .track-hero-outcome {
+    margin-top: 16px;
+    padding: 11px 13px 12px;
+  }
+  .track-hero-actions {
+    margin-top: 20px;
+    gap: 11px 16px;
+  }
+  .track-hero-meta {
+    gap: 4px 5px;
+    font-size: 8.5px;
+    line-height: 1.7;
+  }
+  .track-modules {
+    margin-top: 32px;
+  }
+  .module-block {
+    gap: 13px;
+    padding: 22px 0 24px;
+  }
+  .module-index {
+    font-size: 38px;
+  }
+  .module-title {
+    font-size: 26px;
+  }
+  .module-summary {
+    max-width: none;
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  .track-prove {
+    padding-top: 24px;
+  }
+  .track-prove-head {
+    margin-bottom: 18px;
+  }
+  .track-sources {
+    margin-top: 24px;
+    padding-top: 18px;
+  }
+  .source-link {
+    padding: 7px 10px;
+    font-size: 10.5px;
+  }
+  .track-end {
+    margin-top: 24px;
+  }
+
+  /* ---- Lesson ---- */
+  .lesson-hero {
+    margin-bottom: 22px;
+  }
+  .lesson-hero-eyebrow {
+    margin-bottom: 13px;
+    gap: 6px;
+    font-size: 8.5px;
+    line-height: 1.6;
+  }
+  .lesson-kicker {
+    margin-bottom: 7px;
+  }
+  .lesson-promise {
+    margin-top: 14px;
+    font-size: 15px;
+    line-height: 1.62;
+  }
+  .lesson-meta-row {
+    margin-top: 16px;
+    gap: 5px 9px;
+    font-size: 8.5px;
+  }
+  .mental-model {
+    margin: 22px 0 26px;
+    padding: 20px 20px 21px;
+    border-radius: 22px;
+  }
+  .mental-model::after {
+    right: 12px;
+    bottom: -38px;
+    font-size: 128px;
+  }
+  .mental-label {
+    margin-bottom: 8px;
+    font-size: 8.5px;
+  }
+  .mental-text {
+    font-size: clamp(1.4rem, 6.5vw, 1.85rem);
+    line-height: 1.24;
+  }
+  .lesson-section {
+    padding: 5px 0 25px;
+    scroll-margin-top: 82px;
+  }
+  .lesson-section-head {
+    gap: 11px;
+    margin-bottom: 12px;
+  }
+  .lesson-section-num {
+    margin-top: 6px;
+    font-size: 8.5px;
+  }
+  .lesson-section-title {
+    font-size: clamp(1.55rem, 6.6vw, 2rem);
+  }
+  .lesson-body p {
+    margin-bottom: 13px;
+    line-height: 1.74;
+  }
+  .lesson-bullets {
+    gap: 7px;
+  }
+  .lesson-body .rich code {
+    font-size: 0.84em;
+  }
+  .lens-card,
+  .checks-section {
+    scroll-margin-top: 82px;
+  }
+  .checks-section {
+    padding-top: 24px;
+  }
+  .check-list {
+    gap: 11px;
+  }
+}
+
+/* ==========================================================================
+   ≤760 — Learn callout, Track prove grid, Lesson lens + finish stack
+   ========================================================================== */
+@media (max-width: 760px) {
+  /* Library callout: icon + copy on top, button underneath */
+  .library-callout {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: start;
+    gap: 13px 14px;
+    margin-top: 26px;
+    padding: 22px 20px;
+    border-radius: 24px;
+  }
+  .library-callout-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 14px;
+  }
+  .library-callout-copy {
+    flex: none;
+    min-width: 0;
+  }
+  .library-callout-title {
+    font-size: 25px;
+  }
+  .library-callout-copy > p:last-child {
+    font-size: 12px;
+  }
+  .library-callout .btn {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 2px;
+  }
+
+  /* Prove-it cards: one column */
+  .prove-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .prove-card {
+    padding: 20px 18px 19px;
+    gap: 13px;
+    border-radius: 20px;
+  }
+  .prove-card-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .prove-card h3 {
+    font-size: 24px;
+  }
+  .prove-card p:last-of-type {
+    font-size: 11.5px;
+  }
+
+  /* Interview lens: tighter card, single-column grid, smaller prompt */
+  .lens-card {
+    margin: 6px 0 28px;
+    padding: 24px 20px 22px;
+    border-radius: 24px;
+  }
+  .lens-card::after {
+    right: -130px;
+    bottom: -170px;
+    width: 320px;
+    height: 320px;
+    opacity: 0.85;
+  }
+  .lens-top {
+    gap: 8px;
+  }
+  .lens-eyebrow {
+    font-size: 9px;
+  }
+  .lens-prompt {
+    margin-top: 14px;
+    font-size: clamp(1.45rem, 6.2vw, 1.9rem);
+    line-height: 1.18;
+  }
+  .lens-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
+    margin-top: 19px;
+    padding-top: 17px;
+  }
+  .lens-label:not(:first-child) {
+    margin-top: 16px;
+  }
+  .lens-why {
+    font-size: 12.5px;
+  }
+  .lens-trap {
+    margin-top: 16px;
+  }
+  .lens-foot {
+    margin-top: 19px;
+    padding-top: 17px;
+    gap: 10px;
+  }
+
+  /* Finish card: copy then full-width actions */
+  .finish-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    margin-top: 20px;
+    padding: 21px 19px;
+    border-radius: 22px;
+  }
+  .finish-copy {
+    min-width: 0;
+  }
+  .finish-title {
+    font-size: 27px;
+  }
+  .finish-actions {
+    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 1;
+    width: 100%;
+    max-width: none;
+  }
+  .finish-actions .btn {
+    width: 100%;
+  }
+  .finish-hint {
+    text-align: left;
+  }
+}
+
+/* ==========================================================================
+   ≤700 — Lesson content goes full-bleed inside the article
+   ========================================================================== */
+@media (max-width: 700px) {
+  .lesson-body {
+    padding-left: 0;
+  }
+  .lesson-bullets {
+    margin: 12px 0 0;
+  }
+  .visual-block {
+    margin: 18px 0 0;
+    padding: 15px 14px 14px;
+    border-radius: 18px;
+  }
+  .visual-block--formula,
+  .visual-block--code {
+    padding: 0;
+  }
+  .visual-title {
+    margin-bottom: 11px;
+  }
+  .visual-caption {
+    margin-top: 9px;
+  }
+  .callout {
+    margin: 16px 0 0;
+    padding: 12px 13px 13px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  .callout-icon {
+    width: 27px;
+    height: 27px;
+    border-radius: 8px;
+  }
+  .callout-title {
+    line-height: 1.45;
+  }
+  .callout-text {
+    font-size: 11.5px;
+  }
+  .steps-list {
+    gap: 10px;
+  }
+  .steps-text {
+    font-size: 11.5px;
+  }
+
+  /* Formula panel */
+  .formula-panel {
+    padding: 17px 16px 16px;
+    border-radius: 18px;
+  }
+  .formula-expression {
+    font-size: 1rem;
+    line-height: 1.6;
+  }
+  .formula-caption {
+    margin-top: 8px;
+    font-size: 11px;
+  }
+  .formula-legend {
+    margin-top: 12px;
+    padding-top: 11px;
+    gap: 6px 12px;
+  }
+  .formula-legend dd {
+    font-size: 10px;
+  }
+
+  /* Code visual: smaller type, generous horizontal scroll */
+  .visual-block--code .visual-title {
+    padding: 11px 13px 10px;
+  }
+  .code-visual-bar {
+    padding: 8px 13px 0;
+  }
+  .code-visual pre {
+    padding: 9px 13px 14px;
+    font-size: 10px;
+    line-height: 1.68;
+    -webkit-overflow-scrolling: touch;
+  }
+  .visual-block--code .visual-caption {
+    padding: 0 13px 12px;
+    font-size: 10px;
+  }
+}
+
+/* ==========================================================================
+   ≤680 — Track: one-column track cards, centered hero, mobile after-grid/pager
+   ========================================================================== */
+@media (max-width: 680px) {
+  /* Today track cards */
+  .track-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .track-card,
+  .track-card:nth-child(n + 4) {
+    grid-column: auto;
+    min-height: 0;
+  }
+  .track-card {
+    padding: 20px 19px 18px;
+    border-radius: 24px;
+  }
+  .track-card-copy {
+    margin-top: 16px;
+  }
+  .track-card-title {
+    font-size: 31px;
+  }
+  .track-card-foot {
+    margin-top: 15px;
+  }
+
+  /* Track hero: compact centered readiness under the copy */
+  .track-hero {
+    padding: 26px 22px 24px;
+    gap: 18px;
+    border-radius: 24px;
+  }
+  .track-hero-title {
+    font-size: clamp(2.5rem, 9.2vw, 3.4rem);
+  }
+  .track-hero-orbit {
+    width: 240px;
+    height: 240px;
+    right: -100px;
+    top: -110px;
+    opacity: 0.55;
+  }
+  .track-hero-side {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 7px;
+    padding-top: 20px;
+    text-align: center;
+  }
+  .track-hero-ring {
+    width: 120px !important;
+    height: 120px !important;
+    margin-bottom: 2px;
+  }
+  .track-hero-ring .ring-number {
+    font-size: 41px;
+  }
+  .track-hero-readiness {
+    margin: 0;
+    font-size: 25px;
+  }
+  .track-hero-readiness-sub {
+    margin: 0;
+  }
+  .track-hero-breakdown {
+    justify-content: center;
+    gap: 22px;
+    width: 100%;
+    margin: 9px 0 0;
+    padding-top: 11px;
+    border-top: 1px solid rgba(250, 244, 229, 0.18);
+  }
+
+  /* Lesson: after-cards and pager go single-file */
+  .lesson-after-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .after-card {
+    gap: 11px;
+    padding: 15px 14px 14px;
+    border-radius: 17px;
+  }
+  .after-card h3 {
+    font-size: 20px;
+  }
+  .lesson-pager {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+    margin-top: 18px;
+  }
+  .lesson-pager > span {
+    display: none;
+  }
+  .pager-link {
+    align-items: flex-start;
+    padding: 13px 14px;
+    border-radius: 14px;
+    text-align: left;
+  }
+  .pager-link--next {
+    align-items: flex-start;
+    text-align: left;
+  }
+  .pager-title {
+    font-size: 19px;
+  }
+}
+
+/* ==========================================================================
+   ≤640 — Today cards stack; checks/palette/layout tighten for phones
+   ========================================================================== */
+@media (max-width: 640px) {
+  /* Section heads: title then note/link, left aligned */
+  .section-head:not(.section-head--compact) {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .section-head .section-note {
+    max-width: 100%;
+  }
+  .section-head > .text-link {
+    flex-shrink: 0;
+  }
+  .section-head--compact {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px 14px;
+  }
+
+  /* ---- Today ---- */
+  .resume-card {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+    padding: 24px 20px 22px;
+    border-radius: 24px;
+  }
+  .resume-card-copy {
+    max-width: none;
+  }
+  .resume-title {
+    margin-top: 9px;
+    font-size: clamp(1.9rem, 6.6vw, 2.6rem);
+    line-height: 1.04;
+  }
+  .resume-card-side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-content: start;
+    justify-items: start;
+    column-gap: 15px;
+    row-gap: 4px;
+    padding: 4px 0 0;
+  }
+  .resume-ring {
+    grid-row: 1 / span 2;
+  }
+  .resume-ring-caption {
+    align-self: end;
+    margin: 0;
+    font-size: 22px;
+    text-align: left;
+  }
+  .resume-ring-sub {
+    align-self: start;
+    margin: 0;
+    text-align: left;
+  }
+  .resume-orbit {
+    right: -150px;
+    bottom: -200px;
+    opacity: 0.78;
+  }
+  .plan-card {
+    padding: 22px 18px 18px;
+    border-radius: 24px;
+  }
+  .plan-title {
+    font-size: 29px;
+  }
+  .plan-count {
+    font-size: 28px;
+  }
+  .plan-list {
+    margin: 14px -6px 0;
+  }
+  .plan-item {
+    gap: 10px;
+    padding: 9px 6px;
+  }
+  .plan-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .plan-foot {
+    margin-top: 10px;
+    padding-top: 12px;
+  }
+
+  .qotd-card {
+    padding: 23px 20px 21px;
+    border-radius: 24px;
+  }
+  .qotd-card::before {
+    left: 20px;
+  }
+  .qotd-top {
+    gap: 8px 10px;
+  }
+  .qotd-prompt {
+    margin-top: 14px;
+    font-size: clamp(1.45rem, 5.8vw, 2rem);
+    line-height: 1.16;
+  }
+  .qotd-byline {
+    margin-top: 11px;
+  }
+  .qotd-actions {
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .method-card {
+    padding: 22px 20px 18px;
+    border-radius: 24px;
+  }
+  .method-title {
+    font-size: 29px;
+  }
+  .method-list {
+    gap: 13px;
+    margin-top: 17px;
+  }
+  .method-label {
+    font-size: 12.5px;
+  }
+  .method-foot {
+    margin-top: 17px;
+    padding-top: 12px;
+  }
+
+  /* ---- Learn ---- */
+  .library-callout {
+    gap: 12px 14px;
+    padding: 20px 18px;
+    border-radius: 22px;
+  }
+  .library-callout-title {
+    font-size: 24px;
+  }
+  .learn-track-cover {
+    padding: 16px 16px;
+  }
+  .learn-track-body {
+    padding: 18px 16px 16px;
+  }
+  .learn-track-head {
+    gap: 12px;
+  }
+  .learn-track-ring {
+    gap: 6px;
+  }
+  .learn-track-ring-label {
+    max-width: 88px;
+    font-size: 7.5px;
+  }
+  .learn-track-meta {
+    gap: 4px 11px;
+    font-size: 8px;
+  }
+  .learn-track-cta {
+    gap: 7px;
+    font-size: 11.5px;
+  }
+  .learn-track-cta-arrow {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* ---- Track ---- */
+  .prove-grid {
+    gap: 10px;
+  }
+  .prove-card {
+    padding: 19px 17px 18px;
+  }
+  .source-links {
+    gap: 7px;
+  }
+
+  /* ---- Lesson: checks + finish ---- */
+  .check-card {
+    padding: 17px 16px 15px;
+    border-radius: 20px;
+  }
+  .check-head {
+    margin-bottom: 8px;
+  }
+  .check-prompt {
+    margin-bottom: 12px;
+    font-size: 15px;
+    line-height: 1.48;
+  }
+  .check-options {
+    gap: 7px;
+  }
+  .check-option {
+    gap: 9px;
+    padding: 10px 11px;
+    border-radius: 12px;
+    font-size: 12.5px;
+  }
+  .check-letter {
+    width: 22px;
+    height: 22px;
+  }
+  .check-tally {
+    padding: 5px 9px;
+    font-size: 8px;
+  }
+  .finish-card {
+    padding: 20px 17px 18px;
+  }
+  .finish-title {
+    font-size: 26px;
+  }
+
+  /* ---- Search palette ---- */
+  .palette-backdrop {
+    align-items: flex-start;
+    padding: 7vh 10px 12px;
+  }
+  .palette {
+    max-width: 100%;
+    max-height: 82vh;
+    max-height: 82dvh;
+    border-radius: 20px;
+  }
+  .palette-search {
+    gap: 9px;
+    padding: 13px 13px 13px 15px;
+  }
+  .palette-close {
+    flex-shrink: 0;
+    width: 28px;
+    height: 28px;
+  }
+  .palette-results {
+    padding: 8px 7px 10px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .palette-group {
+    margin: 11px 9px 5px;
+  }
+  .palette-item {
+    gap: 9px;
+    padding: 9px 8px;
+    border-radius: 11px;
+  }
+  .palette-item-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .palette-item-title {
+    font-size: 13px;
+  }
+  .palette-item-sub {
+    font-size: 11px;
+  }
+  .palette-item-meta {
+    display: none;
+  }
+  .palette-empty {
+    padding: 22px 12px 28px;
+  }
+  .palette-empty-title {
+    font-size: 22px;
+    overflow-wrap: anywhere;
+  }
+  .palette-empty-text {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+  .palette-foot {
+    gap: 6px 11px;
+    padding: 9px 13px;
+    font-size: 10px;
+  }
+  .palette-foot-brand {
+    font-size: 8px;
+  }
+}
+
+/* ==========================================================================
+   ≤600 — Track lesson rows + module rhythm for small screens
+   ========================================================================== */
+@media (max-width: 600px) {
+  .module-head {
+    gap: 11px;
+  }
+  .module-lessons {
+    gap: 8px;
+  }
+  .lesson-row {
+    gap: 10px;
+    padding: 13px 13px;
+    border-radius: 16px;
+  }
+  .lesson-row-status {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+  }
+  .lesson-row-title {
+    font-size: 20px;
+  }
+  .lesson-row-action {
+    gap: 4px;
+    padding: 7px 9px;
+    font-size: 10px;
+  }
+  .lesson-row-action svg {
+    width: 14px;
+    height: 14px;
+  }
+  .track-hero-breakdown {
+    gap: 20px;
+  }
+}
+
+/* ==========================================================================
+   ≤560 — Compact topbar context; compare + chain visuals go vertical
+   ========================================================================== */
+@media (max-width: 560px) {
+  .topbar-section,
+  .topbar-context > svg {
+    display: none;
+  }
+  .topbar-current {
+    max-width: 42vw;
+  }
+
+  /* Compare visual: A over B */
+  .compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .compare-side {
+    padding: 12px 12px;
+    border-radius: 13px;
+  }
+
+  /* Chain visual: vertical flow, chevrons point down */
+  .chain-list {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+  .chain-step {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    padding: 9px 12px;
+  }
+  .chain-text {
+    flex: 1;
+    font-size: 11.5px;
+  }
+  .chain-step .chain-sep {
+    margin-left: auto;
+    transform: rotate(90deg);
+  }
+
+  .steps-item {
+    gap: 10px;
+  }
+  .formula-legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ==========================================================================
+   ≤480 — Small phones: tighter gutters, smaller display type, wrapping buttons
+   ========================================================================== */
+@media (max-width: 480px) {
+  .page {
+    padding: 22px 14px calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+  .page-head {
+    gap: 18px;
+    margin-bottom: 24px;
+  }
+  .page-head-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 16px;
+    width: 100%;
+    max-width: 360px;
+  }
+  .head-stat {
+    min-width: 0;
+  }
+  .head-stat-value {
+    font-size: 29px;
+  }
+  .head-stat-label {
+    max-width: none;
+    font-size: 8px;
+  }
+  .display {
+    font-size: clamp(2.2rem, 10vw, 2.6rem);
+  }
+  .today-title {
+    font-size: clamp(2.35rem, 11vw, 2.9rem);
+  }
+  .lesson-title {
+    font-size: clamp(2.1rem, 10.2vw, 2.55rem);
+  }
+  .section-title {
+    font-size: clamp(1.65rem, 7.4vw, 1.95rem);
+  }
+  .btn {
+    max-width: 100%;
+    line-height: 1.3;
+    white-space: normal;
+  }
+  .btn-lg {
+    padding: 12px 18px;
+    font-size: 13px;
+  }
+
+  /* ---- Today ---- */
+  .today-intro {
+    margin-bottom: 20px;
+  }
+  .today-hero-grid {
+    gap: 12px;
+  }
+  .resume-card {
+    gap: 14px;
+    padding: 22px 17px 20px;
+    border-radius: 23px;
+  }
+  .resume-title {
+    font-size: clamp(1.8rem, 7.6vw, 2.25rem);
+  }
+  .resume-meta {
+    gap: 6px;
+  }
+  .resume-actions {
+    gap: 8px;
+    padding-top: 17px;
+  }
+  .resume-actions .btn {
+    flex: 1 1 auto;
+  }
+  .plan-card {
+    padding: 20px 15px 16px;
+    border-radius: 23px;
+  }
+  .plan-title {
+    font-size: 26px;
+  }
+  .plan-count {
+    font-size: 26px;
+  }
+  .plan-list {
+    margin: 12px -4px 0;
+  }
+  .plan-item {
+    gap: 8px;
+    padding: 9px 4px;
+  }
+  .plan-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+  }
+  .plan-item-title {
+    font-size: 12px;
+  }
+  .plan-item-sub {
+    font-size: 10px;
+  }
+  .today-tracks,
+  .today-lower {
+    margin-top: 34px;
+  }
+  .qotd-card {
+    padding: 20px 16px 18px;
+    border-radius: 22px;
+  }
+  .qotd-card::before {
+    left: 16px;
+    width: 32px;
+  }
+  .qotd-prompt {
+    font-size: clamp(1.35rem, 6vw, 1.65rem);
+  }
+  .qotd-actions {
+    gap: 8px;
+  }
+  .qotd-actions .btn {
+    flex: 1 1 auto;
+  }
+  .qotd-answer-text {
+    padding-left: 12px;
+    font-size: 13px;
+  }
+  .method-card {
+    padding: 20px 16px 16px;
+    border-radius: 22px;
+  }
+  .method-title {
+    font-size: 26px;
+  }
+  .method-list {
+    gap: 12px;
+  }
+  .method-num {
+    padding: 3px 6px;
+    font-size: 8px;
+  }
+  .method-stat {
+    font-size: 20px;
+  }
+  .track-card {
+    padding: 19px 17px 17px;
+    border-radius: 23px;
+  }
+  .track-card-title {
+    font-size: 29px;
+  }
+  .track-card-tagline {
+    font-size: 11px;
+  }
+  .track-card-status {
+    font-size: 7.5px;
+  }
+  .track-card-arrow {
+    width: 28px;
+    height: 28px;
+  }
+
+  /* ---- Learn ---- */
+  .library-callout-title {
+    font-size: 22px;
+  }
+  .library-callout .btn {
+    width: 100%;
+  }
+  .learn-tracks {
+    gap: 12px;
+  }
+  .learn-track {
+    border-radius: 23px;
+  }
+  .learn-track-cover {
+    gap: 8px 11px;
+    min-height: 108px;
+    padding: 14px 15px;
+  }
+  .learn-track-cover::after {
+    right: -70px;
+    bottom: -120px;
+  }
+  .learn-track-cover-label {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+  .learn-track-index {
+    font-size: 38px;
+  }
+  .learn-track-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  .learn-track-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+  .learn-track-body {
+    padding: 17px 15px 15px;
+  }
+  .learn-track-tagline {
+    font-size: 18px;
+  }
+  .learn-track-outcome {
+    padding: 9px 11px 10px;
+    border-radius: 0 11px 11px 0;
+  }
+  .learn-track-cta-arrow {
+    width: 27px;
+    height: 27px;
+  }
+  /* Shrink the readiness ring (inline width/height lives on the element) */
+  .learn-track-ring .ring {
+    width: 76px !important;
+    height: 76px !important;
+  }
+  .learn-track-ring .ring svg {
+    width: 100%;
+    height: 100%;
+  }
+  .learn-track-ring .ring-number {
+    font-size: 24px;
+  }
+
+  /* ---- Track ---- */
+  .track-hero {
+    gap: 16px;
+    padding: 23px 18px 21px;
+    border-radius: 23px;
+  }
+  .track-hero-title {
+    font-size: clamp(2.3rem, 10.4vw, 2.85rem);
+  }
+  .track-hero-orbit {
+    display: none;
+  }
+  .track-hero-eyebrow {
+    gap: 6px;
+    margin-bottom: 13px;
+    font-size: 8.5px;
+  }
+  .track-hero-desc {
+    font-size: 12.5px;
+    line-height: 1.62;
+  }
+  .track-hero-actions {
+    gap: 10px 12px;
+  }
+  .track-hero-side {
+    padding-top: 17px;
+  }
+  .track-hero-breakdown {
+    gap: 18px;
+  }
+  .module-head {
+    gap: 10px;
+  }
+  .module-index {
+    font-size: 35px;
+  }
+  .module-title {
+    font-size: 24px;
+  }
+  .prove-card {
+    gap: 12px;
+    padding: 18px 16px 17px;
+  }
+  .prove-card-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+  }
+  .prove-card h3 {
+    font-size: 23px;
+  }
+  .prove-card > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .prove-card-arrow {
+    position: absolute;
+    top: 17px;
+    right: 14px;
+    width: 28px;
+    height: 28px;
+  }
+  .track-end {
+    gap: 10px 16px;
+  }
+  .track-end .text-link {
+    font-size: 12px;
+  }
+
+  /* ---- Lesson ---- */
+  .lesson-hero-eyebrow {
+    font-size: 8px;
+  }
+  .mental-model {
+    margin: 20px 0 24px;
+    padding: 18px 16px 19px;
+    border-radius: 20px;
+  }
+  .mental-model::after {
+    right: 8px;
+    bottom: -30px;
+    font-size: 104px;
+  }
+  .mental-text {
+    font-size: clamp(1.3rem, 6.2vw, 1.6rem);
+    line-height: 1.25;
+  }
+  .lesson-section-head {
+    gap: 9px;
+  }
+  .lesson-section-title {
+    font-size: clamp(1.48rem, 6.8vw, 1.78rem);
+  }
+  .lesson-body p {
+    font-size: 14px;
+  }
+  .lesson-bullets li {
+    font-size: 12.5px;
+    line-height: 1.66;
+  }
+  .visual-block {
+    padding: 13px 12px 12px;
+    border-radius: 16px;
+  }
+  .visual-block--formula,
+  .visual-block--code {
+    padding: 0;
+  }
+  .visual-title {
+    gap: 7px;
+    font-size: 8px;
+  }
+  .visual-caption {
+    font-size: 10px;
+  }
+  .chain-step {
+    padding: 8px 10px;
+    border-radius: 11px;
+  }
+  .chain-text {
+    font-size: 11px;
+  }
+  .steps-bullet {
+    width: 22px;
+    height: 22px;
+    border-radius: 7px;
+  }
+  .compare-side {
+    padding: 11px 11px;
+  }
+  .compare-side li {
+    font-size: 10.5px;
+  }
+  .formula-panel {
+    padding: 15px 14px 14px;
+    border-radius: 16px;
+  }
+  .formula-expression {
+    font-size: 0.95rem;
+  }
+  .code-visual pre {
+    padding: 9px 12px 13px;
+    font-size: 9.5px;
+  }
+  .visual-block--code .visual-title {
+    padding: 10px 12px 9px;
+  }
+  .code-visual-bar {
+    padding: 8px 12px 0;
+  }
+  .visual-block--code .visual-caption {
+    padding: 0 12px 11px;
+  }
+  .callout {
+    gap: 9px;
+    padding: 11px 11px 12px;
+  }
+  .callout-icon {
+    width: 25px;
+    height: 25px;
+  }
+  .callout-text {
+    font-size: 11px;
+  }
+
+  .lens-card {
+    padding: 20px 16px 18px;
+    border-radius: 22px;
+  }
+  .lens-prompt {
+    font-size: clamp(1.35rem, 6.3vw, 1.65rem);
+  }
+  .lens-grid {
+    gap: 16px;
+    margin-top: 17px;
+    padding-top: 15px;
+  }
+  .lens-top-meta span {
+    padding: 3px 7px;
+    font-size: 7.5px;
+  }
+  .lens-foot {
+    gap: 9px;
+    margin-top: 17px;
+    padding-top: 15px;
+  }
+  .lens-foot .btn {
+    width: 100%;
+  }
+  .lens-foot-note {
+    font-size: 10px;
+  }
+  .lens-why {
+    font-size: 12px;
+  }
+  .lens-listen li,
+  .lens-skeleton li {
+    font-size: 11.5px;
+  }
+  .lens-trap {
+    margin-top: 15px;
+    padding: 10px 11px;
+  }
+
+  .check-card {
+    padding: 15px 13px 14px;
+    border-radius: 18px;
+  }
+  .check-prompt {
+    font-size: 14.5px;
+  }
+  .check-option {
+    gap: 8px;
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+  .check-letter {
+    width: 21px;
+    height: 21px;
+    border-radius: 6px;
+  }
+  .feedback {
+    padding: 10px 11px;
+  }
+  .finish-card {
+    gap: 14px;
+    padding: 18px 15px 16px;
+    border-radius: 20px;
+  }
+  .finish-title {
+    font-size: 24px;
+  }
+  .finish-text {
+    font-size: 11.5px;
+  }
+  .after-card {
+    gap: 10px;
+    padding: 14px 12px 13px;
+    border-radius: 16px;
+  }
+  .after-card-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .after-card h3 {
+    font-size: 19px;
+  }
+  .after-card p:last-child {
+    font-size: 10.5px;
+  }
+  .pager-link {
+    padding: 12px 12px;
+  }
+  .pager-title {
+    font-size: 18px;
+  }
+
+  /* ---- Search palette ---- */
+  .palette-backdrop {
+    padding: 5vh 8px 8px;
+  }
+  .palette {
+    max-height: 86vh;
+    max-height: 86dvh;
+    border-radius: 18px;
+  }
+  .palette-search {
+    gap: 8px;
+    padding: 12px 11px 12px 13px;
+  }
+  .palette-close {
+    width: 27px;
+    height: 27px;
+  }
+  .palette-results {
+    padding: 7px 6px 9px;
+  }
+  .palette-group {
+    margin: 10px 8px 4px;
+  }
+  .palette-item {
+    gap: 8px;
+    padding: 8px 7px;
+  }
+  .palette-item-title {
+    font-size: 12.5px;
+  }
+  .palette-item-sub {
+    font-size: 10.5px;
+  }
+  .palette-empty-title {
+    font-size: 21px;
+  }
+  .palette-foot {
+    gap: 6px 9px;
+    padding: 8px 12px;
+    font-size: 9.5px;
+  }
+  .palette-foot-brand {
+    font-size: 7.5px;
+  }
+}
+
+/* ==========================================================================
+   ≤420 — Streak pill becomes icon-only; tighter lesson rows
+   ========================================================================== */
+@media (max-width: 420px) {
+  .topbar-actions {
+    gap: 4px;
+  }
+  .streak-pill {
+    flex-shrink: 0;
+    justify-content: center;
+    gap: 0;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+  .streak-pill-text {
+    display: none;
+  }
+  .streak-pill svg {
+    width: 15px;
+    height: 15px;
+  }
+  .topbar-current {
+    max-width: 40vw;
+  }
+
+  .plan-streak,
+  .plan-due {
+    font-size: 10px;
+  }
+  .resume-chip--ghost {
+    font-size: 11px;
+  }
+  .qotd-difficulty {
+    padding: 4px 8px;
+    font-size: 8px;
+  }
+
+  .track-hero-breakdown {
+    gap: 14px;
+  }
+  .track-hero-breakdown dt {
+    font-size: 7.5px;
+  }
+  .track-hero-breakdown dd {
+    font-size: 11.5px;
+  }
+
+  .lesson-row {
+    gap: 9px;
+    padding: 12px 11px;
+  }
+  .lesson-row-status {
+    width: 30px;
+    height: 30px;
+    font-size: 9px;
+  }
+  .lesson-row-title {
+    font-size: 19px;
+  }
+  .lesson-row-action {
+    gap: 3px;
+    padding: 6px 8px;
+    font-size: 9.5px;
+  }
+  .lesson-row-action svg {
+    width: 13px;
+    height: 13px;
+  }
+  .lesson-row-meta {
+    gap: 3px 9px;
+    font-size: 7.5px;
+  }
+}
+
+/* ==========================================================================
+   ≤380 — Very small phones (320–380px)
+   ========================================================================== */
+@media (max-width: 380px) {
+  .topbar {
+    gap: 6px;
+    padding: 0 12px;
+  }
+  .topbar-left {
+    gap: 6px;
+  }
+  .topbar-menu,
+  .topbar-theme {
+    width: 44px;
+    height: 44px;
+  }
+  .search-trigger {
+    width: 44px;
+    height: 44px;
+  }
+  .topbar-current {
+    max-width: 36vw;
+    font-size: 12px;
+  }
+  .topbar-actions {
+    gap: 3px;
+  }
+
+  .page {
+    padding: 22px 14px calc(102px + env(safe-area-inset-bottom, 0px));
+  }
+  .display {
+    font-size: 2.1rem;
+  }
+  .today-title {
+    font-size: 2.25rem;
+  }
+  .lesson-title {
+    font-size: 2.05rem;
+  }
+  .section-title {
+    font-size: 1.7rem;
+  }
+  .page-head-stats {
+    gap: 10px 14px;
+  }
+  .head-stat-value {
+    font-size: 27px;
+  }
+  .head-stat-label {
+    font-size: 7.5px;
+  }
+
+  .bottom-nav {
+    gap: 1px;
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+  .bottom-nav-link {
+    gap: 2px;
+    min-height: 48px;
+    padding: 5px 2px;
+    border-radius: 12px;
+    font-size: 9.5px;
+  }
+
+  /* ---- Today ---- */
+  .resume-card {
+    padding: 20px 15px 18px;
+  }
+  .resume-title {
+    font-size: 1.75rem;
+  }
+  .resume-card-side {
+    column-gap: 12px;
+  }
+  .resume-ring {
+    width: 108px !important;
+    height: 108px !important;
+  }
+  .resume-ring svg {
+    width: 100%;
+    height: 100%;
+  }
+  .resume-ring .ring-number {
+    font-size: 36px;
+  }
+  .resume-ring-caption {
+    font-size: 20px;
+  }
+  .plan-card {
+    padding: 19px 13px 15px;
+  }
+  .plan-title {
+    font-size: 24px;
+  }
+  .plan-count {
+    font-size: 24px;
+  }
+  .plan-icon {
+    width: 28px;
+    height: 28px;
+  }
+  .plan-item-sub {
+    font-size: 9.5px;
+  }
+  .qotd-card {
+    padding: 18px 14px 16px;
+  }
+  .qotd-card::before {
+    left: 14px;
+  }
+  .method-card {
+    padding: 18px 14px 15px;
+  }
+  .method-title {
+    font-size: 24px;
+  }
+  .method-foot {
+    gap: 6px 12px;
+    font-size: 10px;
+  }
+  .track-card {
+    padding: 17px 15px 15px;
+    border-radius: 21px;
+  }
+  .track-card-title {
+    font-size: 27px;
+  }
+  .track-card-kicker {
+    font-size: 8px;
+  }
+
+  /* ---- Learn ---- */
+  .learn-track-cover {
+    min-height: 102px;
+    padding: 13px 13px;
+  }
+  .learn-track-index {
+    font-size: 34px;
+  }
+  .learn-track-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .learn-track-body {
+    padding: 16px 13px 14px;
+  }
+  .learn-track-title {
+    font-size: 1.68rem;
+  }
+  .learn-track-tagline {
+    font-size: 17px;
+  }
+  .library-callout {
+    padding: 18px 15px;
+  }
+  .library-callout-title {
+    font-size: 21px;
+  }
+  .library-callout-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+
+  /* ---- Track ---- */
+  .track-hero {
+    padding: 21px 16px 19px;
+  }
+  .track-hero-title {
+    font-size: 2.2rem;
+  }
+  .track-hero-breakdown {
+    gap: 12px;
+  }
+  .module-head {
+    gap: 8px;
+  }
+  .module-index {
+    font-size: 32px;
+  }
+  .module-title {
+    font-size: 23px;
+  }
+
+  /* ---- Lesson ---- */
+  .lens-card {
+    padding: 18px 14px 16px;
+  }
+  .check-card {
+    padding: 14px 12px 13px;
+  }
+  .finish-card {
+    padding: 17px 14px 15px;
+  }
+  .after-card {
+    padding: 13px 11px;
+  }
+
+  /* ---- Palette ---- */
+  .palette-backdrop {
+    padding: 4vh 8px 8px;
+  }
+  .palette {
+    max-height: 88vh;
+    max-height: 88dvh;
+    border-radius: 16px;
+  }
+  .palette-search {
+    padding: 11px 10px 11px 12px;
+  }
+  .palette-empty-title {
+    font-size: 20px;
+  }
+  .palette-foot-brand {
+    display: none;
+  }
+}
+
+/* ==========================================================================
+   Desktop safety: the drawer backdrop only exists for the off-canvas rail.
+   If a stale open state survives a resize, never veil the desktop layout.
+   ========================================================================== */
+@media (min-width: 1080px) {
+  .rail-backdrop {
+    display: none;
+  }
+  .rail.is-open {
+    box-shadow: none;
+  }
+}
+
+/* Short, wide viewports (landscape phones): keep the palette inside the screen */
+@media (max-width: 900px) and (max-height: 560px) {
+  .palette-backdrop {
+    align-items: flex-start;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+  .palette {
+    max-height: calc(100vh - 16px);
+    max-height: calc(100dvh - 16px);
+    border-radius: 18px;
+  }
+  .palette-search {
+    padding: 11px 13px;
+  }
+  .palette-foot {
+    display: none;
+  }
+}
+
+/* Touch devices: tapping a card should not leave it stuck in its hover lift */
+@media (hover: none) {
+  .track-card:hover,
+  .learn-track:hover,
+  .prove-card:hover,
+  .after-card:hover,
+  .lesson-row:hover,
+  .btn:hover,
+  .pager-link:hover {
+    transform: none;
+  }
+  .track-card:hover .track-card-arrow,
+  .learn-track:hover .learn-track-cta-arrow,
+  .prove-card:hover .prove-card-arrow {
+    transform: none;
+  }
+}
+
+/* ==========================================================================
+   Reduced motion: no entrance rise, lifts, drawer slide or soft transitions
+   ========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .page-enter {
+    animation: none !important;
+  }
+  .palette-backdrop {
+    animation: none !important;
+  }
+  .qotd-answer.is-open {
+    animation: none !important;
+  }
+  .rail,
+  .rail.is-open {
+    transition: none !important;
+  }
+  .skip-link,
+  .btn,
+  .rail-link,
+  .rail-track,
+  .theme-toggle,
+  .icon-btn,
+  .back-link,
+  .text-link,
+  .text-btn,
+  .search-trigger,
+  .palette-item,
+  .palette-close,
+  .track-card,
+  .track-card-arrow,
+  .learn-track,
+  .learn-track-cta-arrow,
+  .prove-card,
+  .prove-card-arrow,
+  .after-card,
+  .lesson-row,
+  .lesson-row-action,
+  .pager-link,
+  .check-card,
+  .check-option,
+  .finish-card,
+  .progress-bar > span,
+  .ring-value,
+  .bottom-nav-link {
+    transition: none !important;
+  }
+  .btn:hover,
+  .card:hover,
+  .track-card:hover,
+  .learn-track:hover,
+  .prove-card:hover,
+  .after-card:hover,
+  .lesson-row:hover,
+  .pager-link:hover {
+    transform: none !important;
+  }
+  .track-card:hover .track-card-arrow,
+  .learn-track:hover .learn-track-cta-arrow,
+  .prove-card:hover .prove-card-arrow,
+  .btn:hover {
+    transform: none !important;
+  }
+}

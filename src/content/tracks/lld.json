@@ -1,0 +1,793 @@
+{
+  "lessons": [
+    {
+      "id": "solid-in-interviews",
+      "topicId": "solid-principles",
+      "title": "SOLID is a lens, not a checklist",
+      "kicker": "Design judgment 01",
+      "promise": "By the end, you can name what each SOLID principle protects, spot its violation in a small snippet, and defend when applying it would be over-engineering.",
+      "minutes": 9,
+      "level": "Core",
+      "mentalModel": "Every SOLID principle is a bet that a particular kind of change is coming; spend the abstraction only where that change is plausible.",
+      "sections": [
+        {
+          "kicker": "The idea",
+          "title": "Five principles, one question each",
+          "body": [
+            "Most candidates can recite the acronym. Strong candidates can point at a class and say which *future change* it makes expensive. That is the whole game: SOLID is a set of heuristics about where to put seams, not a scorecard to maximize.",
+            "Each letter asks a different question. **S** — what are the reasons this code changes? **O** — can I add a variant without editing the core? **L** — can every subtype stand in for its base without surprises? **I** — is any client forced to depend on methods it never calls? **D** — does policy point at a contract or at a detail?",
+            "Every question is about change. A class that will never change and has one implementation does not become better by adding an interface. Hold that thought and the rest of the lesson is about where seams pay for themselves."
+          ],
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Interviewers use SOLID to test design judgment, not memory. Naming the axis of change and the cost of the fix beats reciting five definitions."
+          },
+          "visual": {
+            "kind": "compare",
+            "title": "Same new requirement, two designs",
+            "left": {
+              "label": "Brittle: one class owns everything",
+              "items": [
+                "Add a payment method: edit a growing if/else inside Checkout",
+                "Tax rules, receipts, and retries all change for different reasons",
+                "A test needs a real database and a real mail server",
+                "One change ripples through every caller that knew the concrete class"
+              ]
+            },
+            "right": {
+              "label": "Resilient: seams where change lives",
+              "items": [
+                "Add a payment method: add a class implementing PaymentMethod",
+                "Each class has one reason to change: pricing, charging, receipts",
+                "Tests inject a fake gateway and a fixed clock",
+                "Callers depend on a small interface, not on a vendor SDK"
+              ]
+            }
+          }
+        },
+        {
+          "kicker": "S, O, and L",
+          "title": "Separate reasons to change, then protect behavior",
+          "body": [
+            "**Single Responsibility** is about people and change, not line count. A class that calculates pay, writes to the database, and renders a PDF has three reasons to change — and often three sets of stakeholders. Short methods do not save it; splitting the class along those axes does. The test is: who asks for this to change, and why?",
+            "**Open/Closed** says you should be able to add a new variant by adding code, not by editing code that already works. Replace a `type` switch in an area calculator with a `Shape` contract and one `area()` method per shape. The nuance: some file somewhere must know which class to build, so a factory or composition root is the normal, accepted place for that choice.",
+            "**Liskov Substitution** is the one people quote and then break. A subtype must honor the base type's behavioral contract, not just compile against it. The classic failure is `Square` extending `Rectangle`: after `set_width(5)` and `set_height(4)`, a rectangle reports area 20 but a square reports 16. Real-world is-a does not guarantee code is-a; if behavior differs, give both a common `Shape` or compose them."
+          ],
+          "visual": {
+            "kind": "code",
+            "title": "The Rectangle/Square trap, in ten lines",
+            "language": "python",
+            "code": "class Rectangle:\n    def __init__(self, w, h):\n        self.w, self.h = w, h\n    def set_width(self, w): self.w = w\n    def set_height(self, h): self.h = h\n    def area(self): return self.w * self.h\n\nclass Square(Rectangle):\n    def set_width(self, w): self.w = self.h = w   # silently changes height\n    def set_height(self, h): self.h = self.w = h  # silently changes width",
+            "caption": "A caller that sets width to 5 and height to 4 expects area 20; Square returns 16. Substitutability is behavioral."
+          },
+          "callout": {
+            "kind": "tip",
+            "title": "Say this out loud",
+            "text": "Inheritance in code promises behavior, not taxonomy. When a subtype cannot keep the base contract, prefer a shared abstraction and composition over forcing the is-a."
+          }
+        },
+        {
+          "kicker": "I and D",
+          "title": "Depend on what you need, not on what exists",
+          "body": [
+            "**Interface Segregation** is about the client's side of the contract. A fat `Worker` interface with `work()`, `eat()`, `sleep()`, `code()`, and `drive()` forces a `RobotWorker` to stub out methods it will never use. Split it into small, role-shaped interfaces — `Workable`, `Eatable`, `Codable` — and let each implementer opt into only what it offers. Python's `Protocol` gives the same shape structurally, without inheritance.",
+            "**Dependency Inversion** turns the arrow around. A high-level `NotificationService` should not construct an `EmailSender` itself; both should depend on a `MessageSender` abstraction, with the concrete sender injected through the constructor. Now adding SMS or push means adding a class, and a test can inject a fake without a mail server.",
+            "The trap is reading DIP as 'an interface for everything'. Inversion is worth it when the dependency actually varies or blocks testing: a vendor SDK, the clock, the database, a remote service. Between two small pure functions, a direct call is already loosely coupled. Dependency *injection* is just the technique that delivers the abstraction; a constructor parameter is enough, and no framework is required."
+          ],
+          "visual": {
+            "kind": "chain",
+            "title": "Dependency inversion points both sides at the contract",
+            "steps": [
+              "NotificationService (policy)",
+              "MessageSender (contract)",
+              "Email · SMS · Push (details)"
+            ],
+            "caption": "Policy depends on the contract; each detail implements it. Adding Push touches one new class, not the service."
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "The interface reflex",
+            "text": "An interface with one implementation and no test seam is indirection without a buyer. A seam earns its keep when a second implementation, a fake you actually use, or an independent change cadence exists."
+          }
+        },
+        {
+          "kicker": "In the room",
+          "title": "Show the cost column, then choose",
+          "body": [
+            "When an interviewer asks 'is this good design?', they are rarely asking for a verdict. They want to hear you name the change the code must absorb, the principle at stake, and the price of the fix. 'This violates SRP, so I'd split it' is half an answer. 'The PDF layout changes every sprint and the tax rules change every quarter, so I'd split those first' is the whole answer.",
+            "SOLID has a real cost column: more classes and files, more indirection when tracing a call, DI boilerplate, and a steeper first read for newcomers. It pays off in large, long-lived, multi-team, well-tested codebases where requirements move. It is overkill in a small script, a prototype, a one-off tool, a service with a single implementation, or a performance-critical hot path. The balanced take is the senior answer: principles are guidelines that solve real problems, not laws to maximize.",
+            "So say where you stop. Apply the principle to the axis that is actually moving, leave stable code concrete, and defer the abstraction until the second implementation or the real test seam shows up. That is not anti-SOLID; it is the judgment the acronym was invented to encode."
+          ],
+          "visual": {
+            "kind": "steps",
+            "title": "Answer 'is this SOLID?' in four moves",
+            "items": [
+              {
+                "label": "Name the change",
+                "text": "Say which requirement will move: a new type, a new channel, a new format, a new test need."
+              },
+              {
+                "label": "Name the principle",
+                "text": "Point to the specific rule at stake — one reason to change, a broken subtype contract, a forced dependency."
+              },
+              {
+                "label": "Price the fix",
+                "text": "Name the seams you would introduce and what they cost in files, indirection, and wiring."
+              },
+              {
+                "label": "Choose the smallest move",
+                "text": "Refactor the axis that is moving; leave stable code concrete and say why you stopped there."
+              }
+            ]
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "What earns the offer",
+            "text": "The closing move is a trade-off, not a lecture: 'I'd split these two reasons to change because they move on different clocks; I'd leave the calculator concrete because it has one implementation and no test seam yet.'"
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-solid-in-interviews-1",
+        "why": "Interviewers ask this to see whether you can find the axes of change in a messy class and spend abstraction only where it pays — the actual skill behind the acronym.",
+        "listenFor": [
+          "SRP framed as independent reasons to change (calculation, persistence, delivery), not method length",
+          "DIP expressed as constructor injection of the abstractions the service actually depends on",
+          "A concrete stopping point: which seams are worth it now, which stay concrete",
+          "The cost named out loud: more types, wiring, and indirection"
+        ],
+        "skeleton": [
+          "1. Name the three axes of change: invoice math, persistence, and delivery.",
+          "2. Split by reason to change: InvoiceCalculator, InvoiceRepository, InvoiceSender.",
+          "3. Invert dependencies: inject the repository and sender behind small interfaces.",
+          "4. Close with cost: abstract the seams that move or need a fake; leave the rest concrete."
+        ],
+        "trap": "Reciting definitions or counting methods instead of naming what changes — or proposing a repository, factory, and DI container for a class that has one reason to change."
+      },
+      "check": [
+        {
+          "prompt": "A `UserService` has four short methods — `hashPassword`, `saveUser`, `sendWelcomeEmail`, and `renderProfile` — all under 15 lines. Why is this still a likely SRP problem?",
+          "options": [
+            "Because SRP requires a separate class for every method, and this class has four.",
+            "Because methods under 15 lines should be inlined; length is the only SRP signal.",
+            "Because the class has several independent reasons to change — security, persistence, messaging, and presentation — even though no method is long.",
+            "Because it fails Liskov substitution: no subtype can replace `UserService`."
+          ],
+          "answer": 2,
+          "explanation": "SRP counts reasons to change, not lines per method. Password hashing, storage, email, and rendering move on different clocks and usually belong to different owners — a god class in miniature. 'One class per method' over-reads SRP, and LSP is about subtypes honoring a base contract, not about a single service."
+        },
+        {
+          "prompt": "A `RobotWorker` implements a fat `Worker` interface that declares `work()`, `eat()`, `sleep()`, `code()`, and `drive()`. It throws from the methods a robot can't perform. Which principle is most directly violated, and what is the fix?",
+          "options": [
+            "Dependency Inversion — the robot depends on a concrete `Worker`; inject an email client instead.",
+            "Liskov Substitution — a robot is not a worker, so delete the interface.",
+            "Open/Closed — every new worker type requires editing the interface.",
+            "Interface Segregation — one fat interface forces the robot to depend on methods it doesn't use; split it into small roles like `Workable` and `Eatable` that implementers opt into."
+          ],
+          "answer": 3,
+          "explanation": "ISP is about clients not being forced to depend on methods they never use. Those thrown exceptions are the smell: the interface is serving several roles at once, so split it into `Workable`, `Eatable`, and `Codable` and let each worker implement only what it offers. LSP is tempting, but the root cause is the bloated interface; OCP is about adding variants, and DIP is about the direction of dependencies."
+        }
+      ],
+      "cards": [
+        {
+          "front": "State SRP in one sentence — and the test behind it.",
+          "back": "One reason to change. Ask which stakeholders or change cadences touch the class; method length is not the test."
+        },
+        {
+          "front": "What does Open/Closed mean in practice?",
+          "back": "Add a new variant by adding a class or implementation, not by editing the core policy. A factory or composition root is an accepted seam for choosing which class to build."
+        },
+        {
+          "front": "Why does `Square` extending `Rectangle` break LSP?",
+          "back": "Square cannot honor Rectangle's independent width/height contract: after `set_width(5)` and `set_height(4)` its area is 16, not 20. Substitutability is behavioral."
+        },
+        {
+          "front": "ISP in one line — and the smell that gives it away.",
+          "back": "Clients should not depend on methods they don't use. Smell: implementers throwing from or stubbing methods like `eat()` or `sleep()` that make no sense for them."
+        },
+        {
+          "front": "DIP vs dependency injection — what's the difference?",
+          "back": "DIP is the design rule: high-level policy and low-level details both depend on abstractions. Constructor injection is one technique for delivering those abstractions."
+        },
+        {
+          "front": "When does SOLID become over-engineering?",
+          "back": "When the abstraction has no buyer: one implementation, no test seam, a small script or prototype, or a performance-critical hot path. Stable code can stay concrete."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-solid-in-interviews-1",
+          "prompt": "Your teammate's `InvoiceService` calculates an invoice, saves it to the database, and emails a PDF — all in one class. They say it's fine because every method is under 15 lines. Which SOLID principles are at stake, and how would you refactor it?",
+          "tags": ["LLD", "SOLID", "Design judgment"],
+          "difficulty": "Core",
+          "minutes": 5,
+          "hints": [
+            "Start from who asks for each part to change, not from the method count.",
+            "Which dependency would you inject so the service can be tested without a database or mail server?"
+          ],
+          "answer": "I'd start with SRP, because method size is a red herring. The class has three reasons to change: invoice math, persistence, and delivery. Tax rules and discounts move on a different clock from the database schema, which moves on a different clock from the PDF layout, so I'd split it into an `InvoiceCalculator`, an `InvoiceRepository`, and an `InvoiceSender`. Next is DIP: the service shouldn't construct a real database and mailer; it should depend on small abstractions injected through the constructor, which also makes tests trivial. OCP shows up when a new delivery channel arrives: I add a sender class instead of editing the service. Then I'd stop and name the cost. If each piece has one implementation and no test seam, I don't need a factory or a DI framework — the extra indirection would buy nothing yet.",
+          "deeper": [
+            "SRP is about reasons to change and the people who request them; a class can have short methods and still be a god class.",
+            "If the invoice math is genuinely stable and small, a pure function or value object may be a better boundary than a class with an interface.",
+            "ISP applies to the recipient side: keep the sender interface to `send(invoice)` instead of handing callers a fat `NotificationGateway`.",
+            "Dependency injection is the delivery mechanism; DIP is the design rule. A constructor parameter is usually the whole framework you need."
+          ],
+          "followUps": [
+            "Where does the invoice-to-PDF rendering belong — inside `InvoiceService` or behind the sender?",
+            "How would you test the calculation without sleeping or hitting a database?",
+            "What changes if a second delivery channel is already planned for next sprint?"
+          ],
+          "redFlags": [
+            "'It violates all five SOLID principles' — naming the acronym instead of the actual risks.",
+            "Proposing an interface, factory, and DI container for every class before naming a second implementation or a test need.",
+            "Claiming SRP is satisfied because the methods are small."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-solid-in-interviews-2",
+          "prompt": "When does applying SOLID make a design worse, and how do you decide where to stop?",
+          "tags": ["LLD", "SOLID", "Trade-offs"],
+          "difficulty": "Senior",
+          "minutes": 6,
+          "hints": [
+            "Think about the cost column: more classes, indirection, wiring, and boilerplate.",
+            "Give one concrete situation where you would skip an abstraction."
+          ],
+          "answer": "I treat SOLID as a set of bets on future change, so it makes a design worse when I can't name the change I'm insuring against. I've seen a payments module where every class got an interface and a factory before a second provider existed. Debugging meant jumping through three layers to reach one HTTP call, and every new field needed four edits across those layers. That's boilerplate and indirection without a buyer. So my stopping rule is: can I name a second implementation, a concrete test seam I'll actually use, or a part that changes on its own schedule? If yes, the seam earns its keep. If it's 'we might need it later', I keep the code concrete and wait. And the goal is maintainable code, not perfectly SOLID code — in a throwaway script or a hot path, simplicity and directness win.",
+          "deeper": [
+            "LSP is not optional even when abstraction is: if a subtype can't honor the base contract, the cure is a shared abstraction or composition, not a bigger interface.",
+            "Open/Closed is always partial: you can be closed to the variations you anticipated, never to every change. Pick the axis worth protecting.",
+            "The cost of over-abstraction is not only files; it is lost debuggability and a team where half the interfaces have drifted from their single implementation.",
+            "High cohesion and low coupling are the underlying goals; SOLID is one set of heuristics for reaching them, not the end itself."
+          ],
+          "followUps": [
+            "Give me an example where an interface is worth it even with only one implementation.",
+            "How would you refactor the Square/Rectangle hierarchy so both are substitutable?",
+            "What's the difference between SRP and ISP in practice?"
+          ],
+          "redFlags": [
+            "'Always depend on interfaces' or 'every class should be open for extension' — treating guidelines as laws.",
+            "No stopping rule and no example of when to stop; the question is probing judgment, not loyalty to SOLID.",
+            "Using 'YAGNI' as a blanket excuse to skip seams that a real second implementation or test already demands."
+          ],
+          "source": "curated"
+        }
+      ]
+    },
+    {
+      "id": "patterns-that-earn-their-place",
+      "topicId": "oop",
+      "title": "Patterns that earn their place",
+      "kicker": "Design judgment 02",
+      "promise": "By the end, you can name the pressure a pattern relieves, choose the lightest one that does the job, and defend the cost it adds in an interview.",
+      "minutes": 9,
+      "level": "Senior",
+      "mentalModel": "A design pattern is a name for a recurring pressure. If you can't name the pressure, you haven't earned the pattern.",
+      "sections": [
+        {
+          "kicker": "The idea",
+          "title": "Patterns are vocabulary, not a shopping list",
+          "body": [
+            "Design patterns are shared names for solutions that keep working. There are three families: **creational** patterns decide how objects get made, **structural** patterns decide how objects compose, and **behavioral** patterns decide how responsibilities flow. In a machine-coding round, a name is compression — 'I'd use Strategy here' saves a paragraph — but only when the pressure is real.",
+            "The failure mode is the pattern parade: a factory, an abstract base class, and an observer wired into a feature that had one simple requirement. That is decoration, not senior design. Senior design starts from the pain — construction branching, incompatible interfaces, optional add-ons, one event with many listeners, a growing if/else — then picks the lightest tool that removes it. KISS and YAGNI apply to patterns more than anywhere else.",
+            "So earn the pattern before you name it. Four questions do most of the work, and interviewers can hear you ask them even when you do not say them out loud."
+          ],
+          "visual": {
+            "kind": "steps",
+            "title": "Four questions before you name a pattern",
+            "items": [
+              {
+                "label": "What hurts now?",
+                "text": "Name the concrete pressure: construction branching, mismatched interfaces, optional add-ons, one event to many listeners, a growing if/else."
+              },
+              {
+                "label": "What varies?",
+                "text": "Isolate the axis: the algorithm, the product, the interface, the state. A seam is only worth drawing around real variation."
+              },
+              {
+                "label": "What's the simplest fix?",
+                "text": "Try a function, a dict lookup, or one composed object first. In Python, a function is often the whole Strategy."
+              },
+              {
+                "label": "What does it cost?",
+                "text": "Count the extra types, indirection, and lifetime rules. If the pressure is hypothetical, skip the pattern and say why."
+              }
+            ]
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "A strong candidate names the pressure, the pattern, and the price in one breath: 'Strategy, because the pricing rule changes per contract; the cost is one interface and a collaborator instead of a field.' A weak answer lists patterns."
+          }
+        },
+        {
+          "kicker": "Creational",
+          "title": "Move construction out of the policy",
+          "body": [
+            "Creational patterns answer one question: who decides which concrete class gets built? A **Factory** keeps that decision out of the caller. A simple factory can be a function or a lookup table mapping a key to a constructor; the full Factory Method lets subclasses supply the product, so `RoadLogistics` creates a `Truck` while `SeaLogistics` creates a `Ship`. Reach for it when the caller should not know the concrete type, or when branching or setup logic would otherwise smear across the code.",
+            "A **Builder** separates step-by-step construction from the object itself: useful for many optional parts, ordered steps, or validation between steps. Python keyword arguments already cover many optional-field objects; a builder still earns its place when construction is a process. **Prototype** clones a preconfigured object — `copy.deepcopy` is the usual Python mechanism — when creating from scratch is expensive or you want registry presets.",
+            "**Singleton** is the pattern to invoke carefully. The legitimate requirement is 'exactly one instance' — a pool, a config holder, a logger. The illegitimate version is global access: it couples every caller, hides dependencies, and makes tests share mutable state. Create the one instance at startup and inject it where needed; in Python a module-level instance is already a singleton. If lazy initialization is needed in a multithreaded program, that initialization must itself be thread-safe."
+          ],
+          "visual": {
+            "kind": "code",
+            "title": "A factory can be a dict — no hierarchy required",
+            "language": "python",
+            "code": "class Truck:\n    def deliver(self): return 'by land'\n\nclass Ship:\n    def deliver(self): return 'by sea'\n\nROUTES = {'road': Truck, 'sea': Ship}\n\ndef create_transport(route: str):\n    return ROUTES[route]()   # caller never names a concrete class",
+            "caption": "The pattern is the seam — choosing a product without naming the class in the caller. Adding air freight means one class and one dict entry; the dispatch code does not change."
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "The singleton reflex",
+            "text": "A singleton is a lifetime decision, not a convenience. If you cannot say why exactly one instance must exist, inject a normal object instead — you get the sharing without the global coupling."
+          }
+        },
+        {
+          "kicker": "Structural",
+          "title": "Compose, wrap, and convert — don't rewrite",
+          "body": [
+            "Structural patterns are mostly composition beating inheritance. Inheriting for reuse leaks the parent's whole interface and couples you to its implementation — a `Stack` that extends `list` exposes `insert` and `sort`, which break stack semantics. A `Stack` that *has-a* list exposes only `push`, `pop`, and `empty`. Prefer has-a unless the subtype genuinely honors the base contract.",
+            "The wrapper patterns look alike and are constantly confused, so learn them by intent. **Adapter** converts one interface into the one the client expects — a Euro charger behind a US plug, or a wrapper around a vendor SDK. **Decorator** keeps the interface and adds behavior by nesting: `Milk(Sugar(Espresso()))` still costs and describes like a beverage, with each layer adding its share. **Proxy** also keeps the interface, but its purpose is controlling access: lazy-loading a large image, checking permissions, caching, or standing in for a remote object.",
+            "Two more earn their names. **Facade** puts one simple method in front of a complicated subsystem: a `power_on()` that sequences CPU, memory, disk, and GPU. **Composite** lets a leaf and a tree share one interface, so `size()` and `print()` work the same on a `File` and a whole `Folder`. The rate limiter's `ClientRateLimiter` is a Facade over per-client algorithms."
+          ],
+          "visual": {
+            "kind": "compare",
+            "title": "Adapter or Decorator? Ask what the wrapper is for",
+            "left": {
+              "label": "Adapter",
+              "items": [
+                "Converts one interface into another the client expects",
+                "Intent: compatibility — legacy, third-party, or mismatched shapes",
+                "Example: a Euro charger exposed through a US-charger interface",
+                "Tell: the wrapped object's methods don't match what the caller wants"
+              ]
+            },
+            "right": {
+              "label": "Decorator",
+              "items": [
+                "Keeps the same interface in and out",
+                "Intent: add behavior or cost without editing the wrapped class",
+                "Example: Milk wraps Espresso and adds $0.50 and a description",
+                "Tell: callers can stack optional layers around one object"
+              ]
+            }
+          },
+          "callout": {
+            "kind": "tip",
+            "title": "Three wrappers, one question",
+            "text": "Proxy keeps the interface too, but controls access; Facade changes the interface on purpose to hide a whole subsystem. Name the intent, not the wrapping."
+          }
+        },
+        {
+          "kicker": "Behavioral",
+          "title": "Where the design round is actually won",
+          "body": [
+            "Behavioral patterns are about how work moves. **Strategy** makes a family of algorithms interchangeable behind one interface: a pricing calculator, a compression codec, and the rate limiter's `TokenBucket` versus `SlidingWindowLog` are all Strategies. The client chooses and injects the algorithm; the context just calls it. In Python a plain function is often the whole strategy — `sorted(..., key=len)` is Strategy in the standard library.",
+            "**Observer** is one-to-many notification: a subject holds observers, lets them attach and detach, and calls `update()` on each when state changes. Event listeners and pub/sub are built on it. Plan the lifetime: strong references keep forgotten observers alive and still notified, so detach explicitly or hold them weakly. **State** lets behavior change with internal state: `PlayingState`, `PausedState`, and `StoppedState` each handle play/pause/stop differently and can trigger the next transition. Reach for it when per-state behavior or data is substantial and transitions are frequent; a dict of handlers is lighter when states are trivial.",
+            "A few more close the loop. **Template Method** fixes a pipeline in a base class and lets subclasses fill in steps — fetch, format, deliver — which is inheritance-based; Strategy swaps the whole algorithm through composition at runtime. **Command** turns a request into an object with `execute()` and `undo()`, so an invoker can queue it, log it, or keep a history for undo. **Chain of Responsibility** passes a request along handlers until one handles it — middleware is the pattern you already use daily; remember the request can fall off the end and debugging is harder than a direct call."
+          ],
+          "visual": {
+            "kind": "chain",
+            "title": "Middleware is Chain of Responsibility in the wild",
+            "steps": [
+              "Request arrives",
+              "Auth handler",
+              "Rate-limit handler",
+              "Route handler"
+            ],
+            "caption": "Each handler either handles the request or forwards it. Adding or reordering a stage touches neither the sender nor the other handlers; a request nobody handles falls off the end."
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "The follow-up probe",
+            "text": "Expect 'Strategy or State?' and 'Template Method or Strategy?' Strategy is chosen from outside and swapped at runtime; State is chosen from inside and can trigger the next transition. Template Method varies steps through inheritance; Strategy varies the whole algorithm through composition."
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-patterns-that-earn-their-place-1",
+        "why": "Undo/redo is a small prompt that reveals whether you reach for a pattern because a specific pressure demands it — requests that must be queued, logged, and reversed — or because you enjoy naming patterns.",
+        "listenFor": [
+          "The pressure named first: actions need to be stored, undone, and replayed without the button knowing the work",
+          "Command objects holding a receiver, with execute() and undo(); an invoker that keeps a history or queue",
+          "The simpler alternative acknowledged: closures can carry simple undo in Python",
+          "The cost named: one class per action or careful state capture, plus history lifetime"
+        ],
+        "skeleton": [
+          "1. Name the pressure: toolbar actions must be undoable and queueable, decoupled from the button that triggers them.",
+          "2. Put each action behind a Command with execute() and undo(), holding the receiver that does the work.",
+          "3. Let an invoker own the history stack: press() executes and records; undo() pops and reverses.",
+          "4. In Python, note that a closure can carry simple undo; choose objects when commands need arguments, logging, or a queue."
+        ],
+        "trap": "Jumping straight to 'Command pattern' without saying what it buys, then describing an undo stack without saying what executes and what is stored — or hand-waving closures without saying when they run out of room."
+      },
+      "check": [
+        {
+          "prompt": "A class wraps a third-party currency API so the rest of the app can call `charge(amount, currency)` instead of `convertThenAuthorize(amount, currency, dedupeKey)`. The wrapper keeps the third-party object inside and calls it. Which pattern is this, and why?",
+          "options": [
+            "Decorator — it adds logging and behavior around the same `charge` interface.",
+            "Adapter — it converts one interface (the vendor's `convertThenAuthorize`) into the interface the app expects (`charge`).",
+            "Proxy — it controls access to the vendor API.",
+            "Factory — it decides which currency processor to construct."
+          ],
+          "answer": 1,
+          "explanation": "The give-away is interface mismatch: the app wants `charge(amount, currency)`, the vendor offers something else, and the wrapper translates between them. A Decorator keeps the same interface and adds behavior; a Proxy keeps the interface and guards or defers access; a Factory is about creation, not translation."
+        },
+        {
+          "prompt": "A teammate wants to add an interface, a factory, and a Strategy class around the one shipping-rate formula the feature uses today, 'so we're ready when it changes'. What is the best senior response?",
+          "options": [
+            "Ship all three now — patterns are an investment, and the future requirement is likely.",
+            "Refuse any abstraction — YAGNI means you never introduce interfaces until a second implementation is already in production.",
+            "Keep it concrete for now if a function is enough; add the seam when a second rate rule, a real test fake, or a named change arrives — and say what would trigger it.",
+            "Replace the strategy with a Singleton so the rate formula is loaded once and shared."
+          ],
+          "answer": 2,
+          "explanation": "The abstraction has no buyer yet: one formula, no named variation, no test seam. Waiting is not anti-pattern dogmatism — you name the trigger that would earn the seam: a second rule, a fake you'll actually inject, or a change already on the roadmap. Shipping all three ignores cost; refusing all abstraction over-corrects, since a seam with a real buyer is justified; Singleton confuses global access with reuse."
+        }
+      ],
+      "cards": [
+        {
+          "front": "Three families of design patterns — what does each decide?",
+          "back": "Creational: how objects get made (Factory, Builder, Prototype, Singleton). Structural: how objects compose (Adapter, Decorator, Proxy, Facade, Composite). Behavioral: how responsibilities flow (Strategy, Observer, State, Command, Template Method, Chain of Responsibility)."
+        },
+        {
+          "front": "Adapter vs Decorator vs Proxy — the one-line distinction.",
+          "back": "Adapter converts an interface; Decorator keeps the interface and adds behavior; Proxy keeps the interface and controls access. All three wrap one object, so ask what the wrapper is for."
+        },
+        {
+          "front": "When does a Builder earn its place over keyword arguments?",
+          "back": "When construction is a multi-step process with order or validation between steps. For a handful of optional fields, Python keyword arguments are the simpler builder."
+        },
+        {
+          "front": "Why prefer composition over inheritance for reuse?",
+          "back": "Inheritance leaks the parent's interface and couples you to its implementation — a Stack extending list exposes insert and sort. Composition lets you delegate and expose only what you choose."
+        },
+        {
+          "front": "Strategy vs State in one breath.",
+          "back": "Strategy: the client picks an algorithm and swaps it in from outside. State: the object's behavior changes with its internal state, and each state can trigger the next transition from inside."
+        },
+        {
+          "front": "What does Observer need you to plan for, besides notify()?",
+          "back": "Lifetime and cleanup: a subject holding strong references keeps observers alive and notified, so observers must detach or be held via weak references."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-patterns-that-earn-their-place-1",
+          "prompt": "Design undo/redo for a document editor's toolbar: bold, save, delete, and more actions coming. Which pattern earns its place here, and what would you keep simple?",
+          "tags": ["LLD", "Design patterns", "Command"],
+          "difficulty": "Core",
+          "minutes": 5,
+          "hints": [
+            "What has to be stored so an action can be reversed later?",
+            "Who should know how to perform the work — the button or the action object?"
+          ],
+          "answer": "I'd reach for Command, because the pressure is that a request has to outlive the click: stored, queued, logged, and reversed. Each toolbar action becomes a small object with `execute()` and `undo()` that holds the receiver — `BoldCommand` knows how to bold the selection and how to revert it, and the button knows neither. An invoker keeps a history stack: `press()` executes the command and pushes it, `undo()` pops and calls `undo()`, and redo replays it. What I'd keep simple is the command layer. In Python a closure pair — do and undo — can handle a trivial action without a class per button. I'd switch to command objects when actions need arguments, grouping, logging, or a real queue. That's the trade: a little ceremony and history-memory management for a clean undo model.",
+          "deeper": [
+            "For complex edits, undo must restore captured state or apply an inverse operation; redo usually keeps a second stack of replayed commands.",
+            "Command is also the pattern behind task queues and GUI button actions — an object that carries a request is easy to queue, log, or retry.",
+            "Observer and Chain of Responsibility are sometimes forced into undo designs; neither reverses actions, so say why Command is the fit.",
+            "History is memory: bound the undo stack or snapshot only the changed state for large documents."
+          ],
+          "followUps": [
+            "How would you implement undo for a delete that removed a selection — inverse operation or snapshot?",
+            "What does redo need that a single history stack doesn't give you?",
+            "Would you make every toolbar action a class in Python? Why or why not?"
+          ],
+          "redFlags": [
+            "Naming Command, then describing an undo stack without saying what executes and what is stored.",
+            "A pattern parade — Factory, Observer, and Command — where one pressure (reversible requests) needed one pattern.",
+            "Ignoring memory: an unbounded history of full document snapshots."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-patterns-that-earn-their-place-2",
+          "prompt": "An order moves through created, paid, and shipped, and the allowed actions change at each step. A teammate proposes a `status` enum with if/else checks in every method. When would you reach for the State pattern instead, and what does it cost?",
+          "tags": ["LLD", "Design patterns", "State"],
+          "difficulty": "Senior",
+          "minutes": 6,
+          "hints": [
+            "Count how many methods need to branch on status, and what happens every time a new status is added.",
+            "State isn't free: name the classes and the transition rules it moves into the open."
+          ],
+          "answer": "I'd start with the enum and if/else, because for three statuses and two actions it's the cheapest thing that works. I'd reach for State when the branching spreads: every method starts with `if status == PAID`, each new status means editing every one of them, and states start carrying their own data — who approved a refund, what error to show. Then I'd give each state its own class implementing the same actions: `CreatedOrder` allows `pay()`, `PaidOrder` allows `ship()` and `refund()`, and each state triggers the next transition by telling the order to switch state. Adding a status becomes one new class. The cost is real: more classes and files, a transition graph to keep honest, and indirection when debugging. If the state behavior is trivial or the lifecycle is stable, the enum is the right call and I'd say so.",
+          "deeper": [
+            "State vs Strategy: Strategy is an algorithm chosen from outside and swapped in; State is chosen from inside, and each state decides the next transition.",
+            "If states carry no data, a dict mapping status to handler functions or a match statement can be lighter than a class per state.",
+            "Watch invalid transitions: a state should reject or ignore actions it doesn't allow, and the transition table should be tested."
+          ],
+          "followUps": [
+            "How would you represent the transition graph so it's testable?",
+            "When would you pick Template Method over Strategy for the same pipeline?",
+            "What happens to this design when a state needs to survive a restart?"
+          ],
+          "redFlags": [
+            "Adding a class per state for a two-state lifecycle that never changes.",
+            "Conflating State with Strategy: 'the client picks the state object' misses that states trigger their own transitions.",
+            "Ignoring the transition rules and scattering status changes back into the order class."
+          ],
+          "source": "curated"
+        }
+      ]
+    },
+    {
+      "id": "rate-limiter",
+      "topicId": "lld-rate-limiter",
+      "title": "Rate limiter: pin the promise, then pick the algorithm",
+      "kicker": "Machine coding 01",
+      "promise": "By the end, you can lead the rate-limiter round from clarifying questions to a thread-safe, memory-bounded design — and swap it onto Redis for the 500-server follow-up.",
+      "minutes": 12,
+      "level": "Senior",
+      "mentalModel": "Ask what the limit promises — a smooth average or a hard ceiling — and the data structure picks itself.",
+      "sections": [
+        {
+          "kicker": "Clarify",
+          "title": "Pin the contract before you code",
+          "body": [
+            "The prompt is one sentence — 'each client may call the API N times per window, support bursting, and tell me how you'd deploy it across servers' — and it hides every decision that matters. Spend the first minutes turning it into a contract. The pivotal question is whether the limit is a **hard ceiling** ('never more than N in any 60 seconds') or a **smoothing target** ('short bursts are fine as long as the average holds'). That single question picks your data structure.",
+            "Then close the gaps around it. What identifies a client? Here it is an opaque string, so `allow(client_id)` is the whole interface and identity resolution stays someone else's problem. When a request is rejected, does the caller need to know when to retry? Yes — `retry_after()` becomes the `429` `Retry-After` header. Single-process and in memory? Start there, but keep the interface distributed-ready so the 500-server follow-up is a swap, not a rewrite. Can the clock move backward? Assume NTP can step it. And a million unique client IDs hitting once each? The client map must be bounded.",
+            "Name the edge cases before you code: a request landing exactly on a window boundary, a burst after a long idle, a backward clock jump, invalid config such as zero capacity or zero rate, concurrent requests racing for the last token, and that flood of unique IDs. Naming them is not padding; it tells the interviewer which invariants you plan to protect."
+          ],
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Most candidates jump to a token bucket. Asking 'hard contract or smoothing?' first — and letting the answer choose between sliding window log and token bucket — is the move that turns one implementation into two behind one interface."
+          },
+          "visual": {
+            "kind": "compare",
+            "title": "Two promises, two algorithms",
+            "left": {
+              "label": "Token bucket — smoothing",
+              "items": [
+                "Bursts up to capacity, then refills at the configured rate per second",
+                "Long-run rate is capped at refill_rate, so short clumps are fine",
+                "O(1) state per client: a token count and one timestamp",
+                "Right when clients retry in clumps and bursts are acceptable"
+              ]
+            },
+            "right": {
+              "label": "Sliding window log — hard ceiling",
+              "items": [
+                "At most max_requests inside any window span",
+                "No seam: the window is anchored to each request, not a clock boundary",
+                "O(max_requests) memory per client: a timestamp deque",
+                "Right for quotas, billing, and exact contracts"
+              ]
+            }
+          }
+        },
+        {
+          "kicker": "Design",
+          "title": "Two algorithms, one interface, one facade",
+          "body": [
+            "The central seam is an `Algorithm` interface with two methods: `allow() -> bool` and `retry_after() -> float`. One instance governs **one** client. `TokenBucket` holds a token count and a refill timestamp; `SlidingWindowLog` holds a deque of request timestamps. A facade, `ClientRateLimiter`, owns identity and lifetime: it maps each `client_id` to its limiter, creates one on first sight, and keeps the map bounded. The algorithms never learn client IDs, so adding a third one touches exactly one new class.",
+            "The **token bucket** refills lazily. On each call, elapsed time since the last timestamp adds `elapsed * refill_rate` tokens, capped at `capacity`; then the request spends one token if at least one is available. The cap is load-bearing: after a long idle a bucket holds `capacity` tokens, never `capacity + rate × idle_time`. Bursts are bounded by capacity, the long-run rate by the refill rate, and while fewer than one token remains, `retry_after()` is `(1 - tokens) / refill_rate`. State is two scalars, so memory is O(1) however large N is.",
+            "The **sliding window log** is exact. Keep one timestamp per admitted request; drop entries that are at least one window old, admit a request if fewer than `max_requests` remain, then append its timestamp. The prune test is `<= now - window`, not `<`: at exactly t + 10, the request from t has already slid out, so '2 per 10 seconds' admits a third request at t = 10. `retry_after()` is the time until the oldest entry expires. The cost is O(max_requests) memory per client — which is why the bucket wins when smoothing is enough."
+          ],
+          "bullets": [
+            "**Bucket, tick by tick:** capacity 3, refill 1 per second. Three allows at t = 100 pass; the fourth is denied. Wait 2 seconds — two tokens refill — so two allows pass at t = 102 and the third is denied again.",
+            "**Window, tick by tick:** 2 per 10 seconds. Allows at t = 100 and t = 105; denied at t = 109.9 because both are still inside the span; allowed at t = 110 because the t = 100 entry is exactly 10 seconds old."
+          ],
+          "visual": {
+            "kind": "formula",
+            "title": "The token bucket refills lazily — no timer thread",
+            "expression": "tokens = min(capacity, tokens + max(0, now - last_ts) * refill_rate)",
+            "caption": "Each allow() pays only for the time since the last call. The outer min stops idle time from hoarding a huge burst; the inner max(0, ...) stops a backward clock step from minting tokens.",
+            "legend": [
+              {
+                "symbol": "capacity",
+                "meaning": "most tokens a bucket can hold — the largest allowed burst"
+              },
+              {
+                "symbol": "refill_rate",
+                "meaning": "tokens added per second — the long-run rate ceiling"
+              },
+              {
+                "symbol": "last_ts",
+                "meaning": "when the bucket was last refilled; re-anchored to now on every call"
+              },
+              {
+                "symbol": "now",
+                "meaning": "the current time read once at the start of each allow() call"
+              }
+            ]
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "The tempting shortcut: fixed windows",
+            "text": "Count requests per fixed minute and reset at the boundary: O(1) memory, but a client can send N at 12:00:59 and N again at 12:01:00 — twice the limit in one second while both windows look legal. Fixed windows bound the rate within a window, never across the seam."
+          }
+        },
+        {
+          "kicker": "Protect",
+          "title": "The invariants that separate a demo from a design",
+          "body": [
+            "Thread safety lives at the level of each mutation, not each method name. Refill, check, and spend are one read-modify-write, so they must sit inside a single critical section: split them into two locked steps and two threads can both see a token and both spend it. The facade's fetch-or-create, its recency update, and each algorithm's state changes need the same protection. The invariant to say out loud is: **check-and-consume is atomic**.",
+            "Memory is a requirement, not an afterthought. A plain map grows forever under a flood of unique IDs — and a rate limiter is exactly the component that faces hostile traffic. Cap the map at `max_clients` and evict the least-recently-active client. In Python an `OrderedDict` does this in one structure: `move_to_end` on access and `popitem(last=False)` on overflow. If you hand-roll a list-plus-index LRU, eviction must erase from the recency list, the index, **and** the owning map; missing the third leaves an invisible limiter leaking memory while `size()` looks healthy.",
+            "Be honest about the trade: evicting a client resets its limit. A capped map trades strictness for memory — a flood can push out an honest client, who briefly exceeds the limit. That is the right trade for a process-local limiter; if limits must survive eviction or restart, the state belongs in a store like Redis with TTL keys. Also clamp a backward clock: `elapsed = max(0, now - last_ts)` stops an NTP step from minting tokens, and you still re-anchor `last_ts` so the next refill is measured honestly. Validate config at construction, and read the clock once per call."
+          ],
+          "visual": {
+            "kind": "code",
+            "title": "Refill, check, and spend in one critical section",
+            "language": "python",
+            "code": "def allow(self) -> bool:\n    with self._lock:                      # one critical section\n        now = self._clock()               # read time once\n        elapsed = max(0.0, now - self._last_ts)\n        self._tokens = min(self.capacity,\n                           self._tokens + elapsed * self.refill_rate)\n        self._last_ts = now\n        if self._tokens >= 1:\n            self._tokens -= 1             # check and consume together\n            return True\n        return False",
+            "caption": "The whole read-modify-write under one lock. Split it into two locked steps and two threads can each see one token and both spend it."
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "The bug that hides in plain sight",
+            "text": "In a hand-rolled LRU, eviction has to erase from the recency list, the index into it, and the owning map. Erasing only two makes size() look bounded while memory grows; drive 1000 unique IDs through a cap-2 limiter and assert the map is still size 2."
+          }
+        },
+        {
+          "kicker": "Sell it",
+          "title": "Prove it, then take it to 500 servers",
+          "body": [
+            "Judge a rate limiter by the tests that would fail on a plausible bug. Freeze the clock — inject it so tests never sleep — point 16 threads at a capacity-4 bucket, and assert **exactly** 4 admits. Not `<= 4`: with no time passing, a correct limiter must admit all four, and `<= 4` would also pass a broken limiter that admits nothing. Drive 1000 unique IDs through a cap-2 facade and assert `size() == 2`. Check per-client state is independent and invalid config throws at construction. Walking the bucket tick by tick in the room catches logic bugs early.",
+            "Then the headline follow-up: 500 servers sharing one limit per client. The interface is why this is a swap, not a rewrite. Implement `Algorithm` over Redis and keep `allow()` and `retry_after()` identical. The whole check-and-consume becomes a **Lua script**, atomic on the server — the same invariant as the mutex, with Redis executing the script without interleaving. Per-client keys carry a TTL so idle state expires on its own; the LRU cap then bounds only a local cache. Sticky routing by client hash avoids shared state, but limits drift on rebalance and a dead server resets its clients.",
+            "Make the failure story explicit. An empty Redis is a cold start: everyone is allowed until state builds. If Redis is down, fail-open keeps users moving at the risk of overload; fail-closed protects the fleet at the cost of rejecting legitimate traffic — pick and justify. A restart resets in-memory limits: fine for smoothing, not for billing-grade quotas. Tiered limits are a key change, `(client_id, tier)`, with a factory that reads the tier's config. Emit admits and denials per client plus a gauge for map size — the metric that would have caught the eviction leak."
+          ],
+          "visual": {
+            "kind": "steps",
+            "title": "The 500-server follow-up in four moves",
+            "items": [
+              {
+                "label": "Keep the interface",
+                "text": "allow() and retry_after() stay identical. A Redis-backed Algorithm is a new implementation behind the same seam."
+              },
+              {
+                "label": "Make allow() atomic on the server",
+                "text": "Wrap the whole read-refill-check-write in one Lua script so Redis executes it without interleaving."
+              },
+              {
+                "label": "Give every client key a TTL",
+                "text": "State expires on its own, so idle clients cost nothing; the local LRU is now only a cache."
+              },
+              {
+                "label": "Choose the failure behavior out loud",
+                "text": "Cold start admits everyone until state builds. When Redis is down, fail-open or fail-closed — pick per endpoint and justify."
+              }
+            ]
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "What closes the round",
+            "text": "The distributed answer is a swap, not a rewrite — the seam you drew in the first ten minutes is what makes it one. Say the cold-start and fail-open/fail-closed choices before the interviewer has to ask."
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-rate-limiter-1",
+        "why": "This is the whole round in one prompt: whether you pin the contract before choosing an algorithm, keep the seam clean enough to distribute later, and name races, clock jumps, and memory before the interviewer has to.",
+        "listenFor": [
+          "Asks 'hard contract or smoothing?' before choosing between sliding window log and token bucket",
+          "Separates the per-client Algorithm from the facade mapping client IDs to limiters",
+          "Makes check-and-consume one atomic critical section, clamps backward time, and caps refill at capacity",
+          "Treats bounded memory as a requirement — an LRU-capped client map with an honest eviction trade-off — and keeps the interface intact for Redis + Lua"
+        ],
+        "skeleton": [
+          "1. Clarify: client identity, bursty vs exact, retry_after for 429, single process now, clock can jump backward, map must be bounded.",
+          "2. Seam: Algorithm with allow() and retry_after(); one instance per client; a facade maps client_id to limiter.",
+          "3. Algorithms: token bucket for bursts with O(1) state; sliding window log for exactness with a pruned timestamp deque.",
+          "4. Protect: one lock around refill-check-spend; LRU-cap the map; clamp backward time; validate config.",
+          "5. Close: retry_after maps to 429 + Retry-After; Redis + Lua swaps the implementation behind the same interface."
+        ],
+        "trap": "Opening with 'token bucket' before asking what the limit promises, then discovering too late that one endpoint needs an exact ceiling — or writing allow() with no story for races, backward clocks, or a million unique client IDs."
+      },
+      "check": [
+        {
+          "prompt": "A fixed-window counter admits N requests at 12:00:59 and another N at 12:01:00. Both windows look legal. What is the flaw, and which algorithm closes it?",
+          "options": [
+            "Token bucket — continuous refill smooths the traffic so the boundary burst disappears.",
+            "Sliding window log — 2N can pass inside one second because each fixed window is legal on its own; anchoring the window to each request and keeping its timestamps enforces at most N in any span.",
+            "Fixed-window counters — the reset should happen on first use rather than at the top of the minute.",
+            "Sliding window log — because it uses O(1) memory per client while the other algorithms grow with traffic."
+          ],
+          "answer": 1,
+          "explanation": "Fixed windows bound the rate inside a window, never across the seam, so two full quotas can land seconds apart. A sliding window log stores each admitted timestamp, drops entries at or before now minus the window, and admits only while fewer than N remain — exact by construction. Token bucket is a smoothing mechanism that deliberately allows bursts up to capacity; the sliding window log costs O(max_requests) memory, not O(1); and resetting on first use is still a fixed window."
+        },
+        {
+          "prompt": "Sixteen threads hit one token bucket with capacity 4 while the injected clock is frozen. The test asserts exactly 4 admits instead of at most 4. Why is 'exactly' the better assertion?",
+          "options": [
+            "Because with time frozen, refill cannot add tokens, so a correct limiter must admit all four available tokens — and 'at most 4' would also pass a broken limiter that admits nothing.",
+            "Because the bucket always starts empty, so exactly four tokens must be refilled before any request can pass.",
+            "Because a mutex guarantees requests are served in arrival order, so exactly the first four threads win.",
+            "Because 'at most 4' is impossible to assert with non-deterministic thread scheduling, while an exact count is deterministic."
+          ],
+          "answer": 0,
+          "explanation": "Freezing the clock removes refill as a variable: four tokens exist and sixteen requests want them, so the exact expected result is 4 admits. That catches both over-admission (5 or more) and under-admission (0–3), which 'at most 4' would let slide. The bucket starts full at capacity, not empty; a mutex gives mutual exclusion, not arrival order; and with a frozen clock both bounds are deterministic."
+        }
+      ],
+      "cards": [
+        {
+          "front": "Token bucket vs sliding window log — what does each promise, and what does each cost?",
+          "back": "Bucket smooths: bursts up to capacity, long-run rate capped at refill_rate, O(1) state per client. Window log is exact: at most max_requests in any span, O(max_requests) memory per client."
+        },
+        {
+          "front": "Token bucket: what are the two clamps in the lazy refill, and what is retry_after()?",
+          "back": "tokens = min(capacity, tokens + max(0, now - last_ts) * refill_rate). min(capacity, ...) stops idle hoarding; max(0, ...) stops a backward clock from minting tokens. retry_after() = (1 - tokens) / refill_rate while tokens < 1, else 0."
+        },
+        {
+          "front": "Sliding window log: what is the prune condition, and why <= rather than <?",
+          "back": "Drop every timestamp <= now - window. A request exactly one window old has already slid out, so '2 per 10 seconds' admits a third at t + 10."
+        },
+        {
+          "front": "Why is a fixed-window counter wrong for an exact limit?",
+          "back": "It bounds requests only inside each window. A client can send the full quota at 12:00:59 and again at 12:01:00 — 2× the limit in one second while both windows look legal."
+        },
+        {
+          "front": "What does the lock protect in allow(), and why must refill and spend share one critical section?",
+          "back": "The whole read-modify-write: refill, check, consume. Split it into two locked steps and two threads can both see one token and both spend it — over-admission."
+        },
+        {
+          "front": "What bounds the client map, and what does that trade away?",
+          "back": "An LRU capped at max_clients that evicts the least-recently-active client. Eviction resets that client's limit: memory safety bought with strictness — a flood can push out an honest client. For strict limits, keep state in Redis with TTL keys."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-rate-limiter-1",
+          "prompt": "Design a rate limiter for an API: each client may make N requests per window. Some endpoints need a hard ceiling; others should tolerate bursts. Walk me through the design from requirements to a thread-safe implementation.",
+          "tags": ["LLD", "Rate limiting", "Machine coding"],
+          "difficulty": "Senior",
+          "minutes": 6,
+          "hints": [
+            "Ask whether the limit is a smoothing target or a hard contract before you name an algorithm.",
+            "Where does client identity live, and where does per-client state live?"
+          ],
+          "answer": "I'd pin the contract before choosing anything, because it picks the data structure. Is the limit a hard ceiling — never more than N in any window — or a smoothing target where bursts are fine? For smoothing I'd build a token bucket: capacity and refill rate, each `allow()` refills lazily from elapsed time, then checks and spends one token inside the same lock. `retry_after()` is `(1 - tokens) / refill_rate`. For a hard ceiling I'd use a sliding window log: prune timestamps at or before the cutoff, admit while fewer than N remain, and return time until the oldest entry expires. Both sit behind one `Algorithm` interface with `allow()` and `retry_after()`, one instance per client, with a facade mapping client IDs to limiters. I'd LRU-cap that map so unique IDs can't exhaust memory, clamp backward clock jumps, and validate config at construction. Across servers, the same interface runs over Redis with a Lua script.",
+          "deeper": [
+            "Token bucket caps refill at capacity, so a client idle for a long time holds capacity tokens, not a hundred seconds' worth.",
+            "Sliding window log is exact because the window is anchored to each request; the prune test is `<= cutoff`, so a request exactly one window old is already out.",
+            "Fixed-window counters are the tempting O(1) shortcut, but they allow 2N across the boundary — N at 12:00:59 and N again at 12:01:00.",
+            "Refill and spend share one critical section; split them and two threads can both observe the last token and both spend it."
+          ],
+          "followUps": [
+            "How would you add a third algorithm, say fixed-window counters, without touching the facade?",
+            "What breaks if the clock jumps backward, and where do you clamp it?",
+            "Now enforce the same limit across 500 servers. What changes?"
+          ],
+          "redFlags": [
+            "Starting to write a token bucket before asking whether the limit is exact or a smoothing target.",
+            "One global counter shared across clients instead of per-client state.",
+            "No lock around check-and-consume, or no plan for a backward clock step.",
+            "A client map that grows without bound — the flood of unique IDs is the case that bites in production."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-rate-limiter-2",
+          "prompt": "Your in-process limiter is correct on one server. Now the same per-client limit must hold across 500 servers. How does the design change, and what do you do when Redis is slow, down, or freshly started?",
+          "tags": ["LLD", "Distributed", "Rate limiting"],
+          "difficulty": "Staff",
+          "minutes": 7,
+          "hints": [
+            "The Algorithm interface should not change; ask what a Redis-backed implementation must make atomic.",
+            "Name the failure modes out loud: cold start, Redis down, server restarts, and a flood of unique IDs."
+          ],
+          "answer": "I'd start with the seam the single-process design already gave us. I keep `allow()` and `retry_after()` and add a Redis-backed `Algorithm`: each key holds one client's tokens or timestamps, and the entire read-refill-check-write runs as a **Lua script**, so Redis executes it atomically — the same check-and-consume invariant the mutex enforced. Per-client keys carry a TTL, so idle state expires and the local LRU becomes a cache, not the source of truth. Then I state the failure story. A fresh Redis is a cold start: everyone is admitted until state builds. A slow Redis gets a timeout budget; if it times out or is down, fail-open keeps users moving but risks overload, while fail-closed protects the fleet but rejects good traffic — I'd choose per endpoint and justify it. A server restart resets only local state, fine for smoothing and not for billing-grade quotas. Sticky routing by client hash avoids Redis, but limits drift on rebalance and a dead server resets its clients.",
+          "deeper": [
+            "The mutex and the Lua script enforce the same invariant at different scopes: one guards a process's read-modify-write; the other makes the whole allow() atomic on Redis's single-threaded execution.",
+            "Cold start and fail-open versus fail-closed are product decisions disguised as infrastructure choices; name your default and what it costs.",
+            "If a client's limit must survive eviction and restarts, the store becomes the source of truth and the LRU is only a local cache.",
+            "Tiered limits are a key change — `(client_id, tier)` — with the factory reading the tier's config; no Algorithm changes."
+          ],
+          "followUps": [
+            "What changes if the product wants different limits per API tier?",
+            "Could you avoid Redis entirely with sticky routing? What would you give up?",
+            "How would you emit admits and denials per client without making allow() the bottleneck?"
+          ],
+          "redFlags": [
+            "Rewriting the interface for Redis — pushing client_id into every algorithm method instead of keeping identity in the facade.",
+            "A non-atomic read-modify-write spread across several Redis round trips, so two servers can both spend the last token.",
+            "No answer for Redis being down, or one that ignores the user-versus-fleet trade-off.",
+            "Claiming the distributed limiter is persistent without TTLs or a plan for billing-grade quotas."
+          ],
+          "source": "curated"
+        }
+      ]
+    }
+  ]
+}

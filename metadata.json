@@ -1,6 +1,6 @@
 {
-  "name": "Interview Preparation",
-  "description": "Comprehensive interview preparation guide covering DSA, LLD, HLD, and frontend system design.",
+  "name": "Signal \u2014 Interview Studio",
+  "description": "Learn it. Say it. Own it. Guided lessons, recall, an answer lab, timed mocks and the full reference library.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

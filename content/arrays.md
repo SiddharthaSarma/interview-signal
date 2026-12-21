@@ -1034,7 +1034,7 @@ flowchart TD
         A1["1"] --- A2["3"] --- A3["3"] --- A4["3"] --- A5["5"] --- A6["7"]
     end
     Arr ~~~ Bounds
-    subgraph Bounds[""]
+    subgraph Bounds["Search bounds"]
         direction LR
         LB["lower_bound = 1<br/>first ≥ 3"] ~~~ UB["upper_bound = 4<br/>first > 3"]
     end

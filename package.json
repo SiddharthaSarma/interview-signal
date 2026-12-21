@@ -1,12 +1,14 @@
 {
-  "name": "interview-preparation",
+  "name": "signal-interview-studio",
   "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "validate:content": "node scripts/validate-content.mjs",
+    "extract:questions": "node scripts/extract-questions.mjs"
   },
   "dependencies": {
     "@types/katex": "^0.16.8",
@@ -26,5 +28,6 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.2.2"
-  }
+  },
+  "description": "Signal \u2014 an interview studio: guided lessons, spaced recall, answer labs, timed mock interviews and deep reference notes."
 }

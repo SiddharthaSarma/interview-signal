@@ -1,10 +1,18 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { marked } from 'marked';
 import katex from 'katex';
 import hljs from 'highlight.js';
 import mermaid from 'mermaid';
 import { AppTheme, TOCHeading, Topic } from '../types';
 import { THEME_MERMAID_CONFIG } from '../data/themes';
+import { DiagramLightbox } from './DiagramLightbox';
+
+const MERMAID_TOOLBAR_ICONS = {
+  zoomIn: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>',
+  zoomOut: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>',
+  reset: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path></svg>',
+  expand: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>',
+};
 
 interface MarkdownViewerProps {
   content: string;
@@ -104,6 +112,23 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderedHtml, setRenderedHtml] = useState<string>('');
+  const [lightboxSvg, setLightboxSvg] = useState<string | null>(null);
+
+  // React compares dangerouslySetInnerHTML by object identity and re-applies
+  // innerHTML whenever it changes. Keep the payload stable across local UI state
+  // (e.g. opening the diagram lightbox) so post-processed Mermaid SVGs are not
+  // replaced by the raw markdown code blocks. The deps mirror the
+  // post-processing effect below so the DOM is refreshed exactly when the
+  // content, topic, theme, or link handler changes.
+  const htmlPayload = useMemo(
+    () => ({ __html: renderedHtml }),
+    [renderedHtml, currentTheme, onNavigateTopicByPath, topic.id]
+  );
+
+  // Close the enhanced viewer when navigating to different content.
+  useEffect(() => {
+    setLightboxSvg(null);
+  }, [content, topic]);
 
   // Re-configure mermaid when theme changes
   useEffect(() => {
@@ -192,7 +217,88 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         const { svg } = await mermaid.render(diagramId, code);
         const wrapper = document.createElement('div');
         wrapper.className = 'mermaid-wrapper';
-        wrapper.innerHTML = svg;
+
+        const canvas = document.createElement('div');
+        canvas.className = 'mermaid-canvas';
+        canvas.innerHTML = svg;
+        canvas.title = 'Click to open enhanced diagram viewer';
+        wrapper.appendChild(canvas);
+
+        const svgEl = canvas.querySelector('svg');
+        let zoomScale = 1;
+        let baseWidth = 0;
+        let lightboxOpening = false;
+
+        const applyZoom = (nextScale: number) => {
+          if (!svgEl) return;
+          if (!baseWidth) baseWidth = svgEl.getBoundingClientRect().width;
+          zoomScale = Math.min(4, Math.max(0.5, Math.round(nextScale * 100) / 100));
+
+          if (zoomScale === 1) {
+            svgEl.style.width = '';
+            svgEl.style.height = '';
+            svgEl.style.maxWidth = '';
+            wrapper.classList.remove('is-zoomed');
+            canvas.scrollLeft = 0;
+            canvas.scrollTop = 0;
+          } else {
+            svgEl.style.width = `${baseWidth * zoomScale}px`;
+            svgEl.style.height = 'auto';
+            svgEl.style.maxWidth = 'none';
+            wrapper.classList.add('is-zoomed');
+          }
+
+          const label = toolbar.querySelector('[data-zoom-label]');
+          if (label) label.textContent = `${Math.round(zoomScale * 100)}%`;
+        };
+
+        const openLightbox = async () => {
+          if (lightboxOpening) return;
+          lightboxOpening = true;
+          try {
+            // Re-render with a unique id so the lightbox SVG doesn't duplicate DOM ids.
+            const { svg: lightboxSvg } = await mermaid.render(
+              `mermaid-lightbox-${Date.now()}-${index}`,
+              code
+            );
+            setLightboxSvg(lightboxSvg);
+          } catch {
+            setLightboxSvg(svg);
+          } finally {
+            lightboxOpening = false;
+          }
+        };
+
+        const toolbar = document.createElement('div');
+        toolbar.className = 'mermaid-toolbar';
+        toolbar.setAttribute('role', 'toolbar');
+        toolbar.setAttribute('aria-label', 'Diagram controls');
+        toolbar.innerHTML = `
+          <button type="button" class="mermaid-tool-btn" data-action="zoom-out" title="Zoom out" aria-label="Zoom out">${MERMAID_TOOLBAR_ICONS.zoomOut}</button>
+          <button type="button" class="mermaid-tool-btn" data-action="zoom-in" title="Zoom in" aria-label="Zoom in">${MERMAID_TOOLBAR_ICONS.zoomIn}</button>
+          <button type="button" class="mermaid-tool-btn" data-action="reset" title="Reset zoom" aria-label="Reset zoom">${MERMAID_TOOLBAR_ICONS.reset}</button>
+          <span class="mermaid-zoom-level" data-zoom-label>100%</span>
+          <span class="mermaid-toolbar-divider" aria-hidden="true"></span>
+          <button type="button" class="mermaid-tool-btn" data-action="expand" title="Open enhanced viewer" aria-label="Open enhanced viewer">${MERMAID_TOOLBAR_ICONS.expand}</button>
+        `;
+        toolbar.addEventListener('click', event => {
+          const button = (event.target as HTMLElement).closest('button[data-action]');
+          if (!button) return;
+          event.stopPropagation();
+
+          const action = button.getAttribute('data-action');
+          if (action === 'zoom-in') applyZoom(zoomScale + 0.25);
+          else if (action === 'zoom-out') applyZoom(zoomScale - 0.25);
+          else if (action === 'reset') applyZoom(1);
+          else if (action === 'expand') void openLightbox();
+        });
+        wrapper.appendChild(toolbar);
+
+        wrapper.addEventListener('click', event => {
+          if ((event.target as HTMLElement).closest('.mermaid-toolbar')) return;
+          void openLightbox();
+        });
+
         pre.replaceWith(wrapper);
       } catch (err) {
         console.warn('Mermaid render error for diagram:', err);
@@ -310,7 +416,9 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       const href = link.getAttribute('href');
       if (!href) return;
 
-      if (href.endsWith('.md')) {
+      // Only intercept relative/internal notes. External URLs (even ones that
+      // end in .md, e.g. a GitHub README) must be left to the browser.
+      if (href.endsWith('.md') && !/^(?:[a-z][a-z0-9+.-]*:|\/\/)/i.test(href)) {
         link.addEventListener('click', e => {
           e.preventDefault();
           onNavigateTopicByPath(href);
@@ -326,13 +434,57 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         });
       }
     });
-  }, [renderedHtml, onNavigateTopicByPath, currentTheme]);
+
+    // 6. Make GFM task-list checkboxes interactive and persist them per topic
+    const checklistInputs = Array.from(
+      container.querySelectorAll<HTMLInputElement>('li input[type="checkbox"]')
+    );
+
+    if (checklistInputs.length > 0) {
+      const storageKey = `topic-checklist:${topic.id}`;
+      let savedState: Record<string, boolean> = {};
+      try {
+        const parsed = JSON.parse(localStorage.getItem(storageKey) || '{}');
+        if (parsed && typeof parsed === 'object') savedState = parsed;
+      } catch {
+        savedState = {};
+      }
+
+      checklistInputs.forEach((input, index) => {
+        const itemKey = String(index);
+        const defaultChecked = input.defaultChecked;
+        const labelText = input.parentElement?.textContent?.trim();
+
+        input.disabled = false;
+        input.classList.add('task-checkbox');
+        input.checked = savedState[itemKey] === undefined
+          ? defaultChecked
+          : savedState[itemKey] === true;
+        if (labelText) input.setAttribute('aria-label', labelText);
+        input.closest('li')?.classList.add('task-list-item');
+
+        input.addEventListener('change', () => {
+          savedState[itemKey] = input.checked;
+          try {
+            localStorage.setItem(storageKey, JSON.stringify(savedState));
+          } catch {
+            // Storage may be unavailable; the checkbox still works for this view.
+          }
+        });
+      });
+    }
+  }, [renderedHtml, onNavigateTopicByPath, currentTheme, topic.id]);
 
   return (
-    <article
-      ref={containerRef}
-      className="markdown-body max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8"
-      dangerouslySetInnerHTML={{ __html: renderedHtml }}
-    />
+    <>
+      <article
+        ref={containerRef}
+        className="markdown-body max-w-4xl mx-auto py-8 px-4 sm:px-6 lg:px-8"
+        dangerouslySetInnerHTML={htmlPayload}
+      />
+      {lightboxSvg && (
+        <DiagramLightbox svg={lightboxSvg} onClose={() => setLightboxSvg(null)} />
+      )}
+    </>
   );
 };

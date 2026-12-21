@@ -206,6 +206,68 @@ code, pre, kbd {
   margin-bottom: 0.35rem;
 }
 
+/* Interactive GFM task-list checkboxes */
+.markdown-body li.task-list-item {
+  list-style: none;
+  margin-left: -0.5rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.markdown-body li.task-list-item:hover {
+  background-color: var(--accent-subtle);
+}
+
+.markdown-body li.task-list-item:has(> .task-checkbox:checked) {
+  color: var(--text-muted);
+}
+
+.markdown-body .task-checkbox {
+  appearance: none;
+  -webkit-appearance: none;
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  margin: 0 0.6rem 0 0;
+  vertical-align: -3px;
+  border: 1.5px solid var(--border-highlight);
+  border-radius: 5px;
+  background-color: var(--bg-secondary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5' fill='none' stroke='%230a0e17' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-size: 0 0;
+  background-position: center;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  position: relative;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-size 0.15s ease,
+    transform 0.1s ease;
+}
+
+.markdown-body .task-checkbox:hover {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
+}
+
+.markdown-body .task-checkbox:active {
+  transform: scale(0.9);
+}
+
+.markdown-body .task-checkbox:checked {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  background-size: 12px 12px;
+}
+
+.markdown-body .task-checkbox:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .markdown-body blockquote {
   margin: 1.5rem 0;
   padding: 0.75rem 1.25rem;
@@ -344,15 +406,160 @@ code, pre, kbd {
 
 /* Mermaid Diagrams Container */
 .mermaid-wrapper {
+  position: relative;
   background-color: transparent;
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1.5rem;
   margin: 1.75rem 0;
-  overflow-x: auto;
+  display: block;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mermaid-canvas {
   display: flex;
   justify-content: center;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  overflow-x: auto;
+  border-radius: 8px;
+}
+
+.mermaid-wrapper.is-zoomed .mermaid-canvas {
+  justify-content: flex-start;
+}
+
+.mermaid-wrapper:not(.mermaid-lightbox-canvas) .mermaid-canvas {
+  cursor: zoom-in;
+}
+
+/* Inline diagram toolbar (zoom / expand) */
+.mermaid-toolbar {
+  position: absolute;
+  top: 0.6rem;
+  right: 0.6rem;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-secondary);
+  background-color: color-mix(in srgb, var(--bg-secondary) 88%, transparent);
+  backdrop-filter: blur(8px);
+  box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+
+.mermaid-wrapper:hover .mermaid-toolbar,
+.mermaid-wrapper:focus-within .mermaid-toolbar {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.mermaid-tool-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color 0.12s ease, background-color 0.12s ease;
+}
+
+.mermaid-tool-btn:hover {
+  color: var(--accent);
+  background-color: var(--accent-subtle);
+}
+
+.mermaid-tool-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.mermaid-tool-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.mermaid-zoom-level {
+  min-width: 42px;
+  text-align: center;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.mermaid-toolbar-divider {
+  width: 1px;
+  height: 16px;
+  margin: 0 2px;
+  background-color: var(--border);
+}
+
+/* Touch devices have no hover state, so keep controls visible */
+@media (hover: none) {
+  .mermaid-toolbar {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Lightbox reuses mermaid-wrapper SVG theming without the card chrome */
+.mermaid-wrapper.mermaid-lightbox-canvas {
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.mermaid-wrapper.mermaid-lightbox-canvas:hover {
+  border-color: transparent;
+}
+
+.mermaid-wrapper.mermaid-lightbox-canvas svg {
+  cursor: inherit;
+}
+
+.mermaid-lightbox-backdrop {
+  animation: mermaid-lightbox-fade 0.16s ease-out both;
+}
+
+.mermaid-lightbox-panel {
+  animation: mermaid-lightbox-pop 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes mermaid-lightbox-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mermaid-lightbox-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mermaid-lightbox-backdrop,
+  .mermaid-lightbox-panel {
+    animation: none;
+  }
 }
 
 .mermaid-wrapper:hover {
@@ -363,6 +570,7 @@ code, pre, kbd {
   max-width: 100%;
   height: auto;
   background-color: transparent !important;
+  transition: width 0.15s ease;
 }
 
 /* Ensure any Mermaid-generated background box is transparent */

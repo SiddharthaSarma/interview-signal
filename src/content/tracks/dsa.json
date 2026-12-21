@@ -1,0 +1,1082 @@
+{
+  "lessons": [
+    {
+      "id": "two-pointers",
+      "topicId": "arrays",
+      "title": "Two pointers, without the guessing",
+      "kicker": "Pattern 01",
+      "promise": "By the end, you can pick the right two-pointer flavor, state the invariant that makes each move safe, and turn a sorted pair search or an in-place cleanup into one O(n) pass.",
+      "minutes": 8,
+      "level": "Core",
+      "mentalModel": "Two pointers is one pass with two jobs: either shrink a sorted range from both ends, or let a fast reader scan while a slow writer marks what you keep.",
+      "sections": [
+        {
+          "kicker": "The idea",
+          "title": "When one loop should do the work of two",
+          "body": [
+            "Your first instinct on an array prompt is a nested loop: for every starting index, scan everything after it. That is O(n²), and interviewers usually choose a problem precisely because a single pass can do better.",
+            "**Two pointers** replaces the inner loop with a second index that moves by a rule. The magic isn't the extra index; it's the rule. Each pointer moves in one direction only, so every element is visited at most once and the total work is O(n).",
+            "Two flavors cover nearly every array prompt: **converging pointers** that start at opposite ends and move inward, and **slow/fast pointers** that travel in the same direction. Name the flavor out loud before you write any code."
+          ],
+          "visual": {
+            "kind": "chain",
+            "title": "One pass, two indices",
+            "steps": [
+              "Set left and right at the ends",
+              "Move each by a rule, never backward",
+              "Every index is touched at most once",
+              "Time O(n), extra space O(1)"
+            ],
+            "caption": "Which flavor you pick depends on whether the range shrinks from both ends or you are compacting in place."
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Saying *which* pointer moves and why it can never move back is the difference between reciting code and owning the invariant."
+          }
+        },
+        {
+          "kicker": "Pattern 1 — converging",
+          "title": "Opposite ends: let the sum pick who moves",
+          "body": [
+            "Put `left` at index `0` and `right` at `n - 1`. On a **sorted** array the pair sum is monotone: if `nums[left] + nums[right]` is too small, no partner of this `left` can be larger, so `left += 1` is safe; if it is too big, no partner of this `right` can be smaller, so `right -= 1` is safe.",
+            "That is the entire two-sum-on-a-sorted-array algorithm. Check the sum, move exactly one pointer, and stop when `left < right` fails. If the prompt wants 1-based positions, return `[left + 1, right + 1]`.",
+            "The same shape reverses an array in place (swap the ends, move inward) and checks palindromes. Only the move rule changes. The invariant does not: every pair with an index outside `[left, right]` has already been ruled out."
+          ],
+          "visual": {
+            "kind": "compare",
+            "title": "Sorted pair sum: two pointers or hash map?",
+            "left": {
+              "label": "Converging pointers",
+              "items": [
+                "Needs sorted input (or a monotone pair property)",
+                "O(n) after sorting; O(1) extra space",
+                "Sorting first scrambles the original indices"
+              ]
+            },
+            "right": {
+              "label": "Hash map (unsorted Two Sum)",
+              "items": [
+                "Works in any order, in one pass",
+                "O(n) time but O(n) extra space",
+                "Returns original indices directly"
+              ]
+            }
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "Unsorted input",
+            "text": "Converging pointers have no reason to move correctly on unsorted data. Sort first in O(n log n) — and lose the original indices — or reach for a hash map in O(n) time and O(n) space."
+          }
+        },
+        {
+          "kicker": "Pattern 2 — slow and fast",
+          "title": "Slow and fast: mark what you keep",
+          "body": [
+            "For **in-place filtering**, both pointers move left to right. `fast` reads every element; `slow` marks the next slot where a kept element goes. The invariant: `nums[0..slow-1]` is exactly the kept prefix so far, in original order.",
+            "With a sorted array, remove duplicates by comparing `nums[fast]` to `nums[slow]`. A new value earns `slow += 1` and a copy into `nums[slow]`; a duplicate is skipped. By contrast, calling `nums.remove(x)` inside a forward loop shifts the tail on every deletion — O(n²) — and can skip the element that slides into the current index.",
+            "For move-zeroes, keep the same reader/writer split but **swap**: every non-zero at `fast` swaps into `slow`, then `slow += 1`. The order of non-zeroes is preserved and the zeroes collect at the back."
+          ],
+          "visual": {
+            "kind": "code",
+            "title": "In-place dedup with slow and fast",
+            "language": "python",
+            "code": "def remove_duplicates_sorted(nums):\n    if not nums:\n        return 0\n    slow = 0\n    for fast in range(1, len(nums)):\n        if nums[fast] != nums[slow]:\n            slow += 1\n            nums[slow] = nums[fast]\n    return slow + 1",
+            "caption": "slow is the last kept index; the new length is slow + 1. One pass: O(n) time, O(1) extra space."
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "Never delete while scanning forward",
+            "text": "`for x in nums: if x == 0: nums.remove(x)` is O(n²) because every removal shifts the tail, and it skips the next element after each removal. Overwrite or swap with slow/fast instead."
+          }
+        },
+        {
+          "kicker": "In the room",
+          "title": "Say the invariant before you write the loop",
+          "body": [
+            "Interviewers rarely stop at “does it pass?”. They ask why the pointer moves are safe and what happens at the edges. Lead with the invariant: converging pointers can discard an endpoint because every pair using it is already too small or too large; slow/fast keeps the kept prefix in `nums[0..slow-1]`.",
+            "Then walk the boundaries out loud: empty input, a single element, all duplicates, the pair sitting at the two ends, and `left == right` — a pair needs two distinct indices, which is why the loop runs while `left < right`. Close with cost: O(n) time and O(1) extra space on already-sorted input, or O(n log n) if sorting was needed."
+          ],
+          "visual": {
+            "kind": "steps",
+            "title": "How to answer a two-pointer prompt",
+            "items": [
+              {
+                "label": "Name the flavor",
+                "text": "Converging on a sorted range, or slow/fast for in-place compaction."
+              },
+              {
+                "label": "State the invariant",
+                "text": "What is already true about the region each pointer has passed or ruled out?"
+              },
+              {
+                "label": "Write the move rule",
+                "text": "One branch per pointer; every move must shrink the range or advance a boundary, or the loop stalls."
+              },
+              {
+                "label": "Close with edges and cost",
+                "text": "Empty, single, duplicate, and pointer-crossing cases, then O(n) time and O(1) extra space."
+              }
+            ]
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "What earns the follow-up",
+            "text": "You can explain why a pointer never needs to move back — that monotonicity argument is exactly what the interviewer is listening for."
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-two-pointers-1",
+        "why": "The interviewer wants to see whether you can use sorted order as a lever — moving a pointer for a reason instead of trying every pair — and whether you know what changes when the order isn't there.",
+        "listenFor": [
+          "The direction rule: too small moves `left`, too large moves `right`",
+          "The invariant: pairs using a discarded endpoint have been ruled out",
+          "O(n) time and O(1) extra space on sorted input",
+          "The unsorted fallback: sort in O(n log n) or switch to a hash map in O(n) space"
+        ],
+        "skeleton": [
+          "Name the flavor: converging pointers on a sorted array.",
+          "Set `left = 0`, `right = n - 1`, and loop while `left < right`.",
+          "Check the sum: too small moves `left`, too large moves `right`.",
+          "State the invariant and the O(n) time, O(1) extra space cost.",
+          "Name the unsorted alternative: sort first or use a hash map."
+        ],
+        "trap": "Jumping straight to nested loops or a hash map without noticing the array is sorted, then being unable to explain why a pointer move is safe."
+      },
+      "check": [
+        {
+          "prompt": "You run converging two pointers on sorted `nums = [2, 3, 4, 7, 11]` with `target = 9`. At `left = 0, right = 4` the sum is `13`. Which move is correct, and why?",
+          "options": [
+            "`left += 1`: `2` is too small to help reach `9`, so advance past it.",
+            "`right -= 1`: with `11` fixed, every remaining `left` gives at least `2 + 11 = 13`, so this `right` cannot be in any valid pair.",
+            "`left += 1` and `right -= 1` together: the sum overshot, so both endpoints are dead.",
+            "`left += 1`: `right` is already the largest value, so only advancing `left` can change the sum."
+          ],
+          "answer": 1,
+          "explanation": "The sum is too large, so the largest value `11` is the problem: every remaining `left` is at least `2`, so pairing `11` with anything still overshoots. Move only `right` inward. Advancing `left` on an overshoot is the wrong direction — here it would skip the valid pair `2 + 7 = 9` — and moving both endpoints throws away `2` as well."
+        },
+        {
+          "prompt": "You want to move all zeroes in `[0, 1, 0, 3, 12]` to the end while keeping the order of the non-zero elements, in place. Which approach is both stable and O(n) time with O(1) extra space?",
+          "options": [
+            "Scan forward and call `nums.remove(0)` on each zero found.",
+            "Build a new list with the non-zeroes first, append the zeroes, and return it.",
+            "Keep pointers at both ends: swap any zero on the left with the last non-zero on the right, moving inward.",
+            "Keep a `slow` slot for the next non-zero and let `fast` scan every index; when `nums[fast] != 0`, swap `nums[slow]` with `nums[fast]` and increment `slow`."
+          ],
+          "answer": 3,
+          "explanation": "The slow/fast swap keeps the invariant that `nums[0..slow-1]` holds exactly the non-zeroes seen so far in their original order, and each index is read once: O(n) time, O(1) space. Removing during a forward scan shifts the tail on every deletion, which is O(n²) and can skip adjacent zeroes. Building a new list uses O(n) extra space, so it isn't in place. Swapping with the right end is O(n) and O(1), but it moves non-zeroes out of their original order, so it isn't stable."
+        }
+      ],
+      "cards": [
+        {
+          "front": "What two pointer flavors cover most array prompts?",
+          "back": "**Converging**: `left` and `right` start at the ends and move inward, for sorted ranges and monotone pair properties. **Slow/fast**: both move forward, `fast` reads every element and `slow` marks the kept prefix for in-place compaction."
+        },
+        {
+          "front": "On a sorted array, why is it safe to move `right` left when `nums[left] + nums[right]` is too large?",
+          "back": "With `right` fixed, every remaining `left` is at least the current value, so every pair using that `right` also overshoots. Discarding `right` cannot skip a valid pair."
+        },
+        {
+          "front": "What invariant does slow/fast compaction maintain?",
+          "back": "`nums[0..slow-1]` holds exactly the elements kept so far, in original order; `slow` is the next slot to fill and `fast` is the next element to read."
+        },
+        {
+          "front": "Why is `for x in nums: if x == 0: nums.remove(x)` a trap?",
+          "back": "Each removal shifts the rest of the list, making the loop O(n²), and it can skip the element that slides into the current index after a deletion."
+        },
+        {
+          "front": "Two Sum: when do you reach for a hash map instead of converging pointers?",
+          "back": "When the input is unsorted and you need original indices. The hash map is one O(n) pass with O(n) space; two pointers need sorted order, cost O(n log n) to sort, and scramble indices."
+        },
+        {
+          "front": "What is the complexity of two pointers?",
+          "back": "Each pointer only moves forward, so every index is processed at most once: O(n) time and O(1) extra space, plus O(n log n) if you had to sort first."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-two-pointers-1",
+          "prompt": "You're given a sorted array of integers and a target. How would you find two elements that add up to the target? Explain why your approach is correct, and tell me what you'd do if the array weren't sorted.",
+          "tags": ["DSA", "Two pointers", "Arrays"],
+          "difficulty": "Core",
+          "minutes": 5,
+          "hints": [
+            "Think about what sorted order lets you assume about the smallest and largest remaining values.",
+            "If the current sum is too big, which endpoint is definitely not part of any valid pair with the remaining elements?"
+          ],
+          "answer": "I'd use converging two pointers. Since `nums` is sorted, I put `left` at index 0 and `right` at `n - 1`, and loop while `left < right`. If `nums[left] + nums[right]` equals the target, I return the pair. If the sum is too small, I advance `left`, because the current smallest value can't produce a big enough sum with any remaining partner. If the sum is too large, I decrease `right`, because the current largest value overshoots with every remaining partner. The invariant is that every pair with an index outside `[left, right]` has already been ruled out. Each move brings a pointer inward, so it's O(n) time and O(1) extra space. If the array weren't sorted, I'd either sort first in O(n log n), which loses the original indices, or use a hash map for one O(n) pass with O(n) space.",
+          "deeper": [
+            "If the prompt asks for 1-based positions, like Two Sum II, return `[left + 1, right + 1]`.",
+            "The loop runs while `left < right`: the two pointers must name two distinct elements, so a lone remaining index is never a valid pair.",
+            "The sorted order is what makes each move safe; without it, discarding an endpoint could throw away the only valid pair.",
+            "A hash map is one O(n) pass and keeps original indices, but costs O(n) space; sorting first costs O(n log n) and scrambles indices."
+          ],
+          "followUps": [
+            "How would you return all unique pairs that sum to the target, including duplicates in the input?",
+            "Can you extend this to three-sum, and what does the extra loop cost?",
+            "When would the hash map be the better first answer in an interview?"
+          ],
+          "redFlags": [
+            "Trying every pair with nested loops — O(n²) when sorted order allows a single pass.",
+            "Moving `left` when the sum is too large, or `right` when it is too small; the wrong direction can skip the only valid pair.",
+            "Forgetting that sorting the array to use two pointers loses the original indices."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-two-pointers-2",
+          "prompt": "Given a sorted array `nums`, remove the duplicates in place so that each unique value appears once, and return the new length. You must use O(1) extra space. Walk me through it.",
+          "tags": ["DSA", "Two pointers", "In-place"],
+          "difficulty": "Core",
+          "minutes": 5,
+          "hints": [
+            "You don't need to erase anything — overwrite the kept prefix and return its length.",
+            "Because the array is sorted, equal values sit next to each other; compare the reading pointer against the last kept value."
+          ],
+          "answer": "I'd treat this as slow/fast in-place compaction. If `nums` is empty I return 0. Otherwise `slow = 0` marks the last kept element, and `fast` scans from index 1 to the end. Because the array is sorted, duplicates are adjacent: whenever `nums[fast] != nums[slow]`, I've found a new value, so I increment `slow` and copy `nums[fast]` into `nums[slow]`. Equal values are simply skipped. The invariant is that `nums[0..slow]` always holds exactly the unique values seen so far, in their original order. When `fast` runs off the end, the new length is `slow + 1`, and the first `slow + 1` slots hold the answer. It's one pass, so O(n) time and O(1) extra space. I'd never delete inside the loop, because each deletion shifts the tail and can skip the next element.",
+          "deeper": [
+            "`slow` is the last kept index, so the new length is `slow + 1`; returning `slow` is the classic off-by-one.",
+            "For move-zeroes, keep the same reader/writer split but swap: every non-zero at `fast` swaps into `slow`, preserving the order of non-zeroes while zeroes collect at the back.",
+            "If the array weren't sorted, keep first occurrences in original order with a hash set plus the same slow writer — expected O(n) time and O(n) space."
+          ],
+          "followUps": [
+            "Now move all zeroes to the end while keeping the non-zero order stable. What changes?",
+            "What if the input isn't sorted and you must keep the first occurrence of each value?",
+            "How would you handle a follow-up that allows each value to appear at most twice?"
+          ],
+          "redFlags": [
+            "Calling `nums.remove(...)` or `del` inside a forward loop — O(n²) shifting, and the element that slides into the current index gets skipped.",
+            "Returning `slow` instead of `slow + 1` as the new length.",
+            "Allocating a fresh list when the prompt requires O(1) extra space."
+          ],
+          "source": "curated"
+        }
+      ]
+    },
+    {
+      "id": "sliding-window",
+      "topicId": "arrays",
+      "title": "Sliding window: a range that never looks back",
+      "kicker": "Pattern 02",
+      "promise": "By the end, you can choose between a fixed-size and a shrink-to-fit window, say exactly what the window tracks, and explain why each element enters and leaves at most once — and when negatives force a different tool.",
+      "minutes": 8,
+      "level": "Core",
+      "mentalModel": "A sliding window is a contiguous range [left, right] plus a running summary: add the element entering on the right, remove the one leaving on the left, and never move either edge backward.",
+      "sections": [
+        {
+          "kicker": "The idea",
+          "title": "Contiguous is the cue",
+          "body": [
+            "When a prompt says **contiguous subarray or substring** and asks for a longest, shortest, maximum, or minimum, the candidates are windows. Rebuilding each window from scratch costs O(n·k); sliding one step updates a running summary in O(1).",
+            "The summary is whatever the question needs: a sum, a count, a frequency map, or the last index of each character. The mechanics never change: **add what enters on the right, remove what leaves on the left**. Each element enters once and leaves at most once, so the scan is O(n).",
+            "Before coding, name the window's state and its validity rule. That pair decides whether you need a fixed-size window, where only the update matters, or a variable-size window, where the `while` loop that shrinks from the left is the whole game."
+          ],
+          "visual": {
+            "kind": "chain",
+            "title": "The window's four beats",
+            "steps": [
+              "Grow: add the entering element",
+              "Shrink: while invalid, drop the left edge",
+              "Record: update best for the window",
+              "Repeat: neither edge ever moves back"
+            ],
+            "caption": "Fixed-size windows replace the shrink step with one subtraction: remove nums[i - k] as i enters."
+          },
+          "callout": {
+            "kind": "tip",
+            "title": "Name the window state first",
+            "text": "Before writing the loop, finish this sentence: “The window is valid when …, and the value I'm optimizing is …”. The state and the shrink condition follow from that sentence."
+          }
+        },
+        {
+          "kicker": "Fixed size",
+          "title": "Fixed size: add the entering, subtract the leaving",
+          "body": [
+            "When the window length `k` is given, sum the first `k` elements to seed the window. Then for `i` from `k` to `n - 1`, update `window += nums[i] - nums[i - k]` and take the best seen so far. The window ending at `i` covers `[i - k + 1, i]`, so `nums[i - k]` is exactly the element that just fell off the left edge.",
+            "Each slide costs one addition and one subtraction, so the scan is O(n) time and O(1) extra space instead of O(n·k) for recomputing sums. The same add-and-remove discipline handles any fixed-length summary, like the maximum average of `k` consecutive values.",
+            "The off-by-one to say out loud: the window `[left..right]` holds `right - left + 1` elements. With `right = i`, the left edge is `i - k + 1` and the leaving index is one before it, `i - k`."
+          ],
+          "visual": {
+            "kind": "code",
+            "title": "Maximum sum of a fixed-size window",
+            "language": "python",
+            "code": "def max_sum_window_k(nums, k):\n    window = sum(nums[:k])        # first window\n    best = window\n    for i in range(k, len(nums)):\n        window += nums[i] - nums[i - k]\n        best = max(best, window)\n    return best",
+            "caption": "One entering element, one leaving element: O(n) time, O(1) extra space."
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "Don't rebuild the window",
+            "text": "Computing `sum(nums[i:i + k])` on every slide is O(n·k) and throws away the whole point of the pattern. Keep the summary alive and update it with the entering and leaving elements."
+          }
+        },
+        {
+          "kicker": "Variable size",
+          "title": "Variable size: shrink while the window breaks the rule",
+          "body": [
+            "For **smallest subarray with sum ≥ target** on positive numbers: expand `right`, add `nums[right]`, then `while total >= target` record `right - left + 1`, subtract `nums[left]`, and move `left` up. The window is valid when the loop starts; shrinking squeezes it to the shortest valid window ending at this `right`.",
+            "Why is the nested loop still O(n)? `right` moves forward once per step, and `left` only moves forward inside the `while`, so every element is added once and removed at most once. Uniqueness windows like longest substring without repeating characters use the same forward-only idea, but jump `start` to `last_seen[ch] + 1` instead of stepping.",
+            "**The price of admission is monotonicity.** With negative numbers, adding an element can lower the sum and removing one can raise it, so “shrink while the sum is too big” no longer means what you think. The fix lives in prefix sums: a hash map handles exact-sum questions, and a monotonic deque finds the shortest subarray with sum at least `target` — both O(n)."
+          ],
+          "visual": {
+            "kind": "compare",
+            "title": "Two window families",
+            "left": {
+              "label": "Fixed-size window",
+              "items": [
+                "Length k is known up front",
+                "Slide: add nums[i], subtract nums[i - k]",
+                "Example: maximum sum of any k consecutive elements"
+              ]
+            },
+            "right": {
+              "label": "Variable-size window",
+              "items": [
+                "Length is discovered while scanning",
+                "Expand right; shrink left while invalid or improvable",
+                "Example: smallest subarray with sum ≥ target (positives only)"
+              ]
+            }
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "Negatives break the shrink rule",
+            "text": "On `[6, -4, 5, 4]` with target `7`, the shrink loop records `[6, -4, 5]` of length 3, drops `6`, and misses `[5, 4]` of length 2 because its running sum is only 5 when `4` arrives. Use prefix sums when signs can be negative."
+          }
+        },
+        {
+          "kicker": "In the room",
+          "title": "Answer the invariant, not just the loop",
+          "body": [
+            "A strong spoken answer names three things before the code: the window's **state** (running sum, counts, last-seen index), the **validity rule** that tells `left` when to move, and the **amortised argument** for why the inner `while` doesn't turn the scan into O(n²).",
+            "Then be explicit about the assumption that could break it. If values can be negative and the window depends on a sum, say so and pivot to prefix sums. Interviewers read that as judgment, not retreat — and it is exactly the follow-up they were about to ask."
+          ],
+          "visual": {
+            "kind": "steps",
+            "title": "How to answer a sliding-window prompt",
+            "items": [
+              {
+                "label": "Confirm contiguity",
+                "text": "The question asks about subarrays or substrings with a longest, shortest, max, or min objective."
+              },
+              {
+                "label": "Name the state and validity rule",
+                "text": "What the window tracks, how adding and removing update it, and when left is allowed to move."
+              },
+              {
+                "label": "Pick the family",
+                "text": "Fixed k: add entering, subtract leaving. Variable: expand right, then shrink left while invalid or improvable."
+              },
+              {
+                "label": "Check monotonicity and cost",
+                "text": "If negatives can flip the metric, pivot to prefix sums. Otherwise each element enters and leaves once: O(n) time."
+              }
+            ]
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Saying “each element enters once and leaves at most once, so the `while` is amortised O(1) per step” shows you understand *why* the window is linear."
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-sliding-window-1",
+        "why": "The interviewer wants to see whether you recognise contiguity, pick the right window family, and can defend the amortised O(n) bound — plus whether you know the assumption that would break it.",
+        "listenFor": [
+          "The cue: contiguous subarray or substring with a shortest, longest, max, or min objective",
+          "The running state and the exact add and remove updates",
+          "Why shrinking is safe here: positive values make the sum monotone",
+          "Amortised O(n): `right` advances once per step and `left` only moves forward",
+          "The honest limit: negatives mean prefix sums, not shrinking heuristics"
+        ],
+        "skeleton": [
+          "Confirm we need a contiguous subarray and the shortest length.",
+          "Define the state: running sum `total` and a left edge at 0.",
+          "Expand with each `right`; while `total >= target`, record the length, subtract `nums[left]`, and advance `left`.",
+          "Return the best length, or 0 if no valid window exists.",
+          "State O(n) time and O(1) space, and name the negatives caveat."
+        ],
+        "trap": "Writing the window loop but being unable to explain why the inner `while` is still O(n) — or applying it to negative numbers without checking monotonicity."
+      },
+      "check": [
+        {
+          "prompt": "What does the shrink-based sliding window return for `nums = [6, -4, 5, 4]` with `target = 7`, when the goal is the shortest subarray with sum at least `target`?",
+          "options": [
+            "`2` — it finds `[5, 4]`, matching the true answer.",
+            "`4` — it only accepts the whole array because a negative value appears.",
+            "`3` — it records `[6, -4, 5]` at `right = 2`, drops `6`, and when `4` arrives the running sum is only `5`, so it never considers leaving `-4` behind to see `[5, 4]`.",
+            "`0` — the `while` loop never runs when any element is negative."
+          ],
+          "answer": 2,
+          "explanation": "The true shortest subarray is `[5, 4]`, sum `9`, length 2. The algorithm instead records `[6, -4, 5]` of length 3 when `total` first reaches 7, then subtracts 6 and leaves `left` at `-4`; adding 4 only brings `total` to 5, so the `while total >= target` loop never runs again. With negatives the sum isn't monotone as the window grows or shrinks, so the shrink heuristic misses valid shorter windows. Prefix sums with a monotonic deque is the O(n) tool for this version."
+        },
+        {
+          "prompt": "In the fixed-size window for the maximum sum of `k` consecutive elements, the loop `for i in range(k, len(nums))` updates `window += nums[i] - nums[?]`. Which leaving index is correct, and why?",
+          "options": [
+            "`nums[i - k + 1]`: the new window starts there, so that element is the one being removed.",
+            "`nums[i - k]`: the new window covers `[i - k + 1, i]`, so the index just before its start is the element that left.",
+            "`nums[i - 1]`: each slide swaps out the previous element for the new one.",
+            "`nums[k]`: the first element that enters is the one that leaves on each slide."
+          ],
+          "answer": 1,
+          "explanation": "The window of length `k` ending at `i` starts at `i - k + 1`, because `i - (i - k + 1) + 1 = k`. The element that just fell off the left edge is one index before that start, `i - k`. Subtracting `nums[i - k + 1]` removes an element that is still inside the new window, shrinking it to `k - 1`. `nums[i - 1]` is still the new window's second-to-last element, and `nums[k]` is the element that just entered on the first slide, not the one that left — it stays in the window; the leaving index is always one position before the new window's start, `i - k`."
+        }
+      ],
+      "cards": [
+        {
+          "front": "What cue suggests a sliding window?",
+          "back": "The prompt says contiguous subarray or substring and asks for a longest, shortest, maximum, or minimum. A running summary of the current window avoids recomputing it from scratch."
+        },
+        {
+          "front": "What is the fixed-size window update?",
+          "back": "Sum the first `k` elements, then for each `i >= k`: `window += nums[i] - nums[i - k]`. The new window is `[i - k + 1, i]`; the leaving index is one before its start."
+        },
+        {
+          "front": "What is the variable-size window template?",
+          "back": "For each `right`, add `arr[right]`; while the window is invalid or can still improve, remove `arr[left]` and increment `left`; then record the best answer for the current window."
+        },
+        {
+          "front": "Why is a `for` loop with an inner `while` still O(n)?",
+          "back": "`right` only moves forward and `left` only moves forward, so each element is added once and removed at most once. The inner loop's total work across the whole run is O(n)."
+        },
+        {
+          "front": "Why does the shrink rule fail with negative numbers, and what replaces it?",
+          "back": "Adding can lower a sum and removing can raise it, so validity is no longer monotone. Prefix sums take over: a hash map for exact-sum questions, or a monotonic deque for shortest subarray with sum at least `target` — both O(n)."
+        },
+        {
+          "front": "How do you handle longest substring without repeating characters?",
+          "back": "Keep `last_seen` mapping each character to its most recent index. If the current character was seen at or after `start`, jump `start = last_seen[ch] + 1`; then update `best = max(best, i - start + 1)` and record the current index."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-sliding-window-1",
+          "prompt": "Given an array of positive integers `nums` and a positive integer `target`, return the length of the shortest contiguous subarray whose sum is at least `target`. Walk me through your approach and its complexity.",
+          "tags": ["DSA", "Sliding window", "Arrays"],
+          "difficulty": "Senior",
+          "minutes": 6,
+          "hints": [
+            "For a fixed `right`, the window first becomes valid when its sum reaches `target`; what should you do to it then?",
+            "Ask whether shrinking is safe: what does adding or removing a positive number do to the sum?"
+          ],
+          "answer": "I'd use a variable-size sliding window. I keep `left = 0`, a running `total`, and `best` set to infinity. For each `right` from 0 to `n - 1`, I add `nums[right]` to `total`. Then, while `total >= target`, the window is valid, so I record `best = min(best, right - left + 1)`, subtract `nums[left]`, and increment `left`. That keeps shrinking until the window is no longer valid. Because every number is positive, removing from the left only decreases the sum, so the shortest valid window ending at `right` is the last one we record before it drops below the target. Each element enters once and leaves at most once, so it's O(n) time and O(1) extra space. If `best` is still infinity, I return 0. If negatives were allowed, I wouldn't trust this shrink rule and would move to prefix sums instead.",
+          "deeper": [
+            "Use `while`, not `if`: one `right` can produce several valid windows, and the shortest one is found after repeated shrinking.",
+            "The length is `right - left + 1`; if no subarray qualifies, return 0 rather than leaving `best` as infinity.",
+            "Amortised cost: `right` takes n forward steps and `left` takes at most n, so the inner loop does O(n) work in total across the whole run.",
+            "With negative values the predicate is no longer monotone; a prefix-sum approach with a hash map handles exact sums, and a monotonic deque handles shortest subarray with sum at least `target`, both in O(n)."
+          ],
+          "followUps": [
+            "What breaks if `nums` can contain negative numbers, and how would you fix it?",
+            "Can you return the subarray itself, not just its length?",
+            "What changes if the sum has to equal `target` exactly instead of being at least `target`?"
+          ],
+          "redFlags": [
+            "Using `if` instead of `while` to shrink, which stops after one step and misses shorter valid windows.",
+            "Recomputing window sums from scratch, turning O(n) into O(n·k).",
+            "Applying the shrink rule to negative numbers without checking monotonicity.",
+            "Leaving `best` as infinity when no valid window exists instead of returning 0."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-sliding-window-2",
+          "prompt": "Given an array of integers `nums` and an integer `k`, find the maximum sum of any contiguous subarray of length exactly `k`. What's your approach, and what would make you reach for a different pattern?",
+          "tags": ["DSA", "Sliding window", "Arrays"],
+          "difficulty": "Core",
+          "minutes": 4,
+          "hints": [
+            "The first window is just a sum; every later window differs from the previous one by one entering and one leaving element.",
+            "Which index leaves when the window ends at `i`? Work out the window's start first."
+          ],
+          "answer": "I'd use a fixed-size sliding window. First I sum the opening `k` elements to get the first window, and set `best` to that sum. Then I slide one position at a time: for `i` from `k` to `n - 1`, the element entering is `nums[i]` and the element leaving is `nums[i - k]`, because the new window covers indices `i - k + 1` through `i`. I update `window += nums[i] - nums[i - k]` and `best = max(best, window)`. Each slide is O(1), so the total is O(n) time and O(1) extra space, which beats recomputing every window in O(n·k). Negative numbers don't bother this window, because validity is defined by length, not by a sum condition — there is nothing to shrink. I'd just confirm that `1 <= k <= n`, and treat `k > n` as invalid input.",
+          "deeper": [
+            "The fixed window also answers maximum average of length `k` and “does any window of length `k` contain a permutation” style checks — the add-and-remove discipline is the same.",
+            "If `k == n`, the loop never runs and `best` is simply the sum of the whole array; validate `k` against `n` before summing.",
+            "Prefix sums also answer fixed-window sums in O(1) per query after O(n) preprocessing, but the sliding window needs only O(1) extra space when one window is enough.",
+            "If the window length were “at most `k`” instead of exactly `k`, it becomes a variable-size window — and then negative values would matter."
+          ],
+          "followUps": [
+            "How would you also return the starting index of the best window?",
+            "What changes if the window length can be at most `k` instead of exactly `k`?",
+            "Would prefix sums be a better choice here? Why or why not?"
+          ],
+          "redFlags": [
+            "Re-summing each window inside the loop — O(n·k) for no reason.",
+            "Subtracting `nums[i - k + 1]` instead of `nums[i - k]`, which shrinks the window by one on every slide.",
+            "Claiming negatives break the fixed-size window; they don't, because validity is length-based, not sum-based."
+          ],
+          "source": "curated"
+        }
+      ]
+    },
+    {
+      "id": "binary-search-boundaries",
+      "topicId": "binary-search",
+      "title": "Binary search: find the boundary, not the target",
+      "kicker": "Pattern 03",
+      "promise": "By the end, you can write lower and upper bound, the first-true loop, and a binary-search-on-the-answer solution from one invariant — and explain every boundary choice without guessing.",
+      "minutes": 9,
+      "level": "Senior",
+      "mentalModel": "Binary search doesn't chase a target; it halves a range while keeping the answer inside it. Say what lo and hi mean, and the loop and updates write themselves.",
+      "sections": [
+        {
+          "kicker": "The idea",
+          "title": "One invariant, two templates",
+          "body": [
+            "Most binary-search bugs come from mixing templates. The **classic** form checks `nums[mid] == target` and returns immediately, so `mid` must stay inside the range: loop `while lo <= hi`, then move `lo = mid + 1` or `hi = mid - 1`. Compute `mid = lo + (hi - lo) // 2`, not `(lo + hi) // 2`, which overflows in C++ and Java for huge arrays.",
+            "The **boundary** form never returns `mid`. It asks a yes/no question about an index — “is `nums[i] >= target`?” — and narrows until one candidate remains. Keep `hi` exclusive and loop `while lo < hi`: if the predicate is false at `mid`, set `lo = mid + 1` because `mid` is out; if it is true, set `hi = mid` because `mid` might be the first true. When the loop ends, `lo == hi` is that first true index.",
+            "So choose by the question. “Does the target exist, and where?” wants the classic form. “Where does the boundary sit?” — first or last occurrence, insertion point, first feasible answer — wants the first-true form."
+          ],
+          "visual": {
+            "kind": "compare",
+            "title": "Two binary search shapes",
+            "left": {
+              "label": "Classic exact search",
+              "items": [
+                "Range is inclusive: hi = n - 1",
+                "Loop while lo <= hi; return mid on equality",
+                "Miss: lo = mid + 1 or hi = mid - 1",
+                "Returns an index, or -1"
+              ]
+            },
+            "right": {
+              "label": "Boundary / first-true search",
+              "items": [
+                "Range is half-open: hi = n (or the last candidate)",
+                "Loop while lo < hi; never return mid",
+                "False: lo = mid + 1; true: hi = mid",
+                "Returns lo, the first index where the predicate holds"
+              ]
+            }
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "The template-mixing bug",
+            "text": "`lo <= hi` belongs with `lo = mid + 1` and `hi = mid - 1`; `lo < hi` belongs with `lo = mid + 1` and `hi = mid`. Mixing the loop condition with the wrong update is the most common source of off-by-one bugs — and of infinite loops."
+          }
+        },
+        {
+          "kicker": "The boundary pair",
+          "title": "Lower and upper bound: where does the value fit?",
+          "body": [
+            "`lower_bound(target)` is the first index with `nums[i] >= target`; `upper_bound(target)` is the first index with `nums[i] > target`. The code is identical except for one comparison — `nums[mid] < target` for lower, `nums[mid] <= target` for upper — and both start with `hi = n` exclusive so the answer is allowed to be `n`, past the end.",
+            "On `[1, 3, 3, 3, 5, 7]` with target `3`, `lower_bound` is 1 and `upper_bound` is 4; their difference, 3, counts the 3s. That same pair gives the first and last occurrence in O(log n) each: `lower_bound(target)` and `upper_bound(target) - 1`.",
+            "Boundaries also handle missing values without special cases: `lower_bound(5)` on `[1, 2, 2, 2, 3, 4]` returns 6, the insertion point past the end, and `upper_bound(0)` returns 0. Python's `bisect_left` / `bisect_right` and C++'s `std::lower_bound` / `std::upper_bound` are these exact loops."
+          ],
+          "visual": {
+            "kind": "code",
+            "title": "lower_bound as a first-true search",
+            "language": "python",
+            "code": "def lower_bound(nums, target):\n    lo, hi = 0, len(nums)       # hi is exclusive\n    while lo < hi:\n        mid = lo + (hi - lo) // 2\n        if nums[mid] < target:  # predicate nums[mid] >= target is false\n            lo = mid + 1        # mid is too small: discard it\n        else:\n            hi = mid            # mid could be the first answer: keep it\n    return lo                   # lo == hi: first index with nums[i] >= target",
+            "caption": "Swap nums[mid] < target for nums[mid] <= target to get upper_bound. Swap in any monotone check(mid) to binary search the answer."
+          },
+          "callout": {
+            "kind": "tip",
+            "title": "The one-character difference",
+            "text": "`lower_bound` uses `nums[mid] < target`; `upper_bound` uses `nums[mid] <= target`. Changing `<` to `<=` moves the result from the first equal value to just past the last one — and `upper_bound - lower_bound` is the count."
+          }
+        },
+        {
+          "kicker": "Binary search on the answer",
+          "title": "No sorted array? Search the answer instead",
+          "body": [
+            "The search space doesn't have to be an array. When a problem asks for the smallest or largest `x` that satisfies a constraint, and `check(x)` is **monotonic** — false below some threshold and true from there on — you can binary search `x` itself.",
+            "Koko Eating Bananas is the clean example: for a candidate speed `x`, each pile takes `ceil(pile / x)` hours, so `hours_needed(x)` is the sum of those ceilings. That total only falls as `x` rises, so `hours_needed(x) <= h` flips from false to true exactly once. Search `x` over `1..max(piles)` with the first-true loop; on `piles = [3, 6, 7, 11]` with `h = 8`, the answer is `4` — speed 4 takes `1 + 2 + 2 + 3 = 8` hours, while speed 3 needs 10.",
+            "The same skeleton solves **capacity to ship packages in `d` days** (`check(x)`: can we ship everything within `d` days at capacity `x`?) and **split array largest sum** (`check(x)`: can we split into at most `k` parts with every part's sum at most `x`?). Only the predicate changes; the loop and its invariant stay put."
+          ],
+          "visual": {
+            "kind": "formula",
+            "title": "The monotone predicate behind Koko",
+            "expression": "hours_needed(x) = Σ ceil(pile / x)  ≤  h",
+            "caption": "As speed x rises, hours fall, so the predicate flips from false to true exactly once. Binary search finds the first x where it is true: 4 for piles [3, 6, 7, 11] and h = 8.",
+            "legend": [
+              {
+                "symbol": "x",
+                "meaning": "candidate eating speed, searched from 1 to max(piles)"
+              },
+              {
+                "symbol": "Σ ceil(pile / x)",
+                "meaning": "total hours needed, since each pile is eaten one at a time and a partial hour still counts as an hour"
+              },
+              {
+                "symbol": "h",
+                "meaning": "hours available; the predicate is true when total hours are at most h, and the first true x is the minimum feasible speed"
+              }
+            ]
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "No monotonicity, no binary search",
+            "text": "Before you search an answer range, prove the predicate flips once: if `x` works, every larger (or smaller) `x` must work too. If you can't argue that, `lo = mid + 1` may discard the only feasible value."
+          }
+        },
+        {
+          "kicker": "In the room",
+          "title": "Say what the range means before you write the loop",
+          "body": [
+            "Before coding, state what `lo` and `hi` mean and why the answer is always inside `[lo, hi]`. In the boundary form, `lo` is the smallest index that could still be the first true one and `hi` is one past the largest candidate; each update either discards `mid` for good or keeps it as the new upper endpoint. When `lo == hi`, that single remaining index must be the answer.",
+            "Then walk the edges: an empty array; a target smaller than everything (`lower_bound` returns 0) or larger than everything (returns `n`); an array of equal values; and the two-element case `hi == lo + 1`, where an update that fails to shrink the range would loop forever. For answer-space problems, say why `check` is monotone and confirm the top of the range is feasible.",
+            "Close with cost. Array bounds and classic search are O(log n) comparisons and O(1) extra space. Answer-space search is O(log(range) × cost of `check`): Koko is O(n log max(piles)), split array is O(n log(sum)), and the median of two sorted arrays searches the cut in the smaller array for O(log(min(m, n)))."
+          ],
+          "bullets": [
+            "**Last true instead of first true?** If an update is `lo = mid`, compute `mid = (lo + hi + 1) // 2` (the upper mid). With the lower mid, `lo = mid` never shrinks a two-element range and the loop hangs.",
+            "**Rotated sorted array:** at every step one half is sorted. Test `nums[lo] <= nums[mid]`, then check whether the target lies inside that half's value range; duplicates can hide which half is sorted, which is why that variant shrinks the range extra."
+          ],
+          "visual": {
+            "kind": "steps",
+            "title": "How to answer a binary-search prompt",
+            "items": [
+              {
+                "label": "State what the range means",
+                "text": "What lo and hi stand for, and why the answer must stay inside [lo, hi]."
+              },
+              {
+                "label": "Pick the template",
+                "text": "Exact index: while lo <= hi, return mid on a hit. Boundary or first true: while lo < hi, return lo."
+              },
+              {
+                "label": "Write one update per branch",
+                "text": "Each branch either discards mid (lo = mid + 1) or keeps it as a candidate (hi = mid), never both."
+              },
+              {
+                "label": "Walk the edges, then the cost",
+                "text": "Empty range, target before or after everything, duplicates, and the two-element case; then state O(log n) or O(n log range)."
+              }
+            ]
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Narrating the invariant — “the answer is always in `[lo, hi]`” — before the code, and checking the two-element case, tells the interviewer your boundaries are reasoned rather than memorized."
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-binary-search-boundaries-1",
+        "why": "First and last occurrence is the cleanest test of whether you can reason about a boundary instead of hunting for equality — and it's exactly where off-by-one bugs surface under pressure.",
+        "listenFor": [
+          "`lower_bound` = first index with `nums[i] >= target`; `upper_bound` = first index with `nums[i] > target`",
+          "Half-open `hi = n` with `while lo < hi`, so the answer may be `n`",
+          "The one-character difference: `nums[mid] < target` versus `nums[mid] <= target`",
+          "First and last indices as `lower_bound(target)` and `upper_bound(target) - 1`, count as their difference, each call O(log n)"
+        ],
+        "skeleton": [
+          "Reframe the question as “first index where a predicate holds”.",
+          "Write `lower_bound` with `lo = 0`, `hi = n`, and `while lo < hi`.",
+          "False at `mid`: `lo = mid + 1`. True at `mid`: `hi = mid`.",
+          "Repeat with `<=` for `upper_bound`; the last occurrence is `upper_bound - 1`.",
+          "Handle absence: `lower_bound == upper_bound` means the target isn't there."
+        ],
+        "trap": "Using the `lo <= hi` exact-match loop and then scanning outward from the hit, which is O(n) on an array full of duplicates and defeats the O(log n) requirement."
+      },
+      "check": [
+        {
+          "prompt": "For the sorted array `nums = [1, 2, 2, 2, 3, 4]`, what do `lower_bound(2)` and `upper_bound(2)` return, and how many times does `2` appear?",
+          "options": [
+            "`lower_bound(2) = 1`, `upper_bound(2) = 4`; `2` appears 3 times.",
+            "`lower_bound(2) = 1`, `upper_bound(2) = 3`; `2` appears 2 times.",
+            "`lower_bound(2) = 2`, `upper_bound(2) = 4`; `2` appears 2 times.",
+            "`lower_bound(2) = 1`, `upper_bound(2) = 5`; `2` appears 4 times."
+          ],
+          "answer": 0,
+          "explanation": "`lower_bound(2)` is the first index with `nums[i] >= 2` — that's index 1. `upper_bound(2)` is the first index with `nums[i] > 2`, which is index 4 where the value 3 sits. The count is their difference, `4 - 1 = 3`. The second option treats `upper_bound` as the last equal index (that's `upper_bound - 1 = 3`); the third lands inside the block of 2s rather than at its first index; the fourth's `upper_bound` is off by one."
+        },
+        {
+          "prompt": "You want the minimum ship capacity `x` that lets all packages ship within `d` days, and you plan to binary search `x` using a predicate `can_ship(x)`. Which statement must hold for the search to be valid?",
+          "options": [
+            "The package weights must be sorted so binary search can scan them.",
+            "`can_ship(x)` must run in O(1) time; otherwise the search is too slow.",
+            "`can_ship(x)` is monotone: once it is true for some capacity `x`, it stays true for every larger capacity.",
+            "`can_ship(x)` must be true for every candidate capacity in the search range."
+          ],
+          "answer": 2,
+          "explanation": "Binary search on the answer needs a monotone predicate and a range that brackets the answer; it never indexes into the input, so the weights don't need to be sorted. `can_ship(x)` is O(n), and O(n log sum) or O(n log range) is the expected cost — O(1) checks aren't required. And the predicate should flip once, not be true everywhere: only the top of the range, the total sum, is guaranteed feasible. If `can_ship(x)` were true at some `x` and false at a larger one, discarding halves would be unsound."
+        }
+      ],
+      "cards": [
+        {
+          "front": "Classic versus boundary binary search: which loop and update?",
+          "back": "Classic exact search: `while lo <= hi`, `lo = mid + 1` / `hi = mid - 1`, return `mid` on equality. Boundary first-true search: `while lo < hi`, `lo = mid + 1` when false, `hi = mid` when true, return `lo`."
+        },
+        {
+          "front": "What do `lower_bound` and `upper_bound` return?",
+          "back": "`lower_bound(x)` is the first index with `nums[i] >= x` (`bisect_left`); `upper_bound(x)` is the first index with `nums[i] > x` (`bisect_right`). The code differs only by `<` versus `<=`."
+        },
+        {
+          "front": "How do you count occurrences of a value in a sorted array in O(log n)?",
+          "back": "`upper_bound(x) - lower_bound(x)`. The first occurrence is `lower_bound(x)`; the last is `upper_bound(x) - 1`."
+        },
+        {
+          "front": "When can you binary search the answer?",
+          "back": "When you want the smallest or largest `x` satisfying a constraint and `check(x)` is monotonic: false up to a point, true after it (or the reverse). Koko, ship capacity, and split array all fit."
+        },
+        {
+          "front": "Why `mid = lo + (hi - lo) // 2`, and when do you need the upper mid?",
+          "back": "It avoids `lo + hi` overflow in C++ and Java. Use `(lo + hi + 1) // 2` when the update is `lo = mid` (finding the last true); the lower mid would not shrink a two-element range."
+        },
+        {
+          "front": "What is the complexity of binary search on the answer?",
+          "back": "O(log(range) × cost of `check`) time and O(1) extra space. Koko is O(n log max(piles)); split array is O(n log sum); the array forms are O(log n)."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-binary-search-boundaries-1",
+          "prompt": "You're given a sorted array of integers and a target. How would you find the first and last position of the target in O(log n) time? Walk me through the boundaries.",
+          "tags": ["DSA", "Binary search", "Arrays"],
+          "difficulty": "Core",
+          "minutes": 5,
+          "hints": [
+            "Think “first index where a predicate flips” instead of “index where `nums[mid]` equals the target”.",
+            "The two boundary functions differ by a single character: `<` versus `<=`."
+          ],
+          "answer": "I'd use `lower_bound` and `upper_bound` rather than the classic exact-match search. `lower_bound(target)` finds the first index where `nums[i] >= target`: start with `lo = 0` and `hi = n` exclusive, and loop while `lo < hi`. If `nums[mid] < target`, then `mid` is too small, so `lo = mid + 1`; otherwise `mid` could be the first valid position, so `hi = mid`. When the loop ends, `lo` is the first occurrence. `upper_bound` is the same loop with `nums[mid] <= target`, giving the first index strictly greater than the target. The valid range is then `[lower_bound(target), upper_bound(target) - 1]`, and if `lower_bound` equals `upper_bound`, the target isn't present. Each call is O(log n) time and O(1) space, and duplicates are handled naturally with no linear scan.",
+          "deeper": [
+            "The last occurrence is `upper_bound(target) - 1`, the count is `upper_bound - lower_bound`, and an empty range means the value is absent.",
+            "Starting `hi` at `n` rather than `n - 1` is what allows the result to be `n` when the target is larger than every element.",
+            "Python's `bisect_left` / `bisect_right` and C++'s `std::lower_bound` / `std::upper_bound` are exactly these loops.",
+            "The boundary form avoids the classic form's equality branch entirely, so duplicates never break the descent."
+          ],
+          "followUps": [
+            "How would you adapt this to find the first index where any monotone `check(i)` becomes true?",
+            "What changes for a rotated sorted array like `[4, 5, 6, 7, 0, 1, 2]`?",
+            "What if the array has duplicates and you want the count of values in a range `[a, b]`?"
+          ],
+          "redFlags": [
+            "Using the `lo <= hi` exact-match loop and then scanning left and right from the hit — O(n) on an array of duplicates.",
+            "Returning `lower_bound` as the last occurrence, or forgetting the `- 1` on `upper_bound`.",
+            "Writing `mid = (lo + hi) // 2` in C++ or Java, where it can overflow."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-binary-search-boundaries-2",
+          "prompt": "Koko has `piles` piles of bananas and `h` hours. Each hour she chooses one pile and eats up to `k` bananas from it; if that pile has fewer than `k` left, she finishes it and stops for the hour. Find the minimum eating speed `k` that lets her finish all piles within `h` hours. How do you approach it?",
+          "tags": ["DSA", "Binary search", "Binary search on answers"],
+          "difficulty": "Senior",
+          "minutes": 7,
+          "hints": [
+            "You don't need to simulate hour by hour: for a fixed speed, how many hours does each pile take?",
+            "You're searching for a value, not an array index. What are the smallest and largest speeds worth checking?"
+          ],
+          "answer": "This is binary search on the answer: I search the eating speed `k`, not the piles. For a candidate speed, a pile of `p` bananas takes `ceil(p / k)` hours, which is `(p + k - 1) // k` in integer arithmetic, so `hours_needed(k)` is the sum over all piles. The predicate `hours_needed(k) <= h` is monotone: as `k` grows, hours only go down, so it's false for small speeds and true from some point on. I set `lo = 1` and `hi = max(piles)` — at the maximum pile size she finishes one pile per hour, so it's feasible whenever `h >= len(piles)` — then loop while `lo < hi`. I take `mid`, and if `hours_needed(mid) <= h` I set `hi = mid` to try smaller; otherwise `lo = mid + 1`. When `lo == hi`, that's the first feasible speed. Each check is O(n) and the range has O(log max(piles)) steps, so the total is O(n log max(piles)) time and O(1) space.",
+          "deeper": [
+            "Piles are eaten one at a time, so each pile's hours add independently: `ceil(p / k)` per pile, summed. That is why the check is O(n), and why it is monotone in `k`.",
+            "Bounds: `lo = 1` is the smallest meaningful speed; `hi = max(piles)` is always feasible when `h >= len(piles)`. If `h < len(piles)`, no speed can finish, because each pile needs at least one hour.",
+            "Before binary searching, argue the flip: if speed `k` finishes in time, any `k' > k` finishes at least as fast.",
+            "The same skeleton solves ship capacity within `d` days and split array largest sum; only the predicate changes.",
+            "Using `p // k` instead of `ceil(p / k)` undercounts hours for partial piles and returns a speed that is too small."
+          ],
+          "followUps": [
+            "What if `h` is smaller than the number of piles?",
+            "How would you argue monotonicity in one sentence to the interviewer?",
+            "If the answer range went up to `10^9`, how many checks would the search take?"
+          ],
+          "redFlags": [
+            "Trying every speed from 1 to `max(piles)` — O(n · max(piles)) is far too slow.",
+            "Updating `hi = mid - 1` or `lo = mid` in the first-true loop, which drops the answer or loops forever.",
+            "Forgetting `ceil`: integer-dividing `p // k` undercounts hours and returns an infeasible speed.",
+            "Binary searching without stating why the predicate is monotone."
+          ],
+          "source": "curated"
+        }
+      ]
+    },
+    {
+      "id": "dp-recipes",
+      "topicId": "dynamic-programming",
+      "title": "DP recipes: from brute force to a table you trust",
+      "kicker": "Pattern 04",
+      "promise": "By the end, you can turn a branching brute force into a one-sentence state, a recurrence, correct base cases, and a valid iteration order — and defend a memoized or tabulated solution out loud.",
+      "minutes": 10,
+      "level": "Senior",
+      "mentalModel": "DP is brute-force recursion that remembers: define the state in plain English, derive the recurrence from the last decision, pin the base cases, then pick an order where every dependency is ready before it's read.",
+      "sections": [
+        {
+          "kicker": "The idea",
+          "title": "When a recursion is secretly a table",
+          "body": [
+            "Dynamic programming fits problems where the answer is built from answers to smaller versions of the same question (**optimal substructure**) and those smaller versions keep reappearing (**overlapping subproblems**). Naive `fib(5)` recomputes `fib(3)` twice and `fib(2)` three times; a cache computes each once and turns exponential time into O(n).",
+            "The interview tell is a branching decision — take or skip, use this coin or not, match these characters or advance one — where a greedy choice isn't obviously safe. When the branches reconverge on the same subproblem, you have DP. When subproblems never overlap, you have divide and conquer; when one locally best choice is provably optimal, you have greedy.",
+            "You don't need to spot a hidden trick. You need four steps — state, recurrence, base cases, order — applied out loud. The rest of this lesson drills them on the problems interviewers actually ask."
+          ],
+          "visual": {
+            "kind": "chain",
+            "title": "From brute force to a table",
+            "steps": [
+              "Brute force: branch on every decision",
+              "Notice the repeated subproblems",
+              "Cache each subproblem once",
+              "Read the final state as the answer"
+            ],
+            "caption": "Memoization keeps the recursion and adds a cache; tabulation flips the same recurrence into an ordered table."
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "Not every recursion wants a table",
+            "text": "If subproblems never overlap, like merge sort's two independent halves, memoization has nothing to reuse. If a greedy choice is provably optimal, a table is extra work. DP is for overlap plus optimal substructure."
+          }
+        },
+        {
+          "kicker": "The recipe",
+          "title": "State, recurrence, base cases, order",
+          "body": [
+            "**State.** Say what `dp[i]` or `dp[i][j]` means in one plain-English sentence: “the best value using the first `i` items”, or “the minimum coins to make amount `i`”. If a decision needs more information, that information becomes another dimension. A state you can't state is a recurrence you can only guess.",
+            "**Recurrence and base cases.** Ask what the last decision is, then write the transition from answers to strictly smaller states. Pin down the smallest inputs directly — `dp[0] = 0`, an empty prefix, one item, one character. A missing base case usually shows up as a wrong answer on the smallest input, not a crash.",
+            "**Order.** Top-down memoization keeps the recursion and caches each result, computing only the states it actually reaches. Bottom-up tabulation starts from the base cases and fills every state iteratively, avoiding recursion depth and call overhead, but it must visit states in an order where every dependency is already computed. Either way, the time is the number of states times the work per state."
+          ],
+          "visual": {
+            "kind": "steps",
+            "title": "The four-step DP recipe",
+            "items": [
+              {
+                "label": "Define the state in English",
+                "text": "One sentence, for example: dp[i] is the best profit using the first i houses, or the minimum coins to make amount i. If you can't say it cleanly, add a dimension."
+              },
+              {
+                "label": "Write the recurrence from the last decision",
+                "text": "What choices end at this state? Take or skip, use this coin or not, match these two characters or advance one. Take the max, min, or sum over them."
+              },
+              {
+                "label": "Pin the base cases",
+                "text": "The smallest subproblems with known answers: empty prefix, zero capacity, a single item or character. Most wrong answers hide here."
+              },
+              {
+                "label": "Choose the order",
+                "text": "Top-down memo: recurse and cache, only reaching needed states. Bottom-up table: fill from the base cases up so every dependency is ready before it's read."
+              }
+            ]
+          },
+          "callout": {
+            "kind": "tip",
+            "title": "Write the state as a sentence first",
+            "text": "If `dp[i]` can't be stated in one plain-English sentence, the transition will be a guess. The recurrence is only the last decision written as math."
+          }
+        },
+        {
+          "kicker": "Worked example — 1D",
+          "title": "House Robber: one state, one decision",
+          "body": [
+            "State: `dp[i]` is the maximum profit from houses `0..i`, never robbing two adjacent houses. For `i >= 2`, the last decision at house `i` is binary. Skip it and you keep `dp[i - 1]`; rob it and house `i - 1` is off the table, so you take `nums[i]` plus the best from `0..i - 2`. That gives the recurrence below.",
+            "Base cases: `dp[0] = nums[0]`, and `dp[1] = max(nums[0], nums[1])`. On `[2, 7, 9, 3, 1]` the table fills as `2, 7, 11, 11, 12`: `dp[2] = max(7, 2 + 9) = 11`, then `dp[3] = max(11, 7 + 3) = 11`, and `dp[4] = max(11, 11 + 1) = 12`. The answer is `dp[4] = 12`, robbing houses 0, 2, and 4.",
+            "Each state only reads the previous two, so the whole table collapses into two rolling variables — O(n) time and O(1) space. Always fill the table first; optimize space only after the recurrence is right and you can say which entries it reads."
+          ],
+          "visual": {
+            "kind": "formula",
+            "title": "House Robber recurrence",
+            "expression": "dp[i] = max(dp[i - 1], dp[i - 2] + nums[i])",
+            "caption": "Valid for i >= 2. Base cases: dp[0] = nums[0] and dp[1] = max(nums[0], nums[1]); the answer is dp[n - 1]. On [2, 7, 9, 3, 1] the table is [2, 7, 11, 11, 12], so the answer is 12.",
+            "legend": [
+              {
+                "symbol": "dp[i]",
+                "meaning": "maximum profit from houses 0..i without robbing two adjacent houses"
+              },
+              {
+                "symbol": "dp[i - 1]",
+                "meaning": "skip house i; the best from the earlier houses is unchanged"
+              },
+              {
+                "symbol": "dp[i - 2] + nums[i]",
+                "meaning": "rob house i; house i - 1 is excluded, so add nums[i] to the best from houses 0..i-2"
+              }
+            ]
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Saying what the state means in English before the formula lets the interviewer check your thinking at every step — and it's the fastest way to catch an off-by-one in the base cases."
+          }
+        },
+        {
+          "kicker": "Worked example — knapsack",
+          "title": "0/1 knapsack: two dimensions and one iteration-order trap",
+          "body": [
+            "State: `dp[i][w]` is the maximum value from the first `i` items within capacity `w`. For item `i`, the last decision is skip or take. Skipping keeps `dp[i - 1][w]`; taking, only if `weights[i - 1] <= w`, gives `values[i - 1] + dp[i - 1][w - weights[i - 1]]` — the item is spent, so you read the previous row. Row 0 and column 0 are 0, and the answer is `dp[n][W]`.",
+            "With items `(weight 1, value 6)`, `(2, 10)`, `(3, 12)` and capacity `5`, the answer is `22` (weight-2 and weight-3 items: `10 + 12`). The last row only reads the row above, so the table collapses to a 1D array `dp[w]`. Now the order matters: for **0/1**, iterate `w` from `W` down to `weights[i - 1]`, so `dp[w - weight]` still belongs to the previous item. For **unbounded** knapsack, iterate `w` forward so the same item can be reused.",
+            "The same two-dimensional shape covers **coin change** (`dp[i]` = minimum coins to make `i`; try each coin `c <= i` with `dp[i - c] + 1`), **grid paths** (`dp[i][j] = dp[i - 1][j] + dp[i][j - 1]`, with the first row and column as 1), and **two-string DP** like LCS and edit distance, where `dp[i][j]` compares prefixes of length `i` and `j`."
+          ],
+          "visual": {
+            "kind": "code",
+            "title": "Space-optimized 0/1 knapsack",
+            "language": "python",
+            "code": "def knapsack_01(weights, values, capacity):\n    dp = [0] * (capacity + 1)\n    for i in range(len(weights)):\n        for w in range(capacity, weights[i] - 1, -1):  # reverse: each item used once\n            dp[w] = max(dp[w], dp[w - weights[i]] + values[i])\n    return dp[capacity]",
+            "caption": "Reverse the capacity loop so dp[w - weights[i]] is still the previous item's value. Unbounded knapsack iterates forward instead."
+          },
+          "callout": {
+            "kind": "trap",
+            "title": "Reverse or forward is the whole problem",
+            "text": "In the 1D knapsack, 0/1 iterates capacity in reverse so each item is used once; unbounded iterates forward so items can be reused. Flipping the direction silently solves a different problem — with items (1, 6), (2, 10), (3, 12) and capacity 5, forward returns 30 instead of 22."
+          }
+        },
+        {
+          "kicker": "In the room",
+          "title": "Top-down first, then earn the table",
+          "body": [
+            "In an interview, start **top-down**: write the recurrence as a recursive function, confirm that it calls the same states repeatedly, then add a memo. It is easier to get right under pressure and it computes only the states you actually reach. Once it is correct, offer the bottom-up table as the optimization — and only claim a space saving when you can name which previous entries the transition reads.",
+            "A strong answer sounds like: “Let `dp[i]` mean …; the last decision is …; so the recurrence is …; the base cases are …; I'll fill it in this order, which is valid because every transition reads strictly smaller states.” Then give the cost as the number of states times the work per transition, and name an edge case unprompted: the empty input, a zero capacity, or all-negative values.",
+            "Say the pitfalls before the interviewer finds them: base cases forgotten, iteration order flipped in a space-optimized knapsack, 0/1 confused with unbounded, and recursion without a cache being called DP when it is still exponential."
+          ],
+          "visual": {
+            "kind": "compare",
+            "title": "Memoization vs tabulation",
+            "left": {
+              "label": "Top-down (memoization)",
+              "items": [
+                "Recursion plus a cache; natural to derive straight from the recurrence",
+                "Computes only the states actually reached",
+                "Risks stack depth on deep inputs and pays recursion overhead"
+              ]
+            },
+            "right": {
+              "label": "Bottom-up (tabulation)",
+              "items": [
+                "Iteration plus a table filled from the base cases upward",
+                "Computes every state in the chosen order",
+                "No stack overflow and usually faster, but the order must be right"
+              ]
+            }
+          },
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Defining the state in plain English and deriving the recurrence from the last decision is the whole skill. Candidates who start by recalling a table shape are guessing; candidates who can narrate the state can handle the twist the interviewer adds next."
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-dp-recipes-1",
+        "why": "The interviewer is listening for a repeatable process: can you define a state in plain English, derive the transition from a decision, and check the base cases — or are you pattern-matching a memorized table?",
+        "listenFor": [
+          "The state in plain English: what `dp[i]` means and why it is enough",
+          "The last decision: skip house `i` or rob it, which excludes `i - 1`",
+          "Base cases `dp[0] = nums[0]` and `dp[1] = max(nums[0], nums[1])`",
+          "Dependency order and complexity: O(n) time, O(1) space with rolling variables"
+        ],
+        "skeleton": [
+          "Define the state: `dp[i]` is the best profit from houses `0..i`.",
+          "Name the last decision: skip house `i`, or rob it and exclude `i - 1`.",
+          "Write the recurrence: `max(dp[i - 1], dp[i - 2] + nums[i])`.",
+          "Pin the base cases and walk `[2, 7, 9, 3, 1]` to 12.",
+          "Optimize to two rolling variables; state O(n) time and O(1) space."
+        ],
+        "trap": "Opening with a greedy rule or a memorized table instead of defining the state and the last decision — the interviewer can't follow the logic, and the base cases end up wrong."
+      },
+      "check": [
+        {
+          "prompt": "In the space-optimized 0/1 knapsack with items `(weight 1, value 6)`, `(2, 10)`, `(3, 12)` and capacity `5`, someone writes the inner loop as `for w in range(weights[i], capacity + 1)` — capacity increasing. What does it return, and why?",
+          "options": [
+            "`22` — the same as 0/1 knapsack; loop direction stops mattering once the table is one-dimensional.",
+            "`18` — increasing order silently drops the weight-1 item and keeps only the weight-2 and weight-3 items.",
+            "`12` — every earlier update is overwritten, so only the last item counts.",
+            "`30` — `dp[w - weights[i]]` already includes item `i`, so the weight-1 item is reused five times, which solves unbounded knapsack instead."
+          ],
+          "answer": 3,
+          "explanation": "With `w` increasing, `dp[w - weight]` has already been updated for the current item, so a weight-1 item worth 6 can be taken repeatedly and `dp[5]` climbs to 30. Reverse iteration keeps `dp[w - weights[i]]` on the previous item's row, so each item is used at most once; that gives the true 0/1 answer of 22 from the weight-2 and weight-3 items (`10 + 12`)."
+        },
+        {
+          "prompt": "You define `dp[i]` as the maximum profit from the first `i` houses, with no two adjacent houses robbed. Which recurrence and base cases are correct?",
+          "options": [
+            "`dp[i] = max(dp[i - 1], dp[i - 2] + nums[i - 1])` for `i >= 2`, with `dp[0] = 0` and `dp[1] = nums[0]`.",
+            "`dp[i] = max(dp[i - 1], dp[i - 2] + nums[i])` for `i >= 2`, with `dp[0] = 0` and `dp[1] = nums[0]`.",
+            "`dp[i] = max(dp[i - 1], dp[i - 2] + nums[i - 1])` for `i >= 2`, with `dp[0] = 0` and `dp[1] = 0`.",
+            "`dp[i] = max(dp[i - 1], dp[i - 2]) + nums[i - 1]` for `i >= 2`, with `dp[0] = 0` and `dp[1] = nums[0]`."
+          ],
+          "answer": 0,
+          "explanation": "With a prefix state, house `i - 1` is the newest house under consideration: robbing it adds `nums[i - 1]` to the best from the first `i - 2` houses, while skipping keeps `dp[i - 1]`. That makes `dp[0] = 0` (no houses) and `dp[1] = nums[0]` (one house) the right bases. The second option reads `nums[i]`, an off-by-one that reaches past the prefix. The third sets `dp[1] = 0`, so the first house is never counted. The fourth forces house `i - 1` to be robbed on every step, which drops valid plans that skip it."
+        }
+      ],
+      "cards": [
+        {
+          "front": "What two properties make a problem a DP candidate?",
+          "back": "Optimal substructure — the best answer is built from best answers to smaller subproblems — and overlapping subproblems — the same smaller subproblems are solved repeatedly. Cache each once."
+        },
+        {
+          "front": "What are the four steps of the DP recipe?",
+          "back": "Define the state in one plain-English sentence, write the recurrence from the last decision, pin the base cases, then pick an order (top-down memo or bottom-up table) where every dependency is computed before it's read."
+        },
+        {
+          "front": "House Robber: state, recurrence, and base cases?",
+          "back": "`dp[i]` is the max profit from houses `0..i`; `dp[0] = nums[0]`, `dp[1] = max(nums[0], nums[1])`, and `dp[i] = max(dp[i - 1], dp[i - 2] + nums[i])`. Skip house `i`, or rob it and add the best from `0..i - 2`."
+        },
+        {
+          "front": "In the 1D knapsack table, why does 0/1 iterate capacity in reverse and unbounded iterate forward?",
+          "back": "Reverse keeps `dp[w - weight]` from the previous item's row, so each item is used at most once. Forward lets `dp[w - weight]` already include the current item, so it can be reused."
+        },
+        {
+          "front": "Memoization versus tabulation?",
+          "back": "Top-down memoization is recursion plus a cache: natural to write from the recurrence, computes only reached states, but risks stack depth. Bottom-up tabulation fills every state in dependency order: no recursion and usually faster, but the order must be right."
+        },
+        {
+          "front": "What is the state and transition for longest common subsequence?",
+          "back": "`dp[i][j]` is the LCS length of the first `i` characters of `text1` and the first `j` characters of `text2`. If the characters match, `dp[i][j] = dp[i - 1][j - 1] + 1`; otherwise `max(dp[i - 1][j], dp[i][j - 1])`. Row 0 and column 0 are the empty-prefix base cases."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-dp-recipes-1",
+          "prompt": "You're given an array of non-negative integers representing money in each house on a street. You can't rob two adjacent houses. Find the maximum amount you can rob. Walk me through how you'd arrive at the solution.",
+          "tags": ["DSA", "Dynamic programming", "Recursion"],
+          "difficulty": "Senior",
+          "minutes": 6,
+          "hints": [
+            "Define `dp[i]` as the best profit from houses `0..i`, then ask what happens at house `i`.",
+            "If you rob house `i`, house `i - 1` is unavailable — what subproblem is left?",
+            "Work `[2, 7, 9, 3, 1]` by hand: what should the table look like?"
+          ],
+          "answer": "I'd start by defining the state in plain English: let `dp[i]` be the maximum profit I can get from houses `0..i`. The last decision at house `i` is binary: skip it or rob it. If I skip it, I keep `dp[i - 1]`. If I rob it, I can't take house `i - 1`, so I get `nums[i]` plus the best from houses `0..i - 2`, which is `dp[i - 2]`. That gives `dp[i] = max(dp[i - 1], dp[i - 2] + nums[i])`. For base cases, `dp[0] = nums[0]`, and `dp[1] = max(nums[0], nums[1])`. On `[2, 7, 9, 3, 1]` the table is `[2, 7, 11, 11, 12]`, so the answer is 12: rob houses 0, 2, and 4. I'd memoize it top-down first because the recurrence is easy to trust, then notice each state only reads the previous two and replace the table with two rolling variables for O(n) time and O(1) space.",
+          "deeper": [
+            "With a prefix state — `dp[i]` for the first `i` houses — the same recurrence is `dp[i] = max(dp[i - 1], dp[i - 2] + nums[i - 1])`, with `dp[0] = 0` and `dp[1] = nums[0]`. Both indexings work as long as the base cases match.",
+            "Optimal substructure: an optimal plan for houses `0..i` must contain an optimal plan for whatever it leaves behind — houses `0..i - 1` when skipping, or `0..i - 2` when robbing.",
+            "Space optimization: only the previous two states are ever read, so two variables `prev2` and `prev1` replace the table — O(n) time, O(1) space.",
+            "Edge cases: an empty array returns 0; one house returns `nums[0]`.",
+            "Do not claim greedy: robbing 7 and then 3 gives 10, while 12 is achievable by robbing houses 0, 2, and 4."
+          ],
+          "followUps": [
+            "What if the houses are arranged in a circle, so the first and last are adjacent?",
+            "How would you reconstruct which houses were robbed, and what does that cost?",
+            "What changes if house values can be negative?"
+          ],
+          "redFlags": [
+            "Jumping to a greedy rule without proving it — on `[2, 7, 9, 3, 1]`, robbing 7 and then 3 gives 10, not the optimal 12.",
+            "Quoting a recurrence without saying what `dp[i]` means, or forgetting the base cases `dp[0]` and `dp[1]`.",
+            "Calling uncached recursion DP — it is still exponential.",
+            "Off-by-one in the transition, like adding `nums[i - 1]` to `dp[i - 1]`, which allows robbing adjacent houses."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-dp-recipes-2",
+          "prompt": "You're given `n` items, each with a weight and a value, and a knapsack of capacity `W`. Each item can be used at most once. Find the maximum total value you can carry. How would you model it, and how would you optimize the space?",
+          "tags": ["DSA", "Dynamic programming", "Knapsack"],
+          "difficulty": "Staff",
+          "minutes": 8,
+          "hints": [
+            "Start with two dimensions: how many items are allowed, and how much capacity is available.",
+            "For the space optimization, ask which entries of the previous row the current row actually reads."
+          ],
+          "answer": "I'd model 0/1 knapsack with a two-dimensional state: `dp[i][w]` is the maximum value I can get from the first `i` items with capacity `w`. For item `i`, the last decision is skip or take. Skipping keeps `dp[i - 1][w]`. Taking is allowed only when `weights[i - 1] <= w` and gives `values[i - 1] + dp[i - 1][w - weights[i - 1]]`, reading the previous row because the item is consumed. So `dp[i][w] = max(dp[i - 1][w], values[i - 1] + dp[i - 1][w - weights[i - 1]])`, with row 0 and column 0 equal to 0. The answer is `dp[n][W]`, in O(n · W) time and space. Each row only reads the row above, so I can collapse it to a 1D array `dp[w]` and update `w` from `W` down to `weights[i - 1]`; going in reverse keeps `dp[w - weight]` on the previous item's row, so nothing is reused. That cuts space to O(W). If items could be reused, I'd iterate `w` forward instead.",
+          "deeper": [
+            "The 2D table is O(n · W) time and O(n · W) space; the rolling 1D version keeps O(n · W) time and cuts space to O(W).",
+            "Reverse iteration enforces “at most once”. Forward iteration lets `dp[w - weight]` include the current item, which turns the same code into unbounded knapsack — on items (1, 6), (2, 10), (3, 12) with capacity 5, it returns 30 instead of 22.",
+            "The row recurrence for unbounded knapsack reads the same row: `dp[i][w] = max(dp[i - 1][w], dp[i][w - weights[i - 1]] + values[i - 1])`.",
+            "Subset sum and partition use the same table with booleans instead of max values: `dp[w]` means “some subset sums to w”."
+          ],
+          "followUps": [
+            "What changes if each item can be used unlimited times?",
+            "How would you reconstruct which items were chosen, and what would that cost?",
+            "What if `W` were huge, say `10^9` — does this DP still make sense?"
+          ],
+          "redFlags": [
+            "Iterating the 1D capacity loop forward for 0/1 items, which silently reuses items and solves unbounded knapsack.",
+            "Forgetting the `weights[i - 1] <= w` guard and indexing a negative capacity.",
+            "Claiming O(W) time — it is O(n · W), because each of the `n` items sweeps the capacities.",
+            "Indexing the table off by one — mixing 0-based item arrays with a state that counts the first `i` items."
+          ],
+          "source": "curated"
+        }
+      ]
+    }
+  ]
+}

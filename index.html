@@ -3,18 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Interview Preparation</title>
-    <meta name="description" content="Comprehensive interview preparation guide covering DSA, LLD, HLD, and frontend system design." />
-    <meta property="og:title" content="Interview Preparation" />
-    <meta property="og:description" content="Comprehensive interview preparation guide covering DSA, LLD, HLD, and frontend system design." />
-    <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+    <title>Signal — Learn it. Say it. Own it.</title>
+    <meta name="description" content="Signal is an interview studio: guided lessons, spaced recall, answer labs and timed mock interviews for DSA, low-level design, system design, AI engineering and frontend systems." />
+    <meta name="theme-color" content="#F2EEE3" />
+    <meta property="og:title" content="Signal — Learn it. Say it. Own it." />
+    <meta property="og:description" content="Turn study into interview signal: guided lessons, recall cards, an answer lab and a timed mock room." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <!-- Highlight.js GitHub Dark stylesheet -->
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css" />
+    <script>
+      // Apply the saved Signal theme before first paint to avoid a flash.
+      try {
+        var savedTheme = localStorage.getItem('signal:theme');
+        document.documentElement.setAttribute('data-mode', savedTheme === 'night' ? 'night' : 'day');
+      } catch (e) {
+        document.documentElement.setAttribute('data-mode', 'day');
+      }
+    </script>
   </head>
-  <body class="antialiased" data-theme="midnight">
+  <body class="antialiased">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

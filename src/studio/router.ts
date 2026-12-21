@@ -1,0 +1,114 @@
+import { useSyncExternalStore } from 'react';
+import { TOPICS } from '../data/topics';
+
+export type Route =
+  | { page: 'today' }
+  | { page: 'learn' }
+  | { page: 'track'; trackId: string }
+  | { page: 'lesson'; lessonId: string }
+  | { page: 'practice' }
+  | { page: 'recall'; trackId?: string }
+  | { page: 'answer'; questionId?: string; trackId?: string }
+  | { page: 'interview'; live: boolean }
+  | { page: 'progress' }
+  | { page: 'library' }
+  | { page: 'reference'; topicId: string };
+
+const topicIds = new Set(TOPICS.map((topic) => topic.id));
+
+export function parseHash(hash: string): Route {
+  const raw = hash.replace(/^#/, '');
+  if (!raw || raw === '/') return { page: 'today' };
+
+  // Legacy topic hashes such as #arrays keep working and open the deep-dive reference.
+  if (!raw.startsWith('/')) {
+    if (topicIds.has(raw)) return { page: 'reference', topicId: raw };
+    return { page: 'today' };
+  }
+
+  const [pathPart, queryPart = ''] = raw.split('?');
+  const segments = pathPart.split('/').filter(Boolean).map((part) => {
+    try {
+      return decodeURIComponent(part);
+    } catch {
+      return part;
+    }
+  });
+  const query = new URLSearchParams(queryPart);
+  const [root, second, third] = segments;
+
+  switch (root) {
+    case 'today':
+      return { page: 'today' };
+    case 'learn':
+      return second ? { page: 'track', trackId: second } : { page: 'learn' };
+    case 'lesson':
+      return second ? { page: 'lesson', lessonId: second } : { page: 'learn' };
+    case 'practice': {
+      if (second === 'recall') return { page: 'recall', trackId: third || query.get('track') || undefined };
+      if (second === 'answer') return { page: 'answer', questionId: third || undefined, trackId: query.get('track') || undefined };
+      return { page: 'practice' };
+    }
+    case 'interview':
+      return { page: 'interview', live: second === 'session' };
+    case 'progress':
+      return { page: 'progress' };
+    case 'library':
+      return { page: 'library' };
+    case 'reference':
+      if (second && topicIds.has(second)) return { page: 'reference', topicId: second };
+      return { page: 'library' };
+    default:
+      return { page: 'today' };
+  }
+}
+
+function subscribe(callback: () => void) {
+  window.addEventListener('hashchange', callback);
+  window.addEventListener('popstate', callback);
+  return () => {
+    window.removeEventListener('hashchange', callback);
+    window.removeEventListener('popstate', callback);
+  };
+}
+
+function getSnapshot() {
+  return window.location.hash;
+}
+
+function getServerSnapshot() {
+  return '';
+}
+
+/** Observable hash-based route. */
+export function useRoute(): Route {
+  const hash = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  return parseHash(hash);
+}
+
+export function navigate(path: string): void {
+  const next = path.startsWith('#') ? path : `#${path.startsWith('/') ? path : `/${path}`}`;
+  if (window.location.hash === next) {
+    window.dispatchEvent(new HashChangeEvent('hashchange'));
+    return;
+  }
+  window.location.hash = next;
+}
+
+export const paths = {
+  today: '/today',
+  learn: '/learn',
+  track: (trackId: string) => `/learn/${trackId}`,
+  lesson: (lessonId: string) => `/lesson/${lessonId}`,
+  practice: '/practice',
+  recall: (trackId?: string) => (trackId ? `/practice/recall/${trackId}` : '/practice/recall'),
+  answer: (questionId?: string, trackId?: string) => {
+    if (questionId) return `/practice/answer/${questionId}`;
+    return trackId ? `/practice/answer?track=${encodeURIComponent(trackId)}` : '/practice/answer';
+  },
+  interview: '/interview',
+  interviewSession: '/interview/session',
+  progress: '/progress',
+  library: '/library',
+  reference: (topicId: string) => `/reference/${topicId}`,
+};

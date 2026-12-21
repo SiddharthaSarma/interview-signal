@@ -1,0 +1,813 @@
+{
+  "lessons": [
+    {
+      "id": "autocomplete",
+      "topicId": "autocomplete",
+      "title": "Autocomplete: the popup is the easy part",
+      "kicker": "Product surface 01",
+      "promise": "By the end, you can design an autocomplete component end to end and defend its controller, query-keyed cache, and render guard under interview follow-ups.",
+      "minutes": 10,
+      "level": "Senior",
+      "mentalModel": "Trust the current query, not the latest arrival: one controller owns the popup, every response is cached under its query key, and the common keystroke should be a cache hit.",
+      "sections": [
+        {
+          "kicker": "The shape",
+          "title": "Narrate one keystroke before you draw boxes",
+          "body": [
+            "The prompt sounds like a text box plus a dropdown. The interview is really about what happens between a keystroke and a painted row: who owns the query, when the network may fire, and which response is allowed to render.",
+            "Put a controller in the middle. The input UI captures keystrokes and forwards the query; the results UI renders whatever the controller hands it; the cache stores results by normalized query; the server API ranks and returns results. Because every state transition passes through the controller, debounce, retries, cache reads, and stale-response rejection become policies in one testable place.",
+            "The explicit requirements matter too. The component must be reusable across products, and both the input and the results UI must be customizable. A results provider passed in as a URL or async function keeps server-side search for large corpora and client-side search for small local sets on the same interface."
+          ],
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Open by narrating the keystroke pipeline, not by listing components. 'Fetch on every keystroke' is the junior answer; a gate, a timer, a cache, and a render guard working together is the senior one."
+          },
+          "visual": {
+            "kind": "chain",
+            "title": "One keystroke, end to end",
+            "steps": [
+              "Input changes → new query",
+              "Normalize; gate IME + min length",
+              "Reset debounce (300ms, maxWait cap)",
+              "Cache hit? Render now",
+              "Miss: fetch → cache → guarded render"
+            ],
+            "caption": "The frame for the whole interview: debounce, caching, retries, and the race guard each attach to one beat of this pipeline."
+          }
+        },
+        {
+          "kicker": "The race",
+          "title": "Never trust arrival order — only the current query",
+          "body": [
+            "Responses can arrive out of order. Type `fa`, pause, then complete `fac`: the slower `fa` request can land after the `fac` response. If the handler renders whichever response just arrived, the popup jumps back to results for a query the user already abandoned.",
+            "The fix is to key every response by its normalized query. Write each response into the cache under its own key, and **render only if that key still equals the current input**. The late `fa` payload is still cached so a backspace benefits, but it never paints over `fac`. No timestamps, no version counters — the key comparison is the single staleness check.",
+            "Should you abort stale requests with `AbortController`? Usually not. The server has already done the work, and the late response pre-warms a prefix the user may return to. Abort only when responses are huge, the API is rate-limited, or the user is on a strict data budget."
+          ],
+          "callout": {
+            "kind": "trap",
+            "title": "The stale-render trap",
+            "text": "Rendering the last response to arrive instead of the response for the current query. One slow hop is enough for the popup to show suggestions for a prefix the user has already left."
+          },
+          "visual": {
+            "kind": "code",
+            "title": "The render guard lives in one place",
+            "language": "js",
+            "code": "async function onQueryFire(query) {\n  const key = normalize(query);\n  const hit = cache.get(key);\n  if (hit && !expired(hit)) { render(key); return revalidate(key); }\n  setStatus('loading');\n  try {\n    const results = await fetchWithRetry(key);\n    cache.set(key, { results, ts: Date.now() });\n    if (key === normalize(state.query)) { render(key); setStatus('idle'); }\n  } catch {\n    if (key === normalize(state.query)) setStatus('error');\n  }\n}",
+            "caption": "Every response is written to the cache under its own key; only a response whose key still equals the current query is allowed to paint. A stale error is ignored the same way."
+          }
+        },
+        {
+          "kicker": "The cache",
+          "title": "The cache is the view's source of truth",
+          "body": [
+            "Query keys make the cache do double duty: it is both **the race guard and the instant path**. In the fat-finger trace, the user types `foot`, slips and types `footr`, then deletes the `r`. `foot` is already cached, so the backspace renders its results synchronously — no request, no spinner, no flicker.",
+            "**Shape the cache around the page's lifetime.** A short-lived search results page can store a plain map from query to full result objects; duplicates vanish when the page navigates away. A long-lived single-page app should normalize instead: each result lives once by ID, and each query key maps to an ordered list of IDs. You keep O(1) lookup without repeating every entity under every prefix.",
+            "Freshness depends on the domain. Trending searches can live for hours, social suggestions for around thirty minutes, and live stock tickers should not be cached at all. Stamp entries with a timestamp, evict expired ones lazily on read and during idle time, and cap the whole structure with an LRU bound — the cache is the only unbounded piece of the component."
+          ],
+          "callout": {
+            "kind": "tip",
+            "title": "Make focus feel instant",
+            "text": "Cache the empty query under `''` and show trending searches, recent searches, or a watchlist on focus. Prefetching likely prefixes while the browser is idle turns the first real keystroke into a cache hit too."
+          },
+          "visual": {
+            "kind": "compare",
+            "title": "Cache shapes by page lifetime",
+            "left": {
+              "label": "Query → full results (short-lived page)",
+              "items": [
+                "Simplest to build and reason about",
+                "O(1) lookup by normalized query",
+                "Duplicates every entity under each prefix",
+                "Fine when the page dies on navigation"
+              ]
+            },
+            "right": {
+              "label": "Normalized entities + ID lists (long-lived SPA)",
+              "items": [
+                "Each result stored once, keyed by ID",
+                "Each query key maps to ranked IDs",
+                "O(1) lookup with no duplication",
+                "Small map-to-entity cost at render time"
+              ]
+            }
+          }
+        },
+        {
+          "kicker": "The feel",
+          "title": "Match the input's shape and design every state",
+          "body": [
+            "Debounce and throttle are usually recited as 'debounce typing, throttle scrolling'. The reasoning is the shape of the input: keystrokes come in bursts with a natural pause while the typist reads, so waiting for a quiet window collapses a burst into one request per intent. A scroll is a continuous stream with no quiet window, so a bounded rate fits it better.",
+            "Always pair debounce with a `maxWait` cap. A fast typist who never pauses for 300ms would otherwise never trigger a search; a cap around 500ms forces a request mid-burst. The rest of the latency budget is about growing the hit rate, because you cannot make the server faster.",
+            "**Every state is a design decision.** While a fresh request is in flight, keep previous results visible with a subtle spinner instead of blanking the popup. An error gets a message and a Retry button, an empty result says 'No results for xqzv', and offline switches to cache-only results with a banner. Keep DOM focus in the input and follow the WAI-ARIA combobox pattern so keyboard and screen-reader users get the same list."
+          ],
+          "bullets": [
+            "Keyboard: ↓/↑ move the highlight, Enter selects the highlighted result or submits the query, Esc closes the popup, and Tab blurs and closes.",
+            "Mobile: set `autocomplete='off'`, `autocorrect='off'`, and `spellcheck='false'` so browser and OS heuristics do not rewrite the query mid-typing; keep rows at least 44px tall.",
+            "Screen reader: `aria-activedescendant` points at the highlighted option while the input keeps focus, and a polite live region announces the result count once per fetch."
+          ],
+          "callout": {
+            "kind": "trap",
+            "title": "The debounce that never fires",
+            "text": "Without `maxWait`, a fast typist who never pauses long enough resets the timer forever and the popup stays empty. The follow-up 'what if I just keep typing?' is asking for that cap."
+          },
+          "visual": {
+            "kind": "formula",
+            "title": "Where perceived latency comes from",
+            "expression": "perceived latency = P(hit) × ~0ms + P(miss) × (server p99 + paint)",
+            "caption": "You cannot make the server faster, so the component's job is to make the common case not touch the network. Debounce, query-keyed write-back, initial results, and idle prefetch all exist to grow P(hit).",
+            "legend": [
+              {
+                "symbol": "P(hit)",
+                "meaning": "Share of queries answered from a fresh cache entry and rendered synchronously."
+              },
+              {
+                "symbol": "p99 + paint",
+                "meaning": "The slow path: fetch, retry, and timeout budget, then render. Keep stale results visible while it runs."
+              }
+            ]
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-autocomplete-1",
+        "why": "Autocomplete is a compact test of how you tame asynchronous UI. The interviewer wants to see whether you centralize state, reason about out-of-order responses, and treat latency as a cache-hit problem rather than a server-speed problem.",
+        "listenFor": [
+          "One controller owning query, status, and the render guard.",
+          "Responses keyed by query and written back even when they arrive late.",
+          "Debounce with a `maxWait` cap, plus the reasoning behind it.",
+          "A cache bounded by TTL and LRU, with a shape chosen for the page's lifetime."
+        ],
+        "skeleton": [
+          "1. Clarify result types, server vs client filtering, and initial results.",
+          "2. Draw the four components and narrate one keystroke through the controller.",
+          "3. Trace the `fa`/`fac` race and show the key-equality guard.",
+          "4. Explain the cache: query keys, shape, TTL, and eviction.",
+          "5. Close with debounce, retry, states, and the combobox accessibility contract."
+        ],
+        "trap": "Drawing an input, a dropdown, and a `fetch` on every keystroke, then patching races with timers instead of keying responses by query."
+      },
+      "check": [
+        {
+          "prompt": "A user types `fa`, pauses, then completes `fac`. The `fa` request is slow and its response arrives after the `fac` response. With a query-keyed cache and a render guard, what should happen when the late `fa` response arrives?",
+          "options": [
+            "Discard it completely, because any response for an older query is stale.",
+            "Write it to the cache under `fa`, but do not render it while the input is still `fac`.",
+            "Render it immediately, then re-render the `fac` results from the cache.",
+            "Abort the `fa` request before it can resolve and show an error toast."
+          ],
+          "answer": 1,
+          "explanation": "The query key makes the late response safe to keep: it is cached for a possible backspace, but it fails the render guard because the current key is `fac`. Discarding it throws away useful cache content, and rendering it is the bug the guard exists to prevent."
+        },
+        {
+          "prompt": "Why does a debounced autocomplete still need a `maxWait` cap?",
+          "options": [
+            "To stop the cache from growing past a fixed number of entries.",
+            "To force a request when the search API starts timing out.",
+            "To guarantee a request fires during a long burst when the user never pauses long enough to reset the timer.",
+            "To throttle screen-reader announcements to one per second."
+          ],
+          "answer": 2,
+          "explanation": "Debounce waits for a quiet window, and a fast typist can keep resetting it indefinitely, so the popup would stay empty. `maxWait` forces a fetch even mid-burst. Cache size is bounded by LRU and TTL, not by the debounce timer."
+        }
+      ],
+      "cards": [
+        {
+          "front": "What are the four components of the autocomplete architecture, and which one is the brain?",
+          "back": "Input UI, results UI, cache, and the controller — the brain. Everything routes through the controller, which owns `query`, `activeIndex`, `isOpen`, and `status` and resolves staleness in one place; the server API is the backend it calls on a cache miss."
+        },
+        {
+          "front": "A late response arrives for an old query. What do you do with it?",
+          "back": "Write it to the cache under its own query key, but render only if that key still equals the current input. Cache it, do not paint it."
+        },
+        {
+          "front": "Why does query-keyed caching make backspace feel free?",
+          "back": "After a typo like `footr`, deleting back to `foot` hits an entry that was already fetched and written; the popup re-renders synchronously with no request and no spinner."
+        },
+        {
+          "front": "When is debounce the right tool, and what is its failure mode without `maxWait`?",
+          "back": "Debounce matches bursty input with a natural pause, like typing. Without a `maxWait` cap, a fast typist who never pauses long enough never triggers a fetch."
+        },
+        {
+          "front": "Why use `aria-activedescendant` instead of moving DOM focus to the highlighted option?",
+          "back": "DOM focus must stay in the input so the next keystroke edits the query; `aria-activedescendant` points the screen reader at the highlighted option while the input keeps focus."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-autocomplete-1",
+          "prompt": "Walk me through what happens from the moment I type `fac` in an autocomplete input to the moment results appear on screen. Then explain how you stop a slower response for `fa` from overwriting the results for `fac`.",
+          "tags": [
+            "Frontend",
+            "Autocomplete",
+            "Race conditions"
+          ],
+          "difficulty": "Senior",
+          "minutes": 5,
+          "hints": [
+            "Name the four parts — input, results, cache, controller — and what the controller owns.",
+            "The guard compares query keys, not clocks."
+          ],
+          "answer": "I'd start with a single controller as the only place state changes. On each keystroke the input forwards the query; the controller normalizes it, skips IME composition and anything under the minimum length, and resets a 300ms debounce with a `maxWait` cap. When the timer fires, it checks the cache under the normalized key. A fresh hit renders synchronously and revalidates in the background. On a miss it sets loading, fetches with retry and timeout, writes the response to the cache under its own key, and renders only if that key still equals the current input. That last check is the race fix. If `fa` lands after `fac`, I still cache it so a backspace is instant, but I never paint it. I usually do not abort stale requests, because the server already did the work and the late response is useful cache content.",
+          "deeper": [
+            "The timestamp alternative — render only the response to the newest request — also works, but it does not double as a cache; query keys do both jobs with less state.",
+            "Because every state transition lives in the controller, retries, offline handling, and stale checks are policies you can unit test without rendering anything.",
+            "A hit can be stale-while-revalidate: paint the cached list immediately, then swap in fresh results only if the key still matches.",
+            "Retries back off exponentially and stop when the browser is offline; the error state still needs a persistent Retry button, because silent retries feel broken."
+          ],
+          "followUps": [
+            "What if the user never pauses typing? Does your debounce ever fire?",
+            "Would you abort in-flight requests with `AbortController`? When?",
+            "How would you make a backspace after a typo free?"
+          ],
+          "redFlags": [
+            "Rendering whichever response arrives last instead of the response for the current query.",
+            "Firing a request on every keystroke and calling it realtime.",
+            "Saying 'just use AbortController' without weighing the lost cache value or the server cost."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-autocomplete-2",
+          "prompt": "How would you cache autocomplete results so repeated keystrokes and backspaces feel instant, and how do you keep that cache from growing forever?",
+          "tags": [
+            "Frontend",
+            "Autocomplete",
+            "Caching"
+          ],
+          "difficulty": "Core",
+          "minutes": 4,
+          "hints": [
+            "Query key in, results out — then ask how long the page lives.",
+            "Freshness and memory are two separate bounds: a TTL and an eviction cap."
+          ],
+          "answer": "I key entries by the normalized query and store the ranked results the server returned; the client never re-sorts. That makes a backspace a synchronous cache hit: if the user types `footr`, deletes the `r`, `foot` is already there, so there is no request and no flicker. Every response is written back under its own key, even if it arrived late, which pre-warms prefixes. For shape, a short-lived search page can store full result lists per key; a long-lived SPA should normalize results by ID and map each query to an ordered list of IDs, so heavy prefixes do not duplicate entities. Freshness is TTL by domain: hours for trending searches, around thirty minutes for social suggestions, and no caching for live prices. Memory needs a hard bound — LRU eviction at a few hundred entries plus an idle sweep of expired entries. The cache is the only unbounded structure in the component, so I always cap it.",
+          "deeper": [
+            "Normalizing the cache is the same entity-store trade-off as the news feed's post store — recognizing that repetition is a senior signal.",
+            "Evict lazily on read and sweep expired entries during idle time; both are cheap and keep the cache from pinning memory on long-lived pages.",
+            "A plain map is a defensible choice for a short-lived results page; say why the duplication does not matter there instead of normalizing by reflex."
+          ],
+          "followUps": [
+            "How would you serve results instantly before the user types anything?",
+            "What TTL would you pick for live stock tickers, and why?",
+            "If two tabs open the same component, do they need to share a cache?"
+          ],
+          "redFlags": [
+            "Letting the cache grow without a size bound or an expiry policy.",
+            "Filtering a flat result list on the client on every keystroke, which re-sorts or destroys the server ranking.",
+            "Caching live, fast-changing data with the same TTL as static suggestions."
+          ],
+          "source": "curated"
+        }
+      ]
+    },
+    {
+      "id": "newsfeed",
+      "topicId": "newsfeed",
+      "title": "News feed: render a window over a moving stream",
+      "kicker": "Product surface 02",
+      "promise": "By the end, you can design an infinitely scrolling feed and defend cursor pagination, a normalized post store, optimistic interactions, virtualized rendering, and intent-gated realtime.",
+      "minutes": 11,
+      "level": "Senior",
+      "mentalModel": "The server owns the order, the client owns the window — page with opaque cursors, store posts once by ID, and let the user decide when new content reshapes the feed.",
+      "sections": [
+        {
+          "kicker": "The shape",
+          "title": "The server ranks, the client pages",
+          "body": [
+            "A news feed looks like a list of cards. The requirements turn it into a streaming system: an effectively unbounded, personalized, ranked stream of mixed post types — text, photos, albums, video, links — where people like and comment as they read.",
+            "**Ranking belongs on the server.** The candidate pool is huge and ML-ranked, and shipping the raw pool would be a massive payload, so the client renders the final order and pages through it. Posts are discriminated data, `{ type, ...payload }`, and a presentational post card dispatches to per-type components, so a new post type slots in without touching the list.",
+            "Pagination is cursor-based, and the client treats the cursor as opaque. Before designing further, pin down the questions that change the architecture: how realtime should feel, whether interactions must appear instant, and how failure should look mid-scroll."
+          ],
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Open with 'the server ranks, the client pages with opaque cursors.' It frames the data model, the pagination contract, and the realtime design in one sentence."
+          },
+          "visual": {
+            "kind": "steps",
+            "title": "One scroll, end to end",
+            "items": [
+              {
+                "label": "Server-render the first screen",
+                "text": "Above-the-fold posts arrive with SSR and embedded data; hydration attaches the store without refetching what is already visible."
+              },
+              {
+                "label": "Sentinel asks for more",
+                "text": "An IntersectionObserver fires around 70% scroll; the controller fetches the next page with the opaque cursor and appends only complete pages."
+              },
+              {
+                "label": "Store merges by ID",
+                "text": "Posts are normalized into entities and deduped; the feed list holds cheap ordered IDs in the server's order."
+              },
+              {
+                "label": "Interactions write locally",
+                "text": "A like patches the post entity optimistically, then reconciles on success or rolls back with a toast on failure."
+              }
+            ]
+          }
+        },
+        {
+          "kicker": "Pagination",
+          "title": "Why offsets break and cursors hold",
+          "body": [
+            "Offset pagination assumes the list stands still while you read it. It does not. If you have fetched two pages of ten and a new post is inserted at the top, every item shifts down one. Asking for offset 20 now returns a post you already saw as the last item of page two; deletions or re-ranking cut the other way and let posts slip past unseen.",
+            "**A cursor is a stable position in the ranked stream** — often an opaque token over rank and timestamp, or a keyset condition like 'rank less than the last rank I saw'. The next page starts exactly after the last item delivered, and the client never decodes or re-sorts the token.",
+            "Realtime follows the same restraint. New posts should not splice into the middle of what someone is reading. The WebSocket gateway pushes only a count, the UI shows an 'N new posts' pill, and nothing moves until the user taps it. Then the client refetches the first page, dedupes by post ID, prepends the new posts, and adds their height to the scroll position so the reader stays anchored on the post they were reading."
+          ],
+          "callout": {
+            "kind": "trap",
+            "title": "The realtime splice",
+            "text": "Splicing new posts into the top of the feed moves content under the user's finger. Even a perfectly deduped merge is a bad experience if it happens without intent."
+          },
+          "visual": {
+            "kind": "compare",
+            "title": "Offset vs cursor on a mutating feed",
+            "left": {
+              "label": "Offset: skip = 20",
+              "items": [
+                "Simple to describe and to deep-link by count",
+                "Every insert at the top shifts later offsets",
+                "The next page repeats posts already seen",
+                "Deletions or re-ranking can skip posts entirely"
+              ]
+            },
+            "right": {
+              "label": "Cursor: opaque position token",
+              "items": [
+                "Server returns a nextCursor token after the last delivered post",
+                "Stable even when new posts insert at the top",
+                "Client passes it back as a black box and never re-sorts",
+                "A changed ranking applies to fresh pages only"
+              ]
+            }
+          }
+        },
+        {
+          "kicker": "The store",
+          "title": "Normalize posts, then make interactions optimistic",
+          "body": [
+            "**Store posts once, by ID**, and let feed lists hold ordered IDs. The same post can appear in the home feed and on a profile page; with entities it is one record, deduped naturally, and a like becomes a single keyed write on `posts[p1]` instead of a search through a five-thousand-item array. Media dimensions travel with the entity so the layout can reserve space before the bytes arrive.",
+            "**Optimistic interactions make the UI feel instant.** Flip `viewerLiked` and the count locally, mark the post `pending`, then call an idempotent like endpoint. On success, clear `pending`; on failure, restore the captured values and show a toast. Reconciliation is by entity ID, which is only possible because the store is normalized.",
+            "Partial pages are poison. If a cursor page fails midway, appending the six posts that arrived silently corrupts the next fetch; either complete the page or discard it and refetch. And when a refetch returns a changed ranking, freeze the pages already delivered and apply the new order only to fresh pages, so posts the user is reading do not teleport."
+          ],
+          "callout": {
+            "kind": "tip",
+            "title": "Guard double taps",
+            "text": "A `pending` flag lets you ignore or queue a second like on the same post. The endpoint is idempotent, so a retry after a timeout cannot double-count the reaction."
+          },
+          "visual": {
+            "kind": "code",
+            "title": "Optimistic like, with rollback",
+            "language": "js",
+            "code": "function toggleLike(postId) {\n  const post = entities.posts[postId];\n  const next = !post.viewerLiked;\n  patch(postId, { viewerLiked: next, likeCount: post.likeCount + (next ? 1 : -1), pending: true });\n  api.like(postId, next).then(\n    () => patch(postId, { pending: false }),\n    () => {\n      patch(postId, { viewerLiked: !next, likeCount: post.likeCount, pending: false });\n      toast('Could not save. Try again.');\n    }\n  );\n}",
+            "caption": "Capture the previous values before patching; on rejection restore them and tell the user. The like endpoint is idempotent, so retries are safe."
+          }
+        },
+        {
+          "kicker": "The feel",
+          "title": "Virtualize the list and bound the memory",
+          "body": [
+            "A feed page is long-lived and the stream is effectively unbounded. Rendering every loaded post means layout and paint costs grow with every page, and a 60fps frame gives you only about 16ms. Virtualization keeps just the visible window plus a small buffer in the DOM, so render cost stays flat no matter how far the user has scrolled.",
+            "Variable heights are where naive virtualization breaks. A post above the viewport whose image loads taller than its placeholder pushes everything down and the reader's place jumps. Ship media dimensions with the entity, keep an offset map, and when a measured height changes above the viewport, add the delta to `scrollTop` so the visible content stays put. Height changes below the viewport are free.",
+            "**Memory is decoded pixels, not bytes on disk.** A decoded 1920×1080 bitmap is 1920 × 1080 × 4 bytes, about 8.3MB, so fifty photos can hold over 400MB of decoded bitmaps even when each JPEG is only a few hundred kilobytes. Virtualization unmounts far-window posts and lets their bitmaps go, videos load with `preload='none'` and a poster, and the entity cache is LRU by distance from the viewport. Cursors make it safe to refetch whatever you evicted."
+          ],
+          "bullets": [
+            "Landmarks and labels: the feed is a `feed` landmark and each post an `article` labeled with author and age.",
+            "The 'N new posts' pill is a polite live region, and activating it must not steal focus from the reader's place.",
+            "Virtualized DOM order stays identical to visual order, so keyboard and screen-reader traversal follows the posts in reading order."
+          ],
+          "callout": {
+            "kind": "trap",
+            "title": "Reordered DOM is a broken feed",
+            "text": "Virtualization is not a license to reorder the DOM. If the nodes follow the render window instead of the reading order, keyboard and screen-reader users experience a different, scrambled feed from sighted users."
+          },
+          "visual": {
+            "kind": "formula",
+            "title": "Two numbers that drive the feed design",
+            "expression": "60fps = 16.7ms/frame   ·   1920 × 1080 × 4 bytes ≈ 8.3MB per decoded photo",
+            "caption": "Virtualization makes render cost depend on the window rather than the feed length; evicting off-screen entities releases decoded bitmaps. The exact numbers are illustrative — the order of magnitude is the point.",
+            "legend": [
+              {
+                "symbol": "16.7ms",
+                "meaning": "Budget per frame for input handling, layout, paint, and composite at 60fps. Layout is the usual killer."
+              },
+              {
+                "symbol": "8.3MB",
+                "meaning": "Decoded RGBA memory for one 1080p image, regardless of how small the compressed download was."
+              }
+            ]
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-newsfeed-1",
+        "why": "The feed is interviewers' favorite frontend system design prompt because it forces product judgment and systems thinking at once: ranking ownership, pagination under mutation, optimistic UI, rendering performance, and realtime delivery.",
+        "listenFor": [
+          "Server-side ranking and cursor pagination, with a concrete trace of why offsets fail.",
+          "Normalized entities plus feed ID lists, with optimistic interaction and rollback.",
+          "Virtualization with variable-height scroll anchoring and a decoded-bitmap memory story.",
+          "Realtime as an intent-gated count signal rather than a splice."
+        ],
+        "skeleton": [
+          "1. Clarify ranking ownership, post types, realtime behavior, and interaction consistency.",
+          "2. Sketch the data flow: server-rendered first page, sentinel fetches, optimistic writes, WebSocket count.",
+          "3. Trace the offset duplicate bug and replace offsets with an opaque cursor.",
+          "4. Defend the normalized store and the optimistic like with rollback.",
+          "5. Deep-dive virtualization, anchoring, and memory, then close with accessibility."
+        ],
+        "trap": "Treating the feed as an array of full post objects and splicing realtime payloads into the top, then discovering that pagination duplicates posts and the reader loses their place."
+      },
+      "check": [
+        {
+          "prompt": "A client has fetched two pages of ten posts using offsets. A new post is inserted at the top, and the client requests the next page with offset 20. What is the most likely result?",
+          "options": [
+            "The next ten unseen posts, because the server adjusts offsets for new inserts.",
+            "An empty page, because the insert invalidates all earlier offsets.",
+            "The new post first, followed by the nine posts after it.",
+            "A post the reader has already seen, because the insert shifted every earlier item one place down."
+          ],
+          "answer": 3,
+          "explanation": "Offsets count positions from the top of a list that moved. After the insert, the post formerly at offset 19 sits at offset 20, so the page repeats it; deletions or re-ranking can conversely make items slip past. A cursor marks a position in the ranked stream, so the next page starts exactly after the last delivered post."
+        },
+        {
+          "prompt": "Why is the decoded-image budget, rather than compressed file size, the main memory concern for a long feed session?",
+          "options": [
+            "Decoded bitmaps live in memory uncompressed — a 1080p photo is about 8.3MB even if it downloaded as a 300KB JPEG — so off-screen images must be released.",
+            "Compressed JPEGs are stored in the DOM as base64 strings four times their original size.",
+            "The browser caches every network response for the lifetime of the tab, and compressed bytes add up faster than pixels.",
+            "Only decoded images count toward memory; scripts, DOM nodes, and metadata are negligible."
+          ],
+          "answer": 0,
+          "explanation": "A 1920×1080 RGBA bitmap is about 8.3MB in memory even when the transferred file is a few hundred kilobytes, so dozens of photos can hold hundreds of megabytes. Virtualization unmounts far-window posts so decoded bitmaps can be released; compressed transfer size is not the main driver, and DOM nodes and metadata still matter."
+        }
+      ],
+      "cards": [
+        {
+          "front": "Where does ranking happen in a news feed, and what does the client own?",
+          "back": "Ranking runs server-side over a large ML-ranked pool; the client renders the delivered order and owns pagination, the local window, and interactions. It never re-sorts."
+        },
+        {
+          "front": "Why do cursor pages avoid the duplicate-post bug that offsets hit?",
+          "back": "A cursor marks a stable position in the ranked stream, such as the rank of the last delivered post, so inserts at the top do not shift the start of the next page. Offsets count from a top that keeps moving."
+        },
+        {
+          "front": "How should a realtime new-posts signal reach the UI, and what happens when the user taps it?",
+          "back": "The WebSocket gateway sends only a count; the UI shows an 'N new posts' pill. On tap, refetch page one, dedupe by post ID, prepend the new posts, and add their height to the scroll position so the reader stays anchored."
+        },
+        {
+          "front": "What does a normalized client store buy a feed, and what does an optimistic like do?",
+          "back": "Posts are stored once by ID, so shared posts dedupe and a like is one keyed write. The like patches the entity optimistically, clears `pending` on success, and restores the captured values with a toast on failure using an idempotent API."
+        },
+        {
+          "front": "Why does virtualizing variable-height posts need scroll anchoring?",
+          "back": "An image above the viewport loading taller than its placeholder would push the reader's content down. Adding the measured delta to `scrollTop` keeps the visible content in place; height changes below the viewport are free."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-newsfeed-1",
+          "prompt": "A user has scrolled through two pages of a ranked feed when a new post is inserted at the top. Explain what goes wrong with offset pagination, how cursors fix it, and how you would deliver that new post without disrupting the reader.",
+          "tags": [
+            "Frontend",
+            "News feed",
+            "Pagination"
+          ],
+          "difficulty": "Senior",
+          "minutes": 5,
+          "hints": [
+            "Trace the index shift after the insert.",
+            "Separate the realtime signal from the payload."
+          ],
+          "answer": "Offsets count positions in a list that keeps moving. After two pages of ten, the reader is at offset 20; a new post at the top shifts everything down one, so requesting offset 20 returns a post they already saw as the last item of page two. Deletions or re-ranking can cut the other way and let posts slip past unseen. A cursor is an opaque marker for a position in the ranked stream, such as the rank of the last post delivered, so the next page starts exactly after it. The server owns ordering; the client passes the token back and never re-sorts. For the new post, I would not splice it into the feed. The realtime gateway sends only a count over WebSocket, the UI shows an 'N new posts' pill, and when the user taps it the client refetches the first page, dedupes by post ID, prepends the new posts, and adds their height to the scroll position so the reader stays anchored.",
+          "deeper": [
+            "Delivered pages are frozen: if ranking reorders mid-session, the new order applies only to fresh pages so posts the user already has context for do not teleport.",
+            "A refetch reconciles by post ID against the normalized store; the realtime count is a hint that something changed, not the source of truth for what changed.",
+            "A deep link to post 500 is resolved server-side into a cursor neighborhood, and the client renders a window around it."
+          ],
+          "followUps": [
+            "What if the ranking changes between page two and page three?",
+            "How do you handle a deleted or blocked post mid-scroll?",
+            "The user taps the new-posts pill while offline — what happens?"
+          ],
+          "redFlags": [
+            "Appending full realtime posts at the top and calling scroll anchoring a fix.",
+            "Using `OFFSET` and assuming the feed is static while the user reads.",
+            "Letting the client re-sort pages so the order drifts from the server's ranking."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-newsfeed-2",
+          "prompt": "Your feed scrolls smoothly for a few minutes, then the tab slows down and memory keeps climbing. How would you keep a long session smooth and bounded, and what breaks when posts have variable heights?",
+          "tags": [
+            "Frontend",
+            "Performance",
+            "Virtualization"
+          ],
+          "difficulty": "Staff",
+          "minutes": 6,
+          "hints": [
+            "Render cost should depend on the window, not on the feed length.",
+            "Decoded images are the memory story; scroll anchoring is the height story."
+          ],
+          "answer": "I would separate the rendering problem from the memory problem. For rendering, the feed list is virtualized: only the visible rows plus a small buffer are in the DOM, and recycled rows keep the work per frame roughly constant while the feed grows to thousands of posts. With variable heights, the hard part is an image above the viewport loading taller than its placeholder and pushing the reader's content down. I ship media dimensions in the entity, keep an offset map, and when a measured height changes above the viewport I add that delta to the scroll position so the visible content stays put; changes below the viewport are free. For memory, decoded bitmaps dominate: a 1080p image is about 8.3MB decoded even if the JPEG is 300KB. Unmounting off-screen posts releases them, videos stay unloaded with posters, and entities are evicted LRU by distance from the viewport; cursors let me refetch whatever I dropped.",
+          "deeper": [
+            "Virtualization caps the DOM at the visible window plus a buffer, so layout and paint cost become constant regardless of how many pages have loaded.",
+            "The offset map is built from metadata shipped in the payload, so a correction above the viewport is an arithmetic adjustment rather than guesswork.",
+            "Video is its own memory risk: `preload='none'` with a poster, `muted` and `playsinline` for autoplay policies, play on intersection, and pause off-screen.",
+            "Above-the-fold posts are server-rendered and hydrated from embedded data; the video player is code-split when a video scrolls near, and server-rendered timestamps like '2h ago' must not recompute during hydration."
+          ],
+          "followUps": [
+            "The user scrolls back up ten screens — what happens to the posts you evicted?",
+            "How would you handle an image above the viewport that finishes loading during a fast fling?",
+            "Would you virtualize a search bar's eight-row suggestions popup?"
+          ],
+          "redFlags": [
+            "Rendering every loaded post and hoping the browser keeps up.",
+            "Claiming memory is fine because the images are only a few hundred kilobytes each.",
+            "Virtualizing without scroll anchoring, so late-loading media moves the reader's place."
+          ],
+          "source": "curated"
+        }
+      ]
+    },
+    {
+      "id": "collaborative-editing",
+      "topicId": "google-docs",
+      "title": "Collaborative editing: two cursors, one document, zero lost text",
+      "kicker": "Realtime 01",
+      "promise": "By the end, you can design a realtime collaborative editor and defend local-first execution, the OT-versus-CRDT choice, resumable catch-up, and the cost controls that keep it cheap at scale.",
+      "minutes": 11,
+      "level": "Staff",
+      "mentalModel": "The network affects propagation, never acceptance: apply every edit locally first, merge concurrent edits with mathematics instead of last-write-wins, and keep presence on its own lossy channel.",
+      "sections": [
+        {
+          "kicker": "The core",
+          "title": "Never lose text — last-write-wins is disqualifying",
+          "body": [
+            "Two people typing at the same position at the same time is the normal case, not the edge case. If the server simply keeps the last write, one person's characters disappear silently. The defining requirement is a merge strategy with mathematical guarantees — Operational Transformation or a CRDT — not just a fast WebSocket.",
+            "Start local-first. The editor model produces discrete transactions; apply each one to the local document immediately, append it to an outbox, and persist it to IndexedDB before sending. The sync service sees ops in batches and acknowledges them only after they are durable. **The network affects propagation, never acceptance**, and zero input latency and offline editing both follow from that one choice.",
+            "Presence is the opposite kind of data. Cursors and selections are ephemeral and lossy, throttled to roughly 30–50ms, and never written to the durable op log. Keep the awareness channel separate from the ops channel."
+          ],
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Lead with the guarantee, not the transport. 'Last-write-wins silently drops characters; we need a merge strategy that guarantees convergence' tells the interviewer you know where the hard part is."
+          },
+          "visual": {
+            "kind": "chain",
+            "title": "Life of one keystroke",
+            "steps": [
+              "Keystroke → editor transaction",
+              "Apply locally; persist to outbox",
+              "Batch (~50–100ms) → sync service",
+              "Server persists, sequences or relays",
+              "Peers integrate → converge"
+            ],
+            "caption": "Local application never waits on the network. The outbox and sync service make propagation durable and ordered; presence rides a separate lossy channel."
+          }
+        },
+        {
+          "kicker": "The merge",
+          "title": "OT sequences, a CRDT orders by construction",
+          "body": [
+            "Walk the canonical trace slowly. The document is `hello world`, and A and B both insert at position 5 at the same time: A types ` X`, B types ` Y`. Both apply locally before any sync, so A sees `hello X world` and B sees `hello Y world`. Something must reconcile those views without deleting either insertion.",
+            "With OT, the server sequences the ops. Say A's insert is first: B's op is transformed against A's, shifting from position 5 to position 7 so it lands after A's two characters, while A receives B's op already shifted. Both replicas converge on `hello X Y world`. The transform must be defined for every op pair — insert/insert, insert/delete, delete/delete — which is why OT is famously subtle to get right.",
+            "A CRDT takes a different route. Every character or element carries a unique, orderable ID, so concurrent inserts sort into the same order on every replica with no central sequencer. Convergence becomes a property of the data structure; the price is metadata per element and delicate garbage collection of deleted items. The fork to say out loud: who resolves concurrency — a sequencer or the mathematics?"
+          ],
+          "callout": {
+            "kind": "trap",
+            "title": "'CRDTs are just better OT'",
+            "text": "OT buys small payloads when you control a central sequencer; a CRDT buys offline and peer-to-peer at the cost of per-element metadata. State the deciding factor before you pick a side."
+          },
+          "visual": {
+            "kind": "compare",
+            "title": "OT vs CRDT: who resolves concurrency?",
+            "left": {
+              "label": "Operational Transformation (OT)",
+              "items": [
+                "A central sequencer orders concurrent ops",
+                "Each op is transformed against ops already applied",
+                "Small payloads; Google Docs shipped on it",
+                "Transform correctness for every op pair is the hard part",
+                "Offline is awkward: history resolution wants the server"
+              ]
+            },
+            "right": {
+              "label": "CRDT (for example Yjs)",
+              "items": [
+                "Every element carries a unique, orderable ID",
+                "Integration is commutative, associative, and idempotent",
+                "No sequencer needed; offline and peer-to-peer are native",
+                "Convergence is guaranteed by the data structure",
+                "Larger payloads and tricky garbage collection"
+              ]
+            }
+          }
+        },
+        {
+          "kicker": "Offline",
+          "title": "Catch up on what you missed, not the whole document",
+          "body": [
+            "Offline is the biggest architectural fork, so ask about it explicitly. Local-first execution applies edits instantly and syncs later, with a durable local op log. On reconnect, the client does not refetch the document: it sends a state vector — the highest sequence number it has seen from each client, like `{A: 90, B: 131}` — and the server replies with only the ops beyond that gap.",
+            "That makes catch-up O(missing) rather than O(document). If A edited offline for thirty minutes and accumulated forty local ops while the server moved from version 128 to 131, A receives only the handful of remote ops it lacks, integrates them, then flushes the forty pending ops; the server dedupes by op ID and acks each one. An hour offline syncs kilobytes, not megabytes.",
+            "**Durability comes before acknowledgment.** The op is written to IndexedDB first, then sent, and the 'saved' indicator reflects the durable local log rather than the network. A crash mid-edit loses nothing because the next session replays the log. Offline is a write problem here — a sharp contrast with autocomplete, where offline editing costs nothing because there is nothing to write."
+          ],
+          "callout": {
+            "kind": "trap",
+            "title": "A 'saved' badge that lies",
+            "text": "Showing 'saved' when the socket send succeeds — or waiting for a server ack — misreports where the edit actually lives. The indicator should reflect the durable local log, written before the send; users forgive offline, never silent loss."
+          },
+          "visual": {
+            "kind": "formula",
+            "title": "State-vector catch-up is O(missing), not O(document)",
+            "expression": "missing_ops = { op : op.seq > stateVector[op.client] }   →   catch-up cost = O(missing)",
+            "caption": "A reconnecting client advertises the highest sequence it has seen per client; the server returns exactly the gap. State vectors make the protocol resumable without a full-document refetch.",
+            "legend": [
+              {
+                "symbol": "stateVector",
+                "meaning": "Per-client highest sequence number the reconnecting client already has, for example {A: 90, B: 131}."
+              },
+              {
+                "symbol": "O(missing)",
+                "meaning": "Catch-up cost scales with the ops missed during the disconnect, not with document size or total log length."
+              }
+            ]
+          }
+        },
+        {
+          "kicker": "Scale",
+          "title": "Batch the ops, compact the log, and earn trust",
+          "body": [
+            "**One message per keystroke floods the socket.** Batching ops over a window of about 50–100ms trades a few milliseconds of peer-visible latency for roughly an order of magnitude fewer messages. Binary encodings, Yjs-style `Uint8Array` updates, cut payload further because per-op metadata dominates. Cursor updates ride only the presence channel, never the op channel.",
+            "The log also grows without bound: a heavily used document can accrue on the order of a million ops a year, and nobody replays that. Compact behind a snapshot watermark so new clients load a snapshot plus the ops since the watermark, and the log behind it is garbage-collected. At scale, use a room per document; read-only viewers receive snapshots and throttled deltas instead of the full op stream.",
+            "Finally, trust is a feature. The `syncing → synced → offline` status should map honestly onto the durable-log state. Announce remote edits through a polite, rate-limited live region instead of streaming every change, and give peer cursors accessible labels such as 'Maria's cursor, paragraph four'. Then test the guarantee: property-based fuzzing generates random concurrent op permutations across several replicas and asserts they converge byte-identical."
+          ],
+          "bullets": [
+            "Order ops by sequence and site ID, never by wall-clock timestamp — clock skew would scramble history.",
+            "Undo is selective: revert only your own ops, transformed against peers' edits, so undo never clobbers a collaborator's text.",
+            "Validate incoming ops server-side so a position far beyond the document length cannot crash the service or blow up memory."
+          ],
+          "callout": {
+            "kind": "signal",
+            "title": "Interview signal",
+            "text": "Convergence is a property you test, not a hope: generate random concurrent op permutations across replicas and assert they end byte-identical. Saying merge correctness is fuzzed is a Staff-level signal."
+          },
+          "visual": {
+            "kind": "steps",
+            "title": "Keeping a long-lived document cheap",
+            "items": [
+              {
+                "label": "Batch ops",
+                "text": "Coalesce transactions over roughly 50–100ms so one message carries many keystrokes; cursor moves stay on the presence channel."
+              },
+              {
+                "label": "Encode compactly",
+                "text": "Binary updates cut payload several-fold versus JSON, where per-op metadata dominates, and delta compression amortizes it further."
+              },
+              {
+                "label": "Compact the log",
+                "text": "Snapshot behind a watermark; new clients load the snapshot plus ops since it, and older ops are garbage-collected."
+              },
+              {
+                "label": "Fan out by role",
+                "text": "Editors get their room's op stream; read-only viewers get snapshots and throttled deltas instead of every op."
+              }
+            ]
+          }
+        }
+      ],
+      "lens": {
+        "questionId": "q-collaborative-editing-1",
+        "why": "Collaborative editing is the Staff-level frontend prompt: it tests whether you can move from UI concerns to a distributed-systems guarantee. The interviewer is listening for local-first execution, a mathematically sound merge strategy, and a protocol that stays cheap across reconnects and scale.",
+        "listenFor": [
+          "Local-first application with a durable op outbox and acknowledgment only after persistence.",
+          "The position-5 trace handled correctly, with convergence and no lost text.",
+          "An explicit OT-versus-CRDT choice tied to who resolves concurrency and how offline the product must be.",
+          "State vectors, batching, snapshot compaction, and presence kept separate and lossy."
+        ],
+        "skeleton": [
+          "1. Pin down the guarantee: no lost text under concurrent edits; ask about offline, presence, and document scale.",
+          "2. Sketch local-first flow: apply, persist to the outbox, batch, sequence or relay, integrate.",
+          "3. Walk the position-5 trace under OT, then give the CRDT alternative.",
+          "4. Defend the choice: OT versus CRDT by sequencer, payload, and offline needs.",
+          "5. Deep-dive offline catch-up with state vectors, then close on batching, compaction, and fuzzed convergence."
+        ],
+        "trap": "Jumping straight to WebSockets and last-write-wins, or naming CRDTs as the modern answer without stating who resolves concurrency and what the per-element metadata costs."
+      },
+      "check": [
+        {
+          "prompt": "The document is `hello world`. A inserts ` X` at position 5 and B inserts ` Y` at position 5 at the same time. The server sequences A's op first. Under OT, what happens to B's op, and what is the final document?",
+          "options": [
+            "B's insert stays at position 5, so A ends at `hello Y X world` while B ends at `hello X Y world`.",
+            "B's insert is transformed to position 3, before A's text, and both converge on `hello Y X world`.",
+            "B's insert is transformed to position 7, past A's two characters, and both replicas converge on `hello X Y world`.",
+            "B's insert is rejected until B retypes it, so both replicas stay at `hello X world`."
+          ],
+          "answer": 2,
+          "explanation": "A's insert adds two characters at position 5, so B's concurrent insert must shift by two to position 7 to stay after A's text; on B's replica, A's op applies unchanged at position 5. Both converge on `hello X Y world`. Rejecting B's op would lose text, and leaving it at position 5 would interleave the characters differently on each replica."
+        },
+        {
+          "prompt": "A client reconnects after editing offline. Why does it send a state vector instead of asking for the full document?",
+          "options": [
+            "The state vector tells the server which ops the client already has per sender, so the server returns only the missing ones — catch-up costs O(missing), not O(document).",
+            "The state vector encrypts the local op log so the server can verify the client's edits before accepting them.",
+            "The state vector lets the server order ops by wall-clock timestamp, removing the need for a sequencer.",
+            "It lets the client skip merging its pending ops; the server applies them directly to the authoritative document."
+          ],
+          "answer": 0,
+          "explanation": "A state vector is the highest sequence number seen per client. The server diffs it against the op log and sends only the gap, so a long offline session syncs kilobytes instead of the whole document. Pending local ops are still merged with the same OT or CRDT machinery and deduped by op ID, and ordering never relies on wall clocks — order by sequence and site ID."
+        }
+      ],
+      "cards": [
+        {
+          "front": "Why is last-write-wins unacceptable for a collaborative editor, and what replaces it?",
+          "back": "Two users typing at the same position would silently drop one person's characters. The editor needs a merge strategy with convergence guarantees: OT with a sequencer, or a CRDT."
+        },
+        {
+          "front": "In OT, what does the `transform` function do, and why is it the whole correctness argument?",
+          "back": "It rewrites a concurrent op against ops already applied so replicas converge. It must be defined for every op pair — insert/insert, insert/delete, delete/delete — which is where naive implementations lose or resurrect text."
+        },
+        {
+          "front": "What decides between OT and a CRDT?",
+          "back": "Who resolves concurrency. OT relies on a central sequencer and keeps payloads small; a CRDT orders elements by unique IDs, so offline and peer-to-peer are native at the cost of per-element metadata."
+        },
+        {
+          "front": "What is in a state vector, and why is it better than refetching the document on reconnect?",
+          "back": "The highest sequence number the client has seen from each client. The server returns only the ops beyond that gap, so catch-up is O(missing); the client still flushes and merges its pending local ops."
+        },
+        {
+          "front": "Why must presence and durable edits travel on separate channels?",
+          "back": "Cursors and selections are ephemeral and lossy — safe to throttle and drop. Ops are durable: applied locally, persisted to IndexedDB before ack, and merged for convergence. Mixing presence into the op log would pollute history and bloat storage."
+        }
+      ],
+      "questions": [
+        {
+          "id": "q-collaborative-editing-1",
+          "prompt": "Two users type at the same position in a shared document at the same time. Walk me through what each user sees and how the system makes both copies converge without losing text. Then tell me whether you would choose OT or a CRDT, and why.",
+          "tags": [
+            "Frontend",
+            "Realtime",
+            "Collaborative editing"
+          ],
+          "difficulty": "Staff",
+          "minutes": 6,
+          "hints": [
+            "Anchor the trace: both users insert at position 5 of `hello world`.",
+            "Name who resolves concurrency: a sequencer or the data structure."
+          ],
+          "answer": "I would ground it in the canonical trace. The document is `hello world`; A inserts ` X` at position 5 and B inserts ` Y` at position 5 at the same time. Both apply locally first, so A sees `hello X world` and B sees `hello Y world`. With OT, a central sequencer orders the two ops. Say A is first: B's op is transformed against A's, shifting from position 5 to position 7 so it lands after A's two characters, while A receives B's op already shifted. Both converge on `hello X Y world`, and nobody's text is dropped. With a CRDT there is no sequencer: every character carries a unique orderable ID, so both inserts sort into the same order on every replica. The deciding question is who resolves concurrency. If I control a central server and care about payload size, OT is defensible; if offline or peer-to-peer matters, I would choose a CRDT like Yjs.",
+          "deeper": [
+            "The transform must be defined for every op pair, and delete-vs-delete is where naive implementations lose or resurrect text; insert-inside-a-deleted-range is the other classic trap.",
+            "Local-first means the network never blocks typing: the outbox and IndexedDB make the local copy durable before the server ever sees the edit.",
+            "Presence cursors are ephemeral and lossy, throttled to roughly 30–50ms, and never enter the durable op log. Remote selections should anchor to stable IDs rather than raw offsets so they survive concurrent inserts."
+          ],
+          "followUps": [
+            "How does a reconnecting client catch up on only the ops it missed?",
+            "Two users delete the same character concurrently — what happens under OT versus a CRDT?",
+            "What does an op payload look like, and how do you keep the log from growing forever?"
+          ],
+          "redFlags": [
+            "Last-write-wins or 'the server applies whichever arrives first' — that silently drops characters.",
+            "Treating this as a WebSocket problem; the hard part is merge correctness, not transport.",
+            "Storing presence in the durable op log or broadcasting cursors on the op channel."
+          ],
+          "source": "curated"
+        },
+        {
+          "id": "q-collaborative-editing-2",
+          "prompt": "How would you support editing a shared document for thirty minutes offline and then reconnecting, without losing work or refetching the whole document?",
+          "tags": [
+            "Frontend",
+            "Offline",
+            "Collaborative editing"
+          ],
+          "difficulty": "Senior",
+          "minutes": 5,
+          "hints": [
+            "What does the client store locally, and when does it tell the user 'saved'?",
+            "A state vector says what the client already has."
+          ],
+          "answer": "I would lean on local-first execution. Every transaction applies to the local model immediately and is appended to an outbox persisted in IndexedDB before anything goes over the network; the saved indicator reflects that durable log, not the socket. Offline, edits keep accumulating there, and reconnects retry with backoff. When the client comes back, it does not pull the document. It joins with a state vector — the highest sequence number it has seen from each client, for example `{A: 90, B: 131}`. The server compares that with its log and returns only the missing ops, so catch-up is proportional to what was missed, not to document size. The client integrates those ops with the same OT or CRDT merge used online, then flushes its forty pending ops. The server dedupes by op ID, persists, and acks. An hour offline syncs kilobytes, not megabytes.",
+          "deeper": [
+            "The state vector is just the highest sequence number seen per client; it makes the reconnect protocol resumable and exact, with no full-document refetch.",
+            "Two devices that edited the same paragraph offline are not a special case — the same merge machinery reconciles them on reconnect.",
+            "If the offline outbox is large, batch and compact it, and let the server apply the flush in chunks; op IDs make retries and deduplication safe."
+          ],
+          "followUps": [
+            "What exactly is in the state vector, and how does the server compute the gap?",
+            "The document was deleted while the user was editing offline — what do you do?",
+            "How do you keep the 'saved' indicator honest during a flaky reconnect?"
+          ],
+          "redFlags": [
+            "Sending the entire document on reconnect, or replaying every op from the beginning.",
+            "Waiting for the server ack before applying an edit locally, so typing stalls on the network.",
+            "Showing 'saved' when a message leaves the socket rather than when the edit is durable."
+          ],
+          "source": "curated"
+        }
+      ]
+    }
+  ]
+}

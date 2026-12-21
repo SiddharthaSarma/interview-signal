@@ -1,13 +1,14 @@
-import { Category, NavGroup, Topic } from '../types';
+import { Category, NavGroup, NavSection, Topic } from '../types';
 
 export interface TopicMeta {
   id: string;
   title: string;
   category: Category;
+  /** Optional subsection within the category; used for HLD and AI learning paths. */
+  section?: string;
   /** Path to the markdown source (relative to project root). */
   path: string;
   badge?: string;
-  section?: string;
 }
 
 const TOPIC_META: TopicMeta[] = [
@@ -77,23 +78,113 @@ const TOPIC_META: TopicMeta[] = [
   { id: 'hld-design-ecommerce', title: 'Design: Flash Sale / Tickets', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-ecommerce.md', badge: 'ecom' },
   { id: 'hld-design-web-crawler', title: 'Design: Web Crawler', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-web-crawler.md', badge: 'crawler' },
   { id: 'hld-design-problems', title: 'All Case Studies Overview', category: 'HLD', section: 'Real-World Interview Questions', path: 'content/hld-design-problems.md', badge: 'all' },
+
+  // AI — grouped into subsections following the learning path.
+  // Start Here
+  { id: 'ai-interview-prep', title: 'AI Interview Prep (Roadmap)', category: 'AI', section: 'Start Here', path: 'content/ai-interview-prep.md' },
+  { id: 'ai-study-plan', title: 'Study Plan & Projects', category: 'AI', section: 'Start Here', path: 'content/ai-study-plan.md' },
+
+  // Model Foundations
+  { id: 'ai-ml-fundamentals', title: 'ML Fundamentals', category: 'AI', section: 'Model Foundations', path: 'content/ai-ml-fundamentals.md' },
+  { id: 'ai-deep-learning', title: 'Deep Learning', category: 'AI', section: 'Model Foundations', path: 'content/ai-deep-learning.md' },
+  { id: 'ai-llm-fundamentals', title: 'LLM Fundamentals', category: 'AI', section: 'Model Foundations', path: 'content/ai-llm-fundamentals.md' },
+  { id: 'ai-fine-tuning', title: 'Fine-Tuning & Model Adaptation', category: 'AI', section: 'Model Foundations', path: 'content/ai-fine-tuning.md' },
+
+  // LLM Apps & Agents
+  { id: 'ai-prompting-tools', title: 'Prompting & Tool Use', category: 'AI', section: 'LLM Apps & Agents', path: 'content/ai-prompting-tools.md' },
+  { id: 'ai-rag', title: 'RAG Deep Dive', category: 'AI', section: 'LLM Apps & Agents', path: 'content/ai-rag.md' },
+  { id: 'ai-agents-workflows', title: 'Agents & Workflows', category: 'AI', section: 'LLM Apps & Agents', path: 'content/ai-agents-workflows.md' },
+  { id: 'ai-agent-harness', title: 'Agent Harness', category: 'AI', section: 'LLM Apps & Agents', path: 'content/ai-agent-harness.md' },
+  { id: 'ai-mcp', title: 'Model Context Protocol (MCP)', category: 'AI', section: 'LLM Apps & Agents', path: 'content/ai-mcp.md' },
+  { id: 'ai-langchain', title: 'LangChain & LangGraph', category: 'AI', section: 'LLM Apps & Agents', path: 'content/ai-langchain.md' },
+
+  // Quality & Production
+  { id: 'ai-evaluation', title: 'Evaluation & Metrics', category: 'AI', section: 'Quality & Production', path: 'content/ai-evaluation.md' },
+  { id: 'ai-safety', title: 'Safety, Privacy & Reliability', category: 'AI', section: 'Quality & Production', path: 'content/ai-safety.md' },
+  { id: 'ai-mlops', title: 'MLOps & Production', category: 'AI', section: 'Quality & Production', path: 'content/ai-mlops.md' },
+  { id: 'ai-staff-llm-inference', title: 'Staff LLM Inference & Architecture', category: 'AI', section: 'Quality & Production', path: 'content/ai-staff-llm-inference.md' },
+
+  // Learning: AI Inference Infra — an original, textbook-style guide to serving
+  // large language models, from a single request through to multi-node fleets.
+  // Ordered as the reading path in the textbook overview.
+  { id: 'ai-inference-overview', title: 'AI Inference Infra — Overview', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-overview.md' },
+  { id: 'ai-inference-life-of-a-call', title: 'Life of an LLM Call', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-life-of-a-call.md' },
+  { id: 'ai-inference-napkin-math', title: 'Napkin Math: Tokens, VRAM & Cost', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-napkin-math.md' },
+  { id: 'ai-inference-gateway-serving', title: 'Inference Gateways & Streaming', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-gateway-serving.md' },
+  { id: 'ai-inference-engine-surgery', title: 'Inference Engine Surgery', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-engine-surgery.md' },
+  { id: 'ai-inference-observability-profiling', title: 'Observability & Profiling', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-observability-profiling.md' },
+  { id: 'ai-inference-kernels-quantization', title: 'Kernel Engineering & Quantization', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-kernels-quantization.md' },
+  { id: 'ai-inference-kv-cache', title: 'KV Cache Management', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-kv-cache.md' },
+  { id: 'ai-inference-scheduling-concurrency', title: 'Scheduling, Batching & Concurrency', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-scheduling-concurrency.md' },
+  { id: 'ai-inference-dense-sparse-moe', title: 'Dense, Sparse & MoE Serving', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-dense-sparse-moe.md' },
+  { id: 'ai-inference-cluster-fleet', title: 'Cluster & Fleet Engineering', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-cluster-fleet.md' },
+  { id: 'ai-inference-distributed', title: 'Distributed Inference & Parallelism', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-distributed.md' },
+  { id: 'ai-inference-optimization', title: 'Optimization Playbook', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-optimization.md' },
+  { id: 'ai-inference-system-design', title: 'Production System Design & Incidents', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-system-design.md' },
+  { id: 'ai-inference-practice-interviews', title: 'Practice & Interview Readiness', category: 'AI', section: 'Learning: AI Inference Infra', path: 'content/ai-inference-practice-interviews.md' },
+
+  // Interview Practice
+  { id: 'ai-system-design', title: 'AI System Design', category: 'AI', section: 'Interview Practice', path: 'content/ai-system-design.md' },
+  { id: 'ai-coding-interviews', title: 'Coding & Practical Rounds', category: 'AI', section: 'Interview Practice', path: 'content/ai-coding-interviews.md' },
+  { id: 'ai-interview-questions', title: 'Interview Question Bank', category: 'AI', section: 'Interview Practice', path: 'content/ai-interview-questions.md' },
+  { id: 'ai-production-questions', title: 'Production AI Interview Questions', category: 'AI', section: 'Interview Practice', path: 'content/ai-production-interview-questions.md' },
+
+  // Career
+  { id: 'principal-fullstack', title: 'Principal Engineer (Full-Stack)', category: 'Career', path: 'content/principal-fullstack.md' },
 ];
 
-const CATEGORY_ORDER: Category[] = ['Basics', 'DSA', 'LLD', 'Frontend', 'HLD'];
+const CATEGORY_ORDER: Category[] = ['Basics', 'DSA', 'LLD', 'Frontend', 'HLD', 'AI', 'Career'];
 
-export const TOPICS: Topic[] = TOPIC_META.map(({ id, title, category, path, badge, section }) => ({
+export const CATEGORY_SECTION_ORDER: Partial<Record<Category, readonly string[]>> = {
+  HLD: ['Fundamentals & Building Blocks', 'Real-World Interview Questions'],
+  AI: [
+    'Start Here',
+    'Model Foundations',
+    'LLM Apps & Agents',
+    'Quality & Production',
+    'Learning: AI Inference Infra',
+    'Interview Practice',
+  ],
+};
+
+const toSectionId = (title: string) =>
+  title
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+
+export const TOPICS: Topic[] = TOPIC_META.map(({ id, title, category, section, path, badge }) => ({
   id,
   title,
   category,
+  section,
   path,
   badge,
-  section,
 }));
 
-export const NAV_GROUPS: NavGroup[] = CATEGORY_ORDER.map(name => ({
-  name,
-  topics: TOPICS.filter(t => t.category === name),
-}));
+export const NAV_GROUPS: NavGroup[] = CATEGORY_ORDER.map(name => {
+  const topics = TOPICS.filter(t => t.category === name);
+  const sectionOrder = CATEGORY_SECTION_ORDER[name];
+  if (!sectionOrder) {
+    return { name, topics };
+  }
+
+  const sections: NavSection[] = sectionOrder
+    .map(title => ({
+      id: toSectionId(title),
+      title,
+      topics: topics.filter(t => t.section === title),
+    }))
+    .filter(section => section.topics.length > 0);
+
+  const assignedCount = sections.reduce((count, section) => count + section.topics.length, 0);
+  if (assignedCount !== topics.length) {
+    throw new Error(`Every ${name} topic must belong to a configured subsection.`);
+  }
+
+  return { name, sections };
+});
 
 /**
  * Load the markdown source for a topic.

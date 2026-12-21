@@ -6,7 +6,6 @@ import { Menu, Home, ChevronRight } from 'lucide-react';
 interface HeaderProps {
   currentTopic: Topic;
   sidebarCollapsed: boolean;
-  tocCollapsed: boolean;
   currentTheme: AppTheme;
   onSelectTheme: (theme: AppTheme) => void;
   onOpenMobileSidebar: () => void;
@@ -15,7 +14,6 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   currentTopic,
   sidebarCollapsed,
-  tocCollapsed,
   currentTheme,
   onSelectTheme,
   onOpenMobileSidebar
@@ -39,10 +37,8 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header
-      className={`fixed top-0 right-0 z-30 h-14 bg-[var(--bg-primary)]/85 backdrop-blur-md border-b border-[var(--border)] flex items-center justify-between px-4 lg:px-6 transition-all duration-200
+      className={`fixed top-0 left-0 right-0 z-30 h-14 bg-[var(--bg-primary)]/85 backdrop-blur-md border-b border-[var(--border)] flex items-center justify-between px-4 lg:px-6 transition-all duration-200
         ${sidebarCollapsed ? 'lg:left-16' : 'lg:left-72'}
-        ${tocCollapsed ? 'xl:right-12' : 'xl:right-64'}
-        left-0 right-0
       `}
     >
       {/* Scroll Progress Bar */}
@@ -68,6 +64,12 @@ export const Header: React.FC<HeaderProps> = ({
           </span>
           <ChevronRight className="w-3 h-3 shrink-0" />
           <span className="font-medium text-[var(--text-secondary)]">{currentTopic.category}</span>
+          {currentTopic.section && (
+            <>
+              <ChevronRight className="w-3 h-3 shrink-0 hidden sm:block" />
+              <span className="hidden sm:inline font-medium text-[var(--text-secondary)]">{currentTopic.section}</span>
+            </>
+          )}
           <ChevronRight className="w-3 h-3 shrink-0" />
           <span className="text-[var(--text-primary)] font-semibold truncate">{currentTopic.title}</span>
         </nav>

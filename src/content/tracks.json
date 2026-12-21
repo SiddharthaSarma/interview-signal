@@ -1,0 +1,129 @@
+{
+  "tracks": [
+    {
+      "id": "dsa",
+      "order": 1,
+      "title": "DSA Patterns",
+      "shortTitle": "DSA",
+      "tagline": "Stop problem-bingo. Start pattern recognition.",
+      "description": "Train the handful of moves that unlock most coding rounds. Each lesson starts with the recognition cue, builds the invariant, then hands you the question an interviewer will ask.",
+      "outcome": "Walk into a coding round able to pick the right pattern, state its invariant, and write it cleanly under time pressure.",
+      "tone": "orange",
+      "icon": "code",
+      "modules": [
+        {
+          "id": "dsa-patterns-that-move",
+          "title": "Patterns that move",
+          "summary": "Three ways to turn an O(n²) scan into a single pass: two pointers, a sliding window, and binary search on the answer.",
+          "lessons": ["two-pointers", "sliding-window", "binary-search-boundaries"]
+        },
+        {
+          "id": "dsa-recursion-to-dp",
+          "title": "Recursion to dynamic programming",
+          "summary": "A repeatable four-step recipe for problems that used to feel like guesswork.",
+          "lessons": ["dp-recipes"]
+        }
+      ]
+    },
+    {
+      "id": "lld",
+      "order": 2,
+      "title": "Low-Level Design",
+      "shortTitle": "LLD",
+      "tagline": "Model the problem before you type.",
+      "description": "Learn to turn a fuzzy prompt into responsibilities, clean interfaces, and extensible classes. The round is won in the first ten minutes of thinking, not in the last ten minutes of typing.",
+      "outcome": "Lead a machine-coding round: clarify behaviour, name your abstractions, defend trade-offs, and leave a design that can absorb the next requirement.",
+      "tone": "gold",
+      "icon": "blocks",
+      "modules": [
+        {
+          "id": "lld-design-judgment",
+          "title": "Design judgment",
+          "summary": "Principles and patterns reframed as the trade-offs interviewers actually probe.",
+          "lessons": ["solid-in-interviews", "patterns-that-earn-their-place"]
+        },
+        {
+          "id": "lld-machine-coding",
+          "title": "Machine coding",
+          "summary": "A full rehearsal from requirements to concurrency-safe code.",
+          "lessons": ["rate-limiter"]
+        }
+      ]
+    },
+    {
+      "id": "hld",
+      "order": 3,
+      "title": "System Design",
+      "shortTitle": "HLD",
+      "tagline": "Run the room, not just the diagram.",
+      "description": "The system design round is a conversation with a clock. Learn a dependable script, then sharpen the building-block decisions that separate a textbook answer from a senior one.",
+      "outcome": "Open an unfamiliar design prompt, drive it from requirements to architecture, and go deep on the one or two components that decide the outcome.",
+      "tone": "blue",
+      "icon": "network",
+      "modules": [
+        {
+          "id": "hld-run-the-round",
+          "title": "Run the round",
+          "summary": "A 45-minute sequence for clarifying, scoping, sketching, and going deep without getting lost.",
+          "lessons": ["system-design-script"]
+        },
+        {
+          "id": "hld-building-blocks",
+          "title": "Building blocks that carry the argument",
+          "summary": "The decisions behind the diagram: cache, consistency, and asynchronous flow.",
+          "lessons": ["caching", "consistency-cap", "messaging-async"]
+        }
+      ]
+    },
+    {
+      "id": "ai",
+      "order": 4,
+      "title": "AI Engineering",
+      "shortTitle": "AI",
+      "tagline": "From impressive demo to dependable system.",
+      "description": "Go beyond model trivia to the engineering that makes AI features work: retrieval that earns its place, evaluations that change decisions, agents only where autonomy pays, and inference economics you can calculate.",
+      "outcome": "Whiteboard an AI feature end to end, defend its quality and cost story, and explain what happens inside the serving stack when a request arrives.",
+      "tone": "violet",
+      "icon": "spark",
+      "modules": [
+        {
+          "id": "ai-applications",
+          "title": "LLM applications that hold up",
+          "summary": "Grounding, measuring, and constraining probabilistic systems in production.",
+          "lessons": ["rag-in-production", "eval-loop", "agents-vs-workflows"]
+        },
+        {
+          "id": "ai-serving",
+          "title": "Inference under the hood",
+          "summary": "Follow a request into the engine and learn where latency, memory, and money actually go.",
+          "lessons": ["life-of-an-llm-call", "kv-cache"]
+        }
+      ]
+    },
+    {
+      "id": "frontend",
+      "order": 5,
+      "title": "Frontend Systems",
+      "shortTitle": "Frontend",
+      "tagline": "Where product sense meets systems sense.",
+      "description": "Frontend rounds reward engineers who can reason about the user, the browser, and the backend at once. These lessons connect interaction details to the distributed systems underneath.",
+      "outcome": "Discuss a frontend-heavy design with range: cover the user experience and accessibility, then go deep on data flow, consistency, and scale.",
+      "tone": "rose",
+      "icon": "layout",
+      "modules": [
+        {
+          "id": "frontend-product-surfaces",
+          "title": "Product surfaces",
+          "summary": "Interaction details and data-flow trade-offs behind the interfaces users live in.",
+          "lessons": ["autocomplete", "newsfeed"]
+        },
+        {
+          "id": "frontend-realtime",
+          "title": "Realtime & collaboration",
+          "summary": "What it takes for two people to type into the same document without stepping on each other.",
+          "lessons": ["collaborative-editing"]
+        }
+      ]
+    }
+  ]
+}

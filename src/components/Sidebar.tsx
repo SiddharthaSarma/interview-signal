@@ -1,16 +1,18 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Topic, NavGroup } from '../types';
 import { 
   ChevronDown, 
   ChevronRight, 
   Search, 
-  ChevronsLeft, 
-  ChevronsRight, 
-  BookOpen, 
-  Code2, 
-  Layers, 
-  Layout, 
+  ChevronsLeft,
+  ChevronsRight,
+  BookOpen,
+  Code2,
+  Layers,
+  Layout,
   Server,
+  TrendingUp,
+  BrainCircuit,
   X
 } from 'lucide-react';
 
@@ -30,7 +32,21 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   LLD: <Layers className="w-4 h-4" />,
   Frontend: <Layout className="w-4 h-4" />,
   HLD: <Server className="w-4 h-4" />,
+  AI: <BrainCircuit className="w-4 h-4" />,
+  Career: <TrendingUp className="w-4 h-4" />,
 };
+
+const normalizeSearchText = (value: string) =>
+  value
+    .toLowerCase()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+const sectionKey = (category: string, sectionId: string) => `${category}:${sectionId}`;
+
+const getGroupTopics = (group: NavGroup): Topic[] =>
+  group.sections ? group.sections.flatMap(section => section.topics) : group.topics;
 
 export const Sidebar: React.FC<SidebarProps> = ({
   navGroups,
@@ -43,6 +59,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [collapsedCategories, setCollapsedCategories] = useState<Record<string, boolean>>({});
+  const [collapsedSections, setCollapsedSections] = useState<Record<string, boolean>>(() => {
+    const initial: Record<string, boolean> = {};
+    navGroups.forEach(group => {
+      if (!group.sections) return;
+      group.sections.forEach((section, index) => {
+        const isActive = currentTopic.category === group.name && currentTopic.section === section.title;
+        // Keep the active subsection visible; otherwise show the on-ramp first.
+        initial[sectionKey(group.name, section.id)] =
+          currentTopic.category === group.name ? !isActive : index !== 0;
+      });
+    });
+    return initial;
+  });
+  const activeTopicRef = useRef<HTMLButtonElement>(null);
 
   const toggleCategory = (category: string) => {
     setCollapsedCategories(prev => ({
@@ -51,22 +81,109 @@ export const Sidebar: React.FC<SidebarProps> = ({
     }));
   };
 
-  const totalTopics = useMemo(() => {
-    return navGroups.reduce((acc, g) => acc + g.topics.length, 0);
-  }, [navGroups]);
+  const toggleSection = (category: string, sectionId: string) => {
+    const key = sectionKey(category, sectionId);
+    setCollapsedSections(prev => ({
+      ...prev,
+      [key]: !(prev[key] ?? false),
+    }));
+  };
+
+  // Navigation (click, deep link, or markdown link) must reveal the active topic.
+  useEffect(() => {
+    setSearchQuery('');
+    setCollapsedCategories(prev =>
+      prev[currentTopic.category] ? { ...prev, [currentTopic.category]: false } : prev
+    );
+
+    const activeGroup = navGroups.find(group => group.name === currentTopic.category);
+    const activeSection = activeGroup?.sections?.find(section => section.title === currentTopic.section);
+    if (activeSection) {
+      const key = sectionKey(currentTopic.category, activeSection.id);
+      setCollapsedSections(prev => (prev[key] === false ? prev : { ...prev, [key]: false }));
+    }
+  }, [currentTopic.id, currentTopic.category, currentTopic.section, navGroups]);
+
+  useEffect(() => {
+    if (collapsed) return;
+    if (!mobileOpen && window.innerWidth < 1024) return;
+    activeTopicRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [currentTopic.id, collapsed, mobileOpen, searchQuery]);
+
+  const normalizedQuery = normalizeSearchText(searchQuery);
+  const isSearching = normalizedQuery.length > 0;
 
   const filteredGroups = useMemo(() => {
-    if (!searchQuery.trim()) return navGroups;
-    const q = searchQuery.toLowerCase();
+    const q = normalizeSearchText(searchQuery);
+    if (!q) return navGroups;
+
+    const topicMatches = (topic: Topic) =>
+      normalizeSearchText(topic.title).includes(q) || normalizeSearchText(topic.id).includes(q);
+
     return navGroups
-      .map(group => ({
-        ...group,
-        topics: group.topics.filter(
-          t => t.title.toLowerCase().includes(q) || t.id.toLowerCase().includes(q)
-        )
-      }))
-      .filter(group => group.topics.length > 0);
+      .map((group): NavGroup => {
+        if (!group.sections) {
+          return { name: group.name, topics: group.topics.filter(topicMatches) };
+        }
+
+        const sections = group.sections
+          .map(section => {
+            const sectionMatches = normalizeSearchText(section.title).includes(q);
+            return {
+              ...section,
+              topics: sectionMatches ? section.topics : section.topics.filter(topicMatches),
+            };
+          })
+          .filter(section => section.topics.length > 0);
+
+        return { name: group.name, sections };
+      })
+      .filter(group => getGroupTopics(group).length > 0);
   }, [navGroups, searchQuery]);
+
+  const totalTopics = useMemo(
+    () => navGroups.reduce((sum, group) => sum + getGroupTopics(group).length, 0),
+    [navGroups]
+  );
+
+  const renderTopic = (topic: Topic) => {
+    const isActive = currentTopic.id === topic.id;
+    return (
+      <li key={topic.id}>
+        <button
+          type="button"
+          ref={isActive ? activeTopicRef : undefined}
+          aria-current={isActive ? 'page' : undefined}
+          onClick={() => {
+            onSelectTopic(topic);
+            setSearchQuery('');
+            if (window.innerWidth < 1024) onCloseMobile();
+          }}
+          title={collapsed ? topic.title : undefined}
+          className={`w-full text-left flex items-center gap-2 rounded-lg transition-all text-xs font-medium
+            ${collapsed
+              ? 'justify-center p-2.5'
+              : 'px-2.5 py-1.5'
+            }
+            ${isActive
+              ? 'bg-[var(--accent-subtle)] text-[var(--accent)] font-semibold shadow-xs border border-[var(--border-highlight)]'
+              : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]/50 hover:text-[var(--text-primary)]'
+            }
+          `}
+        >
+          {collapsed ? (
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${
+                isActive ? 'bg-[var(--accent)]' : 'bg-[var(--text-muted)]'
+              }`}
+            />
+          ) : (
+            <span className="truncate">{topic.title}</span>
+          )}
+        </button>
+      </li>
+    );
+  };
 
   return (
     <>
@@ -146,22 +263,32 @@ export const Sidebar: React.FC<SidebarProps> = ({
         {/* Navigation List */}
         <div className="flex-1 overflow-y-auto py-3 px-2 space-y-4">
           {filteredGroups.map(group => {
-            const isCatCollapsed = collapsedCategories[group.name] && !searchQuery;
+            const isCatCollapsed = Boolean(collapsedCategories[group.name]) && !isSearching;
+            const isActiveCategory = currentTopic.category === group.name;
+            const groupTopicCount = getGroupTopics(group).length;
+            const categoryPanelId = `nav-group-${group.name.toLowerCase()}`;
             return (
               <div key={group.name} className="space-y-1">
                 {/* Category Header */}
                 {!collapsed ? (
                   <button
+                    type="button"
                     onClick={() => toggleCategory(group.name)}
-                    className="w-full flex items-center justify-between px-2 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--text-muted)] hover:text-[var(--text-secondary)] transition-colors"
+                    aria-expanded={!isCatCollapsed}
+                    aria-controls={categoryPanelId}
+                    className={`w-full flex items-center justify-between px-2 py-1 text-xs font-semibold uppercase tracking-wider transition-colors ${
+                      isActiveCategory
+                        ? 'text-[var(--accent)]'
+                        : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                    }`}
                   >
                     <div className="flex items-center gap-1.5">
                       <span className="text-[var(--accent)]">{CATEGORY_ICONS[group.name]}</span>
                       <span>{group.name}</span>
                     </div>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1">
                       <span className="text-[10px] bg-[var(--bg-tertiary)] text-[var(--text-muted)] px-1.5 py-0.5 rounded-full font-mono">
-                        {group.topics.length}
+                        {groupTopicCount}
                       </span>
                       {isCatCollapsed ? (
                         <ChevronRight className="w-3 h-3 text-[var(--text-muted)]" />
@@ -171,9 +298,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     </div>
                   </button>
                 ) : (
-                  <div 
-                    className="flex justify-center py-2 text-[var(--text-muted)] border-b border-[var(--border)]"
-                    title={group.name}
+                  <div
+                    className={`flex justify-center py-2 rounded-md border-b border-[var(--border)] ${
+                      isActiveCategory
+                        ? 'text-[var(--accent)] bg-[var(--accent-subtle)]'
+                        : 'text-[var(--text-muted)]'
+                    }`}
+                    title={isActiveCategory ? `${group.name} · ${currentTopic.title}` : group.name}
                   >
                     {CATEGORY_ICONS[group.name]}
                   </div>
@@ -181,68 +312,58 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
                 {/* Topics in category */}
                 {(!isCatCollapsed || collapsed) && (
-                  <ul className="space-y-0.5">
-                    {group.topics.map((topic, index) => {
-                      const isActive = currentTopic.id === topic.id;
-                      const prevTopic = index > 0 ? group.topics[index - 1] : null;
-                      const showSectionHeader = !collapsed && topic.section && (!prevTopic || prevTopic.section !== topic.section);
-
-                      return (
-                        <React.Fragment key={topic.id}>
-                          {showSectionHeader && (
-                            <li className="pt-2.5 pb-1 px-2 flex items-center gap-2 select-none">
-                              <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--accent)] opacity-85">
-                                {topic.section}
-                              </span>
-                              <div className="flex-1 h-px bg-[var(--border)] opacity-60" />
-                            </li>
-                          )}
-                          <li>
+                  collapsed ? (
+                    <ul className="space-y-0.5">
+                      {getGroupTopics(group).map(renderTopic)}
+                    </ul>
+                  ) : group.sections ? (
+                    <div id={categoryPanelId} className="space-y-0.5">
+                      {group.sections.map(section => {
+                        const key = sectionKey(group.name, section.id);
+                        // Search temporarily reveals matches without changing the user's fold state.
+                        const isSectionCollapsed = Boolean(collapsedSections[key]) && !isSearching;
+                        const hasActiveTopic = isActiveCategory && currentTopic.section === section.title;
+                        const sectionPanelId = `nav-section-${group.name.toLowerCase()}-${section.id}`;
+                        return (
+                          <div key={section.id}>
                             <button
-                              onClick={() => {
-                                onSelectTopic(topic);
-                                if (window.innerWidth < 1024) onCloseMobile();
-                              }}
-                              title={collapsed ? topic.title : undefined}
-                              className={`w-full text-left flex items-center gap-2 rounded-lg transition-all text-xs font-medium
-                                ${collapsed 
-                                  ? 'justify-center p-2.5' 
-                                  : 'px-2.5 py-1.5'
-                                }
-                                ${isActive 
-                                  ? 'bg-[var(--accent-subtle)] text-[var(--accent)] font-semibold shadow-xs border border-[var(--border-highlight)]' 
-                                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-tertiary)]/50 hover:text-[var(--text-primary)]'
-                                }
-                              `}
+                              type="button"
+                              onClick={() => toggleSection(group.name, section.id)}
+                              aria-expanded={!isSectionCollapsed}
+                              aria-controls={sectionPanelId}
+                              className={`w-full flex items-center justify-between gap-2 rounded-md pl-3 pr-2 py-1 mt-0.5 text-[10px] font-semibold uppercase tracking-wider transition-colors ${
+                                hasActiveTopic
+                                  ? 'text-[var(--accent)]'
+                                  : 'text-[var(--text-muted)] hover:text-[var(--text-secondary)]'
+                              }`}
                             >
-                              {collapsed ? (
-                                <span
-                                  className={`w-2 h-2 rounded-full shrink-0 ${
-                                    isActive ? 'bg-[var(--accent)]' : 'bg-[var(--text-muted)]'
-                                  }`}
-                                />
-                              ) : (
-                                <>
-                                  <span className="truncate flex-1">{topic.title}</span>
-                                  {topic.badge && (
-                                    <span className={`shrink-0 text-[9px] px-1.5 py-0.5 rounded font-mono uppercase tracking-wider ${
-                                      topic.badge === 'new' 
-                                        ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' 
-                                        : topic.badge === 'guide'
-                                        ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
-                                        : 'bg-[var(--bg-tertiary)] text-[var(--text-muted)]'
-                                    }`}>
-                                      {topic.badge}
-                                    </span>
-                                  )}
-                                </>
-                              )}
+                              <span className="truncate">{section.title}</span>
+                              <span className="flex items-center gap-1 shrink-0">
+                                <span className="font-mono font-medium">{section.topics.length}</span>
+                                {isSectionCollapsed ? (
+                                  <ChevronRight className="w-3 h-3 text-[var(--text-muted)]" />
+                                ) : (
+                                  <ChevronDown className="w-3 h-3 text-[var(--text-muted)]" />
+                                )}
+                              </span>
                             </button>
-                          </li>
-                        </React.Fragment>
-                      );
-                    })}
-                  </ul>
+                            {!isSectionCollapsed && (
+                              <ul
+                                id={sectionPanelId}
+                                className="space-y-0.5 ml-3 pl-1.5 border-l border-[var(--border)]"
+                              >
+                                {section.topics.map(renderTopic)}
+                              </ul>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <ul id={categoryPanelId} className="space-y-0.5">
+                      {group.topics.map(renderTopic)}
+                    </ul>
+                  )
                 )}
               </div>
             );
@@ -260,7 +381,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="p-3 border-t border-[var(--border)] bg-[var(--bg-secondary)] text-[11px] text-[var(--text-muted)] flex items-center justify-between shrink-0">
             <span className="font-mono">{totalTopics} Topics</span>
             <span className="bg-[var(--bg-tertiary)] text-[var(--text-secondary)] px-2 py-0.5 rounded text-[10px] font-mono">
-              DSA &bull; LLD &bull; HLD
+              DSA &bull; LLD &bull; HLD &bull; AI
             </span>
           </div>
         )}
