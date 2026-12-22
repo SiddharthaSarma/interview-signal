@@ -345,7 +345,7 @@ Each question uses the same structure:
 
 - **Scale details:** attention score matrix is roughly `T × T` per head; naive attention has quadratic compute/memory in sequence length, though IO-aware kernels avoid materializing full matrices. KV cache size scales with layers, KV heads, head dimension, token count, and bytes per element.
 - **Prefill versus decode:** prompt processing fills KV and sets Time To First Token (TTFT); decode generates output tokens and sets Time Per Output Token (TPOT), also seen as inter-token latency. Prompt length and output length affect different bottlenecks.
-- **Architecture levers:** Grouped-Query Attention (GQA) and Multi-Query Attention (MQA) reduce KV heads; Multi-head Latent Attention (MLA) compresses latent KV. Shorter contexts, prefix caching, KV quantization, and paged memory help—with quality/complexity tradeoffs. Detailed serving math is in the [Staff LLM Inference & Architecture](ai-staff-llm-inference.md) guide.
+- **Architecture levers:** Grouped-Query Attention (GQA) and Multi-Query Attention (MQA) reduce KV heads; Multi-head Latent Attention (MLA) compresses latent KV. Shorter contexts, prefix caching, KV quantization, and paged memory help—with quality/complexity tradeoffs. Detailed serving math is in the Staff LLM Inference & Architecture guide.
 - **Batch effects:** batching amortizes weight reads across sequences, raising throughput; KV memory limits concurrency and very large batches can hurt latency.
 
 **Follow-up twists:**

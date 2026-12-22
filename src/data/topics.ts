@@ -1,4 +1,4 @@
-import { Category, NavGroup, NavSection, Topic } from '../types';
+import type { Category, NavGroup, NavSection, Topic } from '../types';
 
 export interface TopicMeta {
   id: string;
@@ -9,6 +9,7 @@ export interface TopicMeta {
   /** Path to the markdown source (relative to project root). */
   path: string;
   badge?: string;
+  description?: string;
 }
 
 const TOPIC_META: TopicMeta[] = [
@@ -126,14 +127,15 @@ const TOPIC_META: TopicMeta[] = [
   // Interview Practice
   { id: 'ai-system-design', title: 'AI System Design', category: 'AI', section: 'Interview Practice', path: 'content/ai-system-design.md' },
   { id: 'ai-coding-interviews', title: 'Coding & Practical Rounds', category: 'AI', section: 'Interview Practice', path: 'content/ai-coding-interviews.md' },
-  { id: 'ai-interview-questions', title: 'Interview Question Bank', category: 'AI', section: 'Interview Practice', path: 'content/ai-interview-questions.md' },
-  { id: 'ai-production-questions', title: 'Production AI Interview Questions', category: 'AI', section: 'Interview Practice', path: 'content/ai-production-interview-questions.md' },
+  { id: 'ai-interview-questions', title: 'Interview Question Bank', category: 'AI', section: 'Interview Practice', path: 'scripts/sources/ai-interview-questions.md' },
+  { id: 'ai-production-questions', title: 'Production AI Interview Questions', category: 'AI', section: 'Interview Practice', path: 'scripts/sources/ai-production-interview-questions.md' },
 
   // Career
   { id: 'principal-fullstack', title: 'Principal Engineer (Full-Stack)', category: 'Career', path: 'content/principal-fullstack.md' },
 ];
 
-const CATEGORY_ORDER: Category[] = ['Basics', 'DSA', 'LLD', 'Frontend', 'HLD', 'AI', 'Career'];
+/** Display order of the reference shelf — the seven disciplines, in track order. */
+export const CATEGORY_ORDER: Category[] = ['Basics', 'DSA', 'LLD', 'Frontend', 'HLD', 'AI', 'Career'];
 
 export const CATEGORY_SECTION_ORDER: Partial<Record<Category, readonly string[]>> = {
   HLD: ['Fundamentals & Building Blocks', 'Real-World Interview Questions'],
@@ -154,14 +156,12 @@ const toSectionId = (title: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
 
-export const TOPICS: Topic[] = TOPIC_META.map(({ id, title, category, section, path, badge }) => ({
-  id,
-  title,
-  category,
-  section,
-  path,
-  badge,
-}));
+/**
+ * The exported shelf is the exact validated TOPIC_META array — no trimming,
+ * filtering or slicing. `scripts/validate-content.mjs` pins this parity and
+ * rejects post-declaration mutation.
+ */
+export const TOPICS: Topic[] = TOPIC_META;
 
 export const NAV_GROUPS: NavGroup[] = CATEGORY_ORDER.map(name => {
   const topics = TOPICS.filter(t => t.category === name);
@@ -187,19 +187,23 @@ export const NAV_GROUPS: NavGroup[] = CATEGORY_ORDER.map(name => {
 });
 
 /**
- * Load the markdown source for a topic.
+ * Load the original full-notes markdown source for a topic.
  *
- * In the Vite build the `.md` files are bundled as raw string imports
- * (`assetsInclude: ['**\/*.md']`), so content is available offline and at
- * the initial page load. If a source file is not part of the bundle it is
- * fetched from the same origin — this keeps the deployed app working even
- * when a markdown file was added to the repo after the last deploy.
+ * The archive is scoped to the three note roots that back the shelf:
+ * `content/**\/*.md` (88 original notes), `graphs/**\/*.md` (graph notes) and
+ * `scripts/sources/*.md` (the two AI bank source notes). In the Vite build these
+ * are bundled as lazy raw-string chunks (`assetsInclude: ['**\/*.md']`). If a
+ * note is not part of the bundle (e.g. added after the last deploy), it is
+ * fetched from the same origin.
  */
 export const fetchTopicContent = async (topic: Topic): Promise<string> => {
-  const rawModules = import.meta.glob('../../**/*.md', { query: '?raw', import: 'default', eager: false });
+  const rawModules = import.meta.glob(
+    ['../../content/**/*.md', '../../graphs/**/*.md', '../../scripts/sources/*.md'],
+    { query: '?raw', import: 'default', eager: false }
+  );
 
   const moduleKeys = Object.keys(rawModules);
-  const exactKey = moduleKeys.find(key => key.endsWith(`/${topic.path}`));
+  const exactKey = moduleKeys.find((key) => key.endsWith(`/${topic.path}`));
   const resolver = exactKey ? rawModules[exactKey] : null;
 
   if (resolver) {

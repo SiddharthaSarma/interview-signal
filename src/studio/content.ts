@@ -1,5 +1,6 @@
 import tracksJson from '../content/tracks.json';
 import { TOPICS } from '../data/topics';
+import type { Category } from '../types';
 import type {
   RawCard,
   RawLesson,
@@ -34,7 +35,10 @@ for (const [path, mod] of Object.entries(trackModules)) {
   rawLessonsByTrack.set(match[1], mod?.lessons ?? []);
 }
 
-const CATEGORY_TO_TRACK: Record<string, string> = {
+// Only the five track-backed disciplines have a track. Archive-only topics
+// (Basics, Career, and the archive-only topics in the other disciplines) have
+// no track; bank questions are AI-only and always resolve to the AI track.
+const CATEGORY_TO_TRACK: Partial<Record<Category, string>> = {
   DSA: 'dsa',
   LLD: 'lld',
   HLD: 'hld',
@@ -182,15 +186,47 @@ export const getTopicById = (topicId: string | undefined | null) =>
 export const getLessonsForTopic = (topicId: string): StudioLesson[] => LESSONS_BY_TOPIC.get(topicId) ?? [];
 
 /**
- * Resolve a markdown link target (e.g. "arrays.md" or "ai-rag.md") to a reference topic id.
- * Used by the legacy MarkdownViewer so deep links keep working inside the new shell.
+ * Resolve a markdown link target (e.g. "arrays.md", "ai-rag.md#section" or
+ * "scripts/sources/ai-interview-questions.md") to a reference topic id. Used by
+ * the full-notes archive so `.md` cross-links keep working inside the shell.
  */
 export function findTopicByMarkdownPath(path: string): string | undefined {
-  const filename = path.split('/').pop()?.split('#')[0] ?? path;
+  const target = path.split('#')[0].split('?')[0];
+  const filename = target.split('/').pop() ?? target;
   if (!filename.endsWith('.md')) return undefined;
   const found = TOPICS.find((topic) => topic.path.split('/').pop() === filename);
   return found?.id;
 }
+
+/** Question-bank entries that cite a reference topic via `sourceTopicId`, in source order. */
+export const BANK_QUESTIONS_BY_TOPIC = new Map<string, StudioQuestion[]>();
+for (const question of BANK_QUESTIONS) {
+  if (!question.sourceTopicId) continue;
+  const list = BANK_QUESTIONS_BY_TOPIC.get(question.sourceTopicId) ?? [];
+  list.push(question);
+  BANK_QUESTIONS_BY_TOPIC.set(question.sourceTopicId, list);
+}
+
+export const getBankQuestionsForTopic = (topicId: string): StudioQuestion[] =>
+  BANK_QUESTIONS_BY_TOPIC.get(topicId) ?? [];
+
+/**
+ * Hybrid shelf classification. A topic is studio-backed when it has guided
+ * lessons or bank questions; every other catalog topic is archive-only and is
+ * served from its original full-notes markdown (see `fetchTopicContent`).
+ */
+export const isStudioTopic = (topicId: string): boolean =>
+  getLessonsForTopic(topicId).length > 0 || getBankQuestionsForTopic(topicId).length > 0;
+
+/** The 20 studio-backed reference topics (lesson-backed ∪ bank-backed). */
+export const STUDIO_TOPIC_IDS: Set<string> = new Set(
+  TOPICS.filter((topic) => isStudioTopic(topic.id)).map((topic) => topic.id)
+);
+
+/** The 71 archive-only topics that only have their original full notes. */
+export const ARCHIVE_TOPIC_IDS: Set<string> = new Set(
+  TOPICS.filter((topic) => !isStudioTopic(topic.id)).map((topic) => topic.id)
+);
 
 /** Next lesson in the track's linear reading order, wrapping around to the first. */
 export function getNextLesson(lesson: StudioLesson): StudioLesson | undefined {

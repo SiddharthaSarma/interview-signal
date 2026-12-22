@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, ArrowUpRight, BookOpen, Library } from 'lucide-react';
-import { ALL_LESSONS, ALL_QUESTIONS, TRACKS } from './content';
+import { TOPICS } from '../data/topics';
+import { ALL_LESSONS, ALL_QUESTIONS, STUDIO_TOPIC_IDS, TRACKS } from './content';
 import { getMasteryLabel, getTrackReadiness, useProgress } from './progress';
 import { paths } from './router';
 import { trackIcon } from './icons';
@@ -23,7 +24,7 @@ export const LearnPage: React.FC = () => {
             Go deep, <em>in the right order.</em>
           </h1>
           <p className="lede page-lede">
-            Five tracks turn the reference notes into a sequence you can actually finish. Each lesson gives you the mental model first, then makes you use it — and ends with the question an interviewer would ask.
+            Five tracks turn the studio&apos;s lessons into a sequence you can actually finish. Each lesson gives you the mental model first, then makes you use it — and ends with the question an interviewer would ask.
           </p>
         </div>
         <div className="page-head-stats" aria-label="Studio totals">
@@ -114,12 +115,12 @@ export const LearnPage: React.FC = () => {
       <aside className="library-callout card">
         <span className="library-callout-icon" aria-hidden="true"><Library size={22} /></span>
         <div className="library-callout-copy">
-          <p className="eyebrow">Prefer the full notes?</p>
-          <h2 className="library-callout-title">The complete reference library is still here.</h2>
-          <p>Every original deep dive — all {new Set(ALL_LESSONS.map((lesson) => lesson.topicId)).size} studio sources and dozens more across DSA, design, frontend and AI — stays a click away for depth when a lesson leaves you wanting more.</p>
+          <p className="eyebrow">Reference &amp; full notes</p>
+          <h2 className="library-callout-title">The complete reference library is back.</h2>
+          <p>All {TOPICS.length} original deep-dive notes are restored — code, tables and diagrams included — alongside {STUDIO_TOPIC_IDS.size} structured studio references built from these lessons and the AI question bank. Open the full notes when a lesson leaves you wanting the original depth, or the structured reference when you want the whole topic in one place.</p>
         </div>
         <a className="btn btn-ink" href={`#${paths.library}`}>
-          Browse reference notes
+          Browse reference library
           <ArrowRight size={16} aria-hidden="true" />
         </a>
       </aside>

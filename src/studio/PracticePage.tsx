@@ -237,7 +237,7 @@ export const PracticePage: React.FC = () => {
         <div>
           <p className="eyebrow">A good rep looks like this</p>
           <p className="practice-tip-text">
-            Struggle for a few seconds <em>before</em> peeking. Say the answer out loud even when you&apos;re alone — the sentence you can&apos;t finish is exactly what to review. Then close the loop with the <a href={`#${paths.reference('arrays')}`}>reference note</a> or a timed mock in the <a href={`#${paths.interview}`}>Interview room</a>.
+            Struggle for a few seconds <em>before</em> peeking. Say the answer out loud even when you&apos;re alone — the sentence you can&apos;t finish is exactly what to review. Then close the loop with the <a href={`#${paths.reference('arrays')}`}>reference entry</a> — its original full notes are one click away — or a timed mock in the <a href={`#${paths.interview}`}>Interview room</a>.
           </p>
         </div>
         <Check size={22} className="practice-tip-check" aria-hidden="true" />

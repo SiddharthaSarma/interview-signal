@@ -29,5 +29,5 @@
     "typescript": "^7.0.2",
     "vite": "^8.2.2"
   },
-  "description": "Signal \u2014 an interview studio: guided lessons, spaced recall, answer labs, timed mock interviews and deep reference notes."
+  "description": "Signal \u2014 an interview studio: guided lessons, spaced recall, answer labs, timed mock interviews, structured reference pages and the original deep-dive library."
 }

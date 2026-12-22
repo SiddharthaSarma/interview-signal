@@ -3,8 +3,8 @@ import { marked } from 'marked';
 import katex from 'katex';
 import hljs from 'highlight.js';
 import mermaid from 'mermaid';
-import { AppTheme, TOCHeading, Topic } from '../types';
-import { THEME_MERMAID_CONFIG } from '../data/themes';
+import { TOCHeading, Topic } from '../types';
+import { MERMAID_DIAGRAM_CONFIG, MermaidTheme, THEME_MERMAID_CONFIG } from '../data/themes';
 import { DiagramLightbox } from './DiagramLightbox';
 
 const MERMAID_TOOLBAR_ICONS = {
@@ -17,7 +17,7 @@ const MERMAID_TOOLBAR_ICONS = {
 interface MarkdownViewerProps {
   content: string;
   topic: Topic;
-  currentTheme: AppTheme;
+  currentTheme: MermaidTheme;
   onHeadingsExtracted: (headings: TOCHeading[]) => void;
   onNavigateTopicByPath: (path: string) => void;
 }
@@ -133,6 +133,7 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
   // Re-configure mermaid when theme changes
   useEffect(() => {
     const themeConfig = THEME_MERMAID_CONFIG[currentTheme] || THEME_MERMAID_CONFIG.midnight;
+    const diagramPalette = MERMAID_DIAGRAM_CONFIG[currentTheme === 'day' ? 'day' : 'night'];
     mermaid.initialize({
       startOnLoad: false,
       theme: 'dark',
@@ -152,6 +153,63 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
         clusterBorder: themeConfig.clusterBorder,
         titleColor: themeConfig.titleColor,
         edgeLabelBackground: 'transparent',
+        // Sequence, class, gantt and xy-chart variables so every diagram family
+        // in the notes follows the studio palette rather than Mermaid's default
+        // gray/blue dark-theme colors.
+        mainContrastColor: diagramPalette.actorText,
+        textColor: diagramPalette.actorText,
+        actorBkg: diagramPalette.actorBkg,
+        actorBorder: diagramPalette.actorBorder,
+        actorTextColor: diagramPalette.actorText,
+        actorLineColor: diagramPalette.actorLine,
+        signalColor: diagramPalette.signal,
+        signalTextColor: diagramPalette.actorText,
+        labelBoxBkgColor: diagramPalette.labelBoxBkg,
+        labelBoxBorderColor: diagramPalette.actorBorder,
+        labelTextColor: diagramPalette.actorText,
+        loopTextColor: diagramPalette.loopText,
+        noteBkgColor: diagramPalette.noteBkg,
+        noteBorderColor: diagramPalette.noteBorder,
+        noteTextColor: diagramPalette.actorText,
+        activationBkgColor: diagramPalette.activationBkg,
+        activationBorderColor: diagramPalette.activationBorder,
+        sequenceNumberColor: diagramPalette.sequenceNumber,
+        sectionBkgColor: diagramPalette.sectionBkg,
+        altSectionBkgColor: diagramPalette.altSectionBkg,
+        sectionBkgColor2: diagramPalette.sectionBkg2,
+        excludeBkgColor: diagramPalette.altSectionBkg,
+        taskBkgColor: diagramPalette.taskBkg,
+        taskBorderColor: diagramPalette.taskBorder,
+        taskTextColor: diagramPalette.taskText,
+        taskTextLightColor: diagramPalette.taskText,
+        taskTextOutsideColor: diagramPalette.taskTextOutside,
+        taskTextDarkColor: diagramPalette.taskTextDark,
+        activeTaskBkgColor: diagramPalette.activeTaskBkg,
+        activeTaskBorderColor: diagramPalette.activeTaskBorder,
+        doneTaskBkgColor: diagramPalette.doneTaskBkg,
+        doneTaskBorderColor: diagramPalette.doneTaskBorder,
+        gridColor: diagramPalette.grid,
+        todayLineColor: diagramPalette.todayLine,
+        critBkgColor: diagramPalette.critBkg,
+        critBorderColor: diagramPalette.critBorder,
+        relationColor: diagramPalette.signal,
+        relationLabelBackground: 'transparent',
+        relationLabelColor: diagramPalette.actorText,
+        xyChart: {
+          backgroundColor: 'transparent',
+          titleColor: diagramPalette.actorText,
+          dataLabelColor: diagramPalette.actorText,
+          legendTextColor: diagramPalette.actorText,
+          xAxisTitleColor: diagramPalette.actorText,
+          xAxisLabelColor: diagramPalette.actorText,
+          xAxisTickColor: diagramPalette.actorText,
+          xAxisLineColor: diagramPalette.actorBorder,
+          yAxisTitleColor: diagramPalette.actorText,
+          yAxisLabelColor: diagramPalette.actorText,
+          yAxisTickColor: diagramPalette.actorText,
+          yAxisLineColor: diagramPalette.actorBorder,
+          plotColorPalette: diagramPalette.plotColors,
+        },
       },
     });
   }, [currentTheme]);

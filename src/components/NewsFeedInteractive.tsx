@@ -530,7 +530,7 @@ export const NewsFeedInteractive: React.FC = () => {
               onClick={() => setShowSamplePicker(prev => !prev)}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-[var(--bg-tertiary)] hover:bg-[var(--bg-tertiary)]/80 text-[var(--text-secondary)] hover:text-[var(--text-primary)] border border-[var(--border)] transition-all cursor-pointer"
             >
-              <ImageIcon className="w-3.5 h-3.5 text-blue-400" />
+              <ImageIcon className="w-3.5 h-3.5 text-[var(--accent)]" />
               <span>Pick Architecture Sample</span>
             </button>
 
@@ -731,14 +731,14 @@ export const NewsFeedInteractive: React.FC = () => {
               <button
                 onClick={() => handleToggleLike(post.id)}
                 className={`flex items-center gap-1.5 transition-colors cursor-pointer ${
-                  post.liked ? 'text-rose-500 font-bold' : 'hover:text-rose-400'
+                  post.liked ? 'text-[var(--danger)] font-bold' : 'hover:text-[var(--danger)]'
                 }`}
               >
-                <Heart className={`w-4 h-4 ${post.liked ? 'fill-rose-500' : ''}`} />
+                <Heart className={`w-4 h-4 ${post.liked ? 'fill-[var(--danger)]' : ''}`} />
                 <span>{post.likes}</span>
               </button>
 
-              <button className="flex items-center gap-1.5 hover:text-blue-400 transition-colors cursor-pointer">
+              <button className="flex items-center gap-1.5 hover:text-[var(--accent)] transition-colors cursor-pointer">
                 <MessageCircle className="w-4 h-4" />
                 <span>{post.comments}</span>
               </button>

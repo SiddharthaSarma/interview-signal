@@ -1,26 +1,38 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
+/* Scan only app sources for utilities. Without this, Tailwind's auto-source
+   detection also scans docs/QA reports and generates dead utilities from class
+   names mentioned in prose (the build output then changes with documentation). */
+@source "./";
+@source "../index.html";
 
-/* 
- * Theme Definitions
- * Midnight Slate (Default), Linear Violet, Cyber Mint, Warm Espresso, Nordic Frost
+/*
+ * Reader theme tokens
+ * `midnight` is the single theme the full-notes archive slab resolves through
+ * (`data-theme="midnight"`). It mirrors the Signal studio's night tokens;
+ * archive-reader.css remaps the slab to the studio's pine / cream / signal
+ * dark-panel palette in day mode so the reader matches each mode of the UI.
+ * The other entries are retained from the legacy theme selector and are not
+ * used by the studio.
  */
 
-:root,
 [data-theme="midnight"] {
-  --bg-primary: #0a0e17;
-  --bg-secondary: #111827;
-  --bg-tertiary: #1e293b;
-  --bg-card: #0f172a;
-  --text-primary: #f8fafc;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent: #38bdf8;
-  --accent-hover: #7dd3fc;
-  --accent-subtle: rgba(56, 189, 248, 0.12);
-  --border: rgba(148, 163, 184, 0.15);
-  --border-subtle: rgba(148, 163, 184, 0.08);
-  --border-highlight: rgba(56, 189, 248, 0.4);
-  --code-bg: #070b12;
+  --bg-primary: #17221d;
+  --bg-secondary: #101814;
+  --bg-tertiary: #1c2a24;
+  --bg-card: #131d18;
+  --text-primary: #f1ebdd;
+  --text-secondary: #c3cdc6;
+  --text-muted: #8e9d94;
+  --accent: #ff7d52;
+  --accent-hover: #ff9671;
+  --accent-subtle: rgba(255, 125, 82, 0.14);
+  --border: #2d3c34;
+  --border-subtle: #223028;
+  --border-highlight: rgba(255, 125, 82, 0.3);
+  --code-bg: #0b110e;
+  --focus: #8fb8ff;
+  --danger: #ff9388;
+  --ok: #8bd3a8;
 }
 
 [data-theme="linear"] {
@@ -93,13 +105,13 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+  background-color: var(--paper, #f1ede2);
+  color: var(--ink, #17241f);
 }
 
 body {
-  background-color: var(--bg-primary);
-  color: var(--text-primary);
+  background-color: var(--paper, #f1ede2);
+  color: var(--ink, #17241f);
   font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow-x: hidden;
   transition: background-color 0.25s ease, color 0.25s ease;
@@ -116,16 +128,16 @@ code, pre, kbd {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-primary);
+  background: var(--paper, #f1ede2);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--line-strong, #b8ae99);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
+  background: var(--signal, #c4471d);
 }
 
 /* Markdown typography styling */
@@ -234,7 +246,7 @@ code, pre, kbd {
   border: 1.5px solid var(--border-highlight);
   border-radius: 5px;
   background-color: var(--bg-secondary);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5' fill='none' stroke='%230a0e17' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.5 3.5L13 4.5' fill='none' stroke='%230e2a21' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-size: 0 0;
   background-position: center;
   background-repeat: no-repeat;
@@ -647,4 +659,3 @@ code, pre, kbd {
 .katex-display-wrapper .katex-display {
   margin: 0.5rem 0;
 }
-

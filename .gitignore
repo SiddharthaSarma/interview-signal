@@ -9,3 +9,6 @@ __pycache__/
 node_modules/
 dist/
 *.tsbuildinfo
+
+# Temporary QA tooling / scratch (never commit)
+.qa-tools/

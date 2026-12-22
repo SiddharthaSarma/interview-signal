@@ -14,6 +14,8 @@ import { MockSession } from './MockSession';
 import { ProgressPage } from './ProgressPage';
 import { LibraryPage } from './LibraryPage';
 import { ReferencePage } from './ReferencePage';
+import { ArchivePage } from './ArchivePage';
+import { isStudioTopic } from './content';
 import { createMock, type ActiveMock } from './mock';
 import { paths, useRoute } from './router';
 import type { MockMode } from './types';
@@ -36,6 +38,8 @@ const StudioContent: React.FC = () => {
         return `answer:${route.questionId ?? ''}:${route.trackId ?? ''}`;
       case 'reference':
         return `reference:${route.topicId}`;
+      case 'notes':
+        return `notes:${route.topicId}`;
       case 'interview':
         return `interview:${route.live ? 'live' : 'setup'}`;
       default:
@@ -90,6 +94,7 @@ const StudioContent: React.FC = () => {
       progress: 'Progress',
       library: 'Reference library',
       reference: 'Reference',
+      notes: 'Full notes',
     };
     document.title = `${names[route.page] ?? 'Studio'} · Signal`;
   }, [route.page]);
@@ -138,7 +143,17 @@ const StudioContent: React.FC = () => {
       page = <LibraryPage />;
       break;
     case 'reference':
-      page = <ReferencePage topicId={route.topicId} />;
+      // Studio-backed topics keep the structured reference; archive-only topics
+      // (and unknown ids) open the full-notes reader, which has its own not-found state.
+      page = isStudioTopic(route.topicId) ? (
+        <ReferencePage topicId={route.topicId} />
+      ) : (
+        <ArchivePage topicId={route.topicId} />
+      );
+      break;
+    case 'notes':
+      // The full-notes layer works for every topic, including the 20 studio-backed ones.
+      page = <ArchivePage topicId={route.topicId} />;
       break;
     default:
       page = <TodayPage />;

@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowRight, BookOpen, CornerDownLeft, FileText, Library, MessagesSquare, RotateCcw, Search, Sparkles, X } from 'lucide-react';
 import { TOPICS } from '../data/topics';
-import { ALL_LESSONS, ALL_QUESTIONS, TRACKS } from './content';
+import { ALL_LESSONS, ALL_QUESTIONS, TRACKS, getBankQuestionsForTopic, getLessonsForTopic, isStudioTopic } from './content';
 import { paths } from './router';
 import { Kbd } from './ui';
 
@@ -89,7 +89,7 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({ open, onClose }) =
         id: 'action-library',
         group: 'Jump to',
         title: 'Reference library',
-        subtitle: 'All deep-dive notes across every discipline',
+        subtitle: `All ${TOPICS.length} topics — structured references + original full notes`,
         href: paths.library,
         icon: <Library size={16} aria-hidden="true" />,
       },
@@ -153,25 +153,64 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({ open, onClose }) =
       };
     }).filter((item) => item.score > 0);
 
-    const topics: (ResultItem & { score: number })[] = TOPICS.map((topic) => {
-      const score = matches(`${topic.title} ${topic.category} ${topic.section ?? ''} ${topic.id}`, 1);
-      return {
-        id: `topic-${topic.id}`,
-        group: 'Reference notes',
-        title: topic.title,
-        subtitle: `${topic.category}${topic.section ? ` · ${topic.section}` : ''}`,
-        href: paths.reference(topic.id),
-        icon: TYPE_ICON.topic,
-        score,
-      };
-    }).filter((item) => item.score > 0);
+    // Hybrid shelf: every topic is searchable. Studio-backed topics open their
+    // structured reference; archive-only topics open their original full notes.
+    const referenceTopics: (ResultItem & { score: number })[] = [];
+    const fullNotes: (ResultItem & { score: number })[] = [];
+
+    for (const topic of TOPICS) {
+      const studioBacked = isStudioTopic(topic.id);
+      const lessons = getLessonsForTopic(topic.id);
+      const lessonTitles = lessons.map((lesson) => lesson.title).join(' ');
+      const bankLabel = getBankQuestionsForTopic(topic.id).length > 0 ? 'question bank questions' : '';
+      const base = `${topic.title} ${topic.category} ${topic.section ?? ''} ${topic.id}`;
+      const score = matches(
+        studioBacked
+          ? `${base} ${lessonTitles} ${bankLabel} structured reference`
+          : `${base} original deep dive full notes`,
+        1
+      );
+      if (score === 0) continue;
+      const subtitleBase = `${topic.category}${topic.section ? ` · ${topic.section}` : ''}`;
+      if (studioBacked) {
+        referenceTopics.push({
+          id: `topic-${topic.id}`,
+          group: 'Reference',
+          title: topic.title,
+          subtitle: `${subtitleBase} · structured reference`,
+          href: paths.reference(topic.id),
+          icon: TYPE_ICON.topic,
+          score,
+        });
+      } else {
+        fullNotes.push({
+          id: `note-${topic.id}`,
+          group: 'Full notes',
+          title: topic.title,
+          subtitle: `${subtitleBase} · original deep dive`,
+          href: paths.notes(topic.id),
+          icon: TYPE_ICON.topic,
+          score,
+        });
+      }
+    }
 
     const sorted = (items: (ResultItem & { score: number })[]) => items.sort((a, b) => b.score - a.score);
+    // Topics lead: every reference/notes hit is one Enter away, then guided
+    // lessons, tracks and individual questions round out the palette. When a
+    // full-notes title clearly outranks every structured-reference hit (e.g.
+    // "C++ Fundamentals", "Design System", "HLD Fundamentals"), surface the
+    // Full notes group first so Enter lands on the exact topic the learner typed.
+    const topReference = sorted(referenceTopics).slice(0, 6);
+    const topFullNotes = sorted(fullNotes).slice(0, 6);
+    const fullNotesFirst =
+      topFullNotes.length > 0 && (topReference.length === 0 || topFullNotes[0].score > topReference[0].score);
     return [
+      ...(fullNotesFirst ? topFullNotes : topReference),
+      ...(fullNotesFirst ? topReference : topFullNotes),
       ...sorted(lessons).slice(0, 5),
       ...sorted(tracks).slice(0, 4),
       ...sorted(questions).slice(0, 5),
-      ...sorted(topics).slice(0, 5),
     ];
   }, [query, quickActions]);
 
@@ -223,8 +262,8 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({ open, onClose }) =
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search lessons, questions, notes…"
-            aria-label="Search lessons, questions, and reference notes"
+            placeholder="Search lessons, questions, and reference topics…"
+            aria-label="Search lessons, questions, and reference topics"
             aria-controls="palette-results"
             aria-activedescendant={results[activeIndex] ? `palette-${results[activeIndex].id}` : undefined}
             autoComplete="off"
@@ -239,7 +278,7 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({ open, onClose }) =
           {results.length === 0 && (
             <div className="palette-empty">
               <p className="palette-empty-title">No matches for “{query}”.</p>
-              <p className="palette-empty-text">Try a concept (<em>sliding window</em>), a track (<em>system design</em>), or a question (<em>RAG</em>).</p>
+              <p className="palette-empty-text">Try a concept (<em>sliding window</em>), a track (<em>system design</em>), or a reference topic (<em>caching</em>).</p>
             </div>
           )}
           {indexed.map(({ item, index }) => {

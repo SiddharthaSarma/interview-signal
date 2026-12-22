@@ -1,6 +1,6 @@
 {
   "name": "Signal \u2014 Interview Studio",
-  "description": "Learn it. Say it. Own it. Guided lessons, recall, an answer lab, timed mocks and the full reference library.",
+  "description": "Learn it. Say it. Own it. Guided lessons, recall, an answer lab, timed mock interviews, structured reference pages and the original deep-dive library.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

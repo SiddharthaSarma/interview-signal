@@ -1,0 +1,1268 @@
+/* ==========================================================================
+   Signal — Full-notes archive reader
+   Restored legacy deep-dive reader for the full-notes archive layer.
+   - The light studio shell (header, studio strip, archive-only notice, footer)
+     is scoped to `.archive-page`, so it never collides with the structured
+     reference reader's `.reference-page` styles in reference.css.
+   - The dark reading slab (`.reader-archive`) keeps the restored legacy
+     reader chrome and borrows the legacy midnight tokens plus all
+     .markdown-body / .mermaid-* / .code-tabs-* styling supplied by
+     index.css on [data-theme="midnight"].
+   - Shell rules are extracted from HEAD src/studio/library-reader.css
+     (old REFERENCE shell lines 687-940 + DARK READING SLAB lines 940-1382
+     + the reader responsive rules from lines 1383-1898), with the old
+     `.reference-page` / `.reference-*` shell classes renamed to
+     `.archive-page` / `.archive-*`. `.reader-*` classes are preserved
+     verbatim so the legacy slab styling applies unchanged.
+   Nothing here touches global element selectors.
+   ========================================================================== */
+
+/* Desktop bottom rhythm only; below 768px the shared .page padding keeps the
+   fixed bottom navigation clear of the final footer. */
+@media (min-width: 768px) {
+  .page.archive-page {
+    padding-bottom: 56px;
+  }
+}
+
+.archive-page .back-link {
+  margin-bottom: 20px;
+}
+
+/* ---- Title header ---- */
+.archive-page .archive-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px 32px;
+  margin-bottom: 24px;
+}
+
+.archive-page .archive-head-copy {
+  flex: 1;
+  min-width: 0;
+  max-width: 940px;
+}
+
+.archive-page .archive-title {
+  margin: 15px 0 0;
+  max-width: 900px;
+  font-size: clamp(2.45rem, 4.6vw, 4.05rem);
+  line-height: 0.99;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+
+.archive-page .archive-sub {
+  margin: 16px 0 0;
+  max-width: 630px;
+  font-size: 15.5px;
+  line-height: 1.66;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.archive-page .archive-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  margin-top: 27px;
+  padding: 6px 11px;
+  border: 1px solid var(--signal-border);
+  border-radius: 999px;
+  background: var(--signal-soft);
+  color: var(--signal-deep);
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* ---- Tone-tinted guided-lesson strip ---- */
+.archive-page .archive-strip {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 26px;
+  margin: 0 0 26px;
+  padding: 17px 20px;
+  border: 1px solid var(--tone-border);
+  border-radius: 24px;
+  background-color: var(--tone-soft);
+  background-image: linear-gradient(112deg, var(--tone-soft) 0%, var(--tone-soft-2) 36%, var(--surface) 100%);
+  color: var(--ink);
+  box-shadow: 0 18px 36px -34px rgba(23, 36, 31, 0.45);
+}
+
+.archive-page .archive-strip-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.archive-page .archive-strip-head > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-page .archive-strip-head .eyebrow {
+  margin: 1px 0 0;
+  font-size: 8.5px;
+  letter-spacing: 0.13em;
+  color: var(--tone-ink);
+}
+
+.archive-page .archive-strip-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  background: var(--tone-cover);
+  color: var(--tone-on);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 12px 22px -14px var(--tone-cover);
+}
+
+.archive-page .archive-strip-icon svg {
+  display: block;
+}
+
+.archive-page .archive-strip-text {
+  margin: 5px 0 0;
+  max-width: 570px;
+  font-size: 12.5px;
+  line-height: 1.62;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+.archive-page .archive-strip-text strong {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.archive-page .archive-strip-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.archive-page .archive-lesson-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex: 1 1 240px;
+  max-width: 360px;
+  min-width: 0;
+  padding: 9px 11px 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+  color: var(--ink);
+  text-align: left;
+  box-shadow: 0 8px 18px -16px rgba(23, 36, 31, 0.45);
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.archive-page .archive-lesson-link:hover {
+  transform: translateY(-1px);
+  border-color: var(--tone-border);
+  background: var(--surface-raised);
+  box-shadow: 0 14px 24px -18px rgba(23, 36, 31, 0.5);
+}
+
+.archive-page .archive-lesson-link-main {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.archive-page .archive-lesson-link-main > svg {
+  flex-shrink: 0;
+  color: var(--tone-strong);
+}
+
+.archive-page .archive-lesson-link-main > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.archive-page .archive-lesson-link-title {
+  display: block;
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.archive-page .archive-lesson-link-meta {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.035em;
+  color: var(--muted);
+}
+
+.archive-page .archive-lesson-link > svg {
+  flex-shrink: 0;
+  color: var(--muted);
+  transition: transform 0.18s ease, color 0.18s ease;
+}
+
+.archive-page .archive-lesson-link:hover > svg {
+  color: var(--tone-strong);
+  transform: translateX(3px);
+}
+
+/* ---- Archive-only notice ---- */
+.archive-page .archive-only-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0 0 26px;
+  padding: 13px 16px;
+  border: 1px dashed var(--line-strong);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.62;
+  text-wrap: pretty;
+}
+
+.archive-page .archive-only-note > svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--muted);
+}
+
+.archive-page .archive-only-note a {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: var(--line-strong);
+  transition: color 0.16s ease, text-decoration-color 0.16s ease;
+}
+
+.archive-page .archive-only-note a:hover {
+  color: var(--signal-deep);
+  text-decoration-color: var(--signal);
+}
+
+/* ==========================================================================
+   THE DARK READING SLAB
+   The wrapper carries data-theme="midnight"; index.css supplies the legacy
+   --bg-* / --text-* / --accent* / --border* / --code-bg tokens and all
+   .markdown-body, .mermaid-*, .code-tabs-* rules. We only isolate the slab,
+   lay it out, and add small scoped chrome (toolbar, TOC, states, copy button).
+   The slab remains a focused dark reader in both modes, but its tokens now
+   mirror the Signal studio palette: day mode uses the pine / cream / orange
+   dark-panel family (day rail + code panels), and night mode uses the studio
+   night tokens. This keeps the restored reader visually part of the UI.
+   ========================================================================== */
+
+html[data-mode='day'] .reader-archive {
+  --bg-primary: #0e2a21; /* pine-deep */
+  --bg-secondary: #143a2e; /* rail */
+  --bg-tertiary: #1d4b3e; /* pine-mid */
+  --bg-card: #113326;
+  --text-primary: #faf4e5; /* cream */
+  --text-secondary: #d3cabb;
+  --text-muted: #a8bfb4; /* rail-muted */
+  --accent: #ff9b75; /* warm orange tuned for small text on pine */
+  --accent-hover: #ffb08c;
+  --accent-subtle: rgba(255, 155, 117, 0.16);
+  --border: rgba(250, 244, 229, 0.16);
+  --border-subtle: rgba(250, 244, 229, 0.09);
+  --border-highlight: rgba(255, 155, 117, 0.42);
+  --code-bg: #081e17;
+  --focus: #8fb8ff;
+  --danger: #ff9388;
+  --ok: #8bd3a8;
+}
+
+html[data-mode='night'] .reader-archive {
+  --bg-primary: #17221d; /* studio surface */
+  --bg-secondary: #101814; /* studio paper */
+  --bg-tertiary: #1c2a24; /* studio surface-raised */
+  --bg-card: #131d18; /* studio surface-muted */
+  --text-primary: #f1ebdd; /* studio ink */
+  --text-secondary: #c3cdc6; /* studio ink-soft */
+  --text-muted: #8e9d94; /* studio muted */
+  --accent: #ff7d52; /* studio signal */
+  --accent-hover: #ff9671; /* studio signal-hover */
+  --accent-subtle: rgba(255, 125, 82, 0.14);
+  --border: #2d3c34; /* studio line */
+  --border-subtle: #223028; /* studio line-soft */
+  --border-highlight: rgba(255, 125, 82, 0.3);
+  --code-bg: #0b110e; /* studio paper-deep */
+  --focus: #8fb8ff;
+  --danger: #ff9388;
+  --ok: #8bd3a8;
+}
+
+.reader-archive {
+  position: relative;
+  isolation: isolate;
+  color-scheme: dark;
+  /* overflow: clip keeps border-radius clipping while allowing the sticky
+     TOC to stick to the viewport; hidden is the fallback for old engines. */
+  overflow: hidden;
+  overflow: clip;
+  border: 1px solid var(--border, rgba(250, 244, 229, 0.16));
+  border-radius: 30px;
+  background: var(--bg-primary, #0e2a21);
+  background-image: radial-gradient(120% 70% at 100% 0%, color-mix(in srgb, var(--accent) 8%, transparent), transparent 55%),
+    radial-gradient(90% 55% at 0% 100%, color-mix(in srgb, var(--accent) 4%, transparent), transparent 60%);
+  color: var(--text-primary, #faf4e5);
+  box-shadow: 0 36px 72px -42px rgba(4, 18, 13, 0.72), inset 0 1px 0 rgba(250, 244, 229, 0.07);
+}
+
+/* Focus rings must read against the dark slab, not the cream page tokens. */
+.reader-archive :where(a, button, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--focus, #8fb8ff);
+  outline-offset: 2px;
+}
+
+/* Task-list checkboxes: keep an explicit, AA-contrast boundary on the dark
+   slab (the legacy border-highlight tint is too faint against the fill). */
+.reader-archive .markdown-body .task-checkbox {
+  border-color: var(--text-muted, #a8bfb4);
+}
+
+.reader-archive .markdown-body .task-checkbox:hover {
+  border-color: var(--accent, #ff9b75);
+}
+
+.reader-archive .markdown-body .task-checkbox:checked {
+  border-color: var(--accent, #ff9b75);
+}
+
+.reader-archive .markdown-body .task-checkbox:focus-visible {
+  outline: 2px solid var(--focus, #8fb8ff);
+  outline-offset: 2px;
+}
+
+.reader-archive ::-webkit-scrollbar-track {
+  background: var(--bg-primary, #0e2a21);
+}
+
+.reader-archive ::-webkit-scrollbar-thumb {
+  background: var(--border, rgba(250, 244, 229, 0.16));
+}
+
+.reader-archive ::-webkit-scrollbar-thumb:hover {
+  background: var(--accent, #ff9b75);
+}
+
+/* ---- Dark toolbar ---- */
+.reader-archive .reader-toolbar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  padding: 13px 22px;
+  border-bottom: 1px solid var(--border, rgba(250, 244, 229, 0.16));
+  background-color: var(--bg-secondary, #143a2e);
+  background-image: radial-gradient(70% 160% at 0% 0%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 72%),
+    linear-gradient(180deg, color-mix(in srgb, var(--bg-tertiary) 32%, transparent) 0%, transparent 100%);
+  color: var(--text-primary, #faf4e5);
+}
+
+.reader-archive .reader-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.reader-archive .reader-toolbar-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 4px 9px 4px 8px;
+  border: 1px solid var(--border-highlight, rgba(255, 155, 117, 0.42));
+  border-radius: 999px;
+  background: var(--accent-subtle, rgba(255, 155, 117, 0.16));
+  color: var(--accent-hover, #ffb08c);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.reader-archive .reader-toolbar-pill svg {
+  flex-shrink: 0;
+}
+
+.reader-archive .reader-toolbar-title {
+  min-width: 0;
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 18px;
+  line-height: 1.15;
+  letter-spacing: -0.005em;
+  color: var(--text-primary, #faf4e5);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reader-archive .reader-toolbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px 13px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.reader-archive .reader-toolbar-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-secondary, #d3cabb);
+  white-space: nowrap;
+}
+
+.reader-archive .reader-toolbar-meta svg {
+  flex-shrink: 0;
+  opacity: 0.8;
+}
+
+.reader-archive .reader-toolbar-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  padding: 7px 12px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--cream, #faf4e5);
+  color: var(--pine-deep, #0e2a21);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  box-shadow: 0 8px 18px -12px rgba(0, 0, 0, 0.7);
+  transition: background-color 0.16s ease, color 0.16s ease, transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.reader-archive .reader-toolbar-link svg {
+  flex-shrink: 0;
+  transition: transform 0.18s ease;
+}
+
+.reader-archive .reader-toolbar-link:hover {
+  background: #fffdf6;
+  color: var(--pine-deep, #0e2a21);
+  transform: translateY(-1px);
+  box-shadow: 0 12px 22px -12px rgba(0, 0, 0, 0.78);
+}
+
+.reader-archive .reader-toolbar-link:hover svg {
+  transform: translate(1px, -1px);
+}
+
+.reader-archive .reader-toolbar-link:active {
+  transform: translateY(0);
+}
+
+/* ---- Content + sticky TOC grid ---- */
+.reader-archive .reader-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  align-items: start;
+}
+
+.reader-archive .reader-content {
+  min-width: 0;
+}
+
+/* When there are not enough headings for a TOC, the article owns the row. */
+.reader-archive .reader-content:only-child {
+  grid-column: 1 / -1;
+}
+
+/* Interactive newsfeed embed — the component brings its own cards and spacing. */
+.reader-archive .reader-newsfeed {
+  grid-column: 1 / -1;
+  padding: 12px clamp(16px, 4vw, 40px) 40px;
+}
+
+/* MarkdownViewer's article carries Tailwind spacing/max-width utilities.
+   Re-tune them (padding + measure only — legacy typography stays intact). */
+.reader-archive .reader-content > .markdown-body {
+  width: 100%;
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 42px 36px 56px;
+}
+
+/* The legacy sheet gives the first heading a large top margin, and marked
+   can emit an empty .anchor-alias span before it; keep the slab's opening
+   heading flush with the article's own top padding. */
+.reader-archive .markdown-body > h1:first-of-type,
+.reader-archive .markdown-body > h2:first-child,
+.reader-archive .markdown-body > h3:first-child {
+  margin-top: 0;
+}
+
+/* Signal's light reference header already carries the single page <h1>.
+   Hide the duplicated Markdown title inside the slab so each page has one
+   top-level heading while keeping every section's original typography. */
+.reader-archive .reader-content > .markdown-body > h1:first-of-type {
+  display: none;
+}
+
+/* Scoped copy button — matches the legacy utility classes on the injected
+   button so it stays polished even if those utilities are unavailable. */
+.reader-archive .copy-code-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border: 1px solid var(--border, rgba(250, 244, 229, 0.16));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--bg-tertiary, #1d4b3e) 90%, transparent);
+  color: var(--text-secondary, #d3cabb);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  line-height: 1.3;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.reader-archive .copy-code-btn:hover {
+  border-color: var(--border-highlight, rgba(255, 155, 117, 0.42));
+  background: var(--bg-tertiary, #1d4b3e);
+  color: var(--text-primary, #faf4e5);
+}
+
+.reader-archive .copy-code-btn svg {
+  flex-shrink: 0;
+}
+
+/* highlight.js ships a cool GitHub-dark base color; align unhighlighted code
+   text with the studio ink while keeping the local syntax palette. */
+.reader-archive .hljs {
+  color: var(--text-primary, #faf4e5);
+  background: transparent;
+}
+
+.reader-archive .hljs-section {
+  color: var(--accent, #ff9b75);
+}
+
+/* Mermaid generates neutral #ccc node borders/labels; keep the diagram nodes
+   on the studio tokens so they match the slab in both modes. Edges, markers
+   and cluster borders come from the day/night Mermaid config + index.css. */
+.reader-archive .mermaid-wrapper svg .node > rect,
+.reader-archive .mermaid-wrapper svg .node > circle,
+.reader-archive .mermaid-wrapper svg .node > ellipse,
+.reader-archive .mermaid-wrapper svg .node > polygon,
+.reader-archive .mermaid-wrapper svg .node > path {
+  fill: var(--bg-tertiary, #1d4b3e) !important;
+  stroke: var(--text-muted, #a8bfb4) !important;
+}
+
+.reader-archive .mermaid-wrapper svg .node .outer-path path,
+.reader-archive .mermaid-wrapper svg .node .divider path {
+  stroke: var(--text-muted, #a8bfb4) !important;
+}
+
+.reader-archive .mermaid-wrapper svg .node .label,
+.reader-archive .mermaid-wrapper svg .node .label span,
+.reader-archive .mermaid-wrapper svg .node .label text {
+  color: var(--text-primary, #faf4e5) !important;
+  fill: var(--text-primary, #faf4e5) !important;
+}
+
+/* ---- Table of contents ---- */
+.reader-archive .reader-toc {
+  position: -webkit-sticky;
+  position: sticky;
+  top: calc(var(--topbar-h, 74px) + 20px);
+  align-self: start;
+  width: 230px;
+  max-height: calc(100vh - 130px);
+  padding: 32px 16px 28px 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-left: 1px solid var(--border-subtle, rgba(250, 244, 229, 0.09));
+  background: linear-gradient(180deg, color-mix(in srgb, var(--bg-secondary, #143a2e) 52%, transparent) 0%, color-mix(in srgb, var(--bg-primary, #0e2a21) 12%, transparent) 100%);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--text-muted, #a8bfb4) 36%, transparent) transparent;
+}
+
+.reader-archive .reader-toc::-webkit-scrollbar {
+  width: 4px;
+}
+
+.reader-archive .reader-toc::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.reader-archive .reader-toc::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text-muted, #a8bfb4) 36%, transparent);
+}
+
+.reader-archive .reader-toc-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 11px;
+  padding-left: 10px;
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-secondary, #d3cabb);
+}
+
+.reader-archive .reader-toc-label::before {
+  content: '';
+  width: 12px;
+  height: 1px;
+  flex-shrink: 0;
+  background: var(--accent, #ff9b75);
+  opacity: 0.85;
+}
+
+.reader-archive .reader-toc-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+}
+
+.reader-archive .reader-toc-link {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 7px 8px 7px 10px;
+  border: 0;
+  border-left: 2px solid transparent;
+  border-radius: 0 8px 8px 0;
+  background: transparent;
+  color: var(--text-secondary, #d3cabb);
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.reader-archive .reader-toc-link:hover {
+  border-left-color: var(--border-highlight, rgba(255, 155, 117, 0.42));
+  background: color-mix(in srgb, var(--text-secondary, #d3cabb) 11%, transparent);
+  color: var(--text-primary, #faf4e5);
+}
+
+.reader-archive .reader-toc-link:active,
+.reader-archive .reader-toc-link.is-active {
+  border-left-color: var(--accent, #ff9b75);
+  background: var(--accent-subtle, rgba(255, 155, 117, 0.16));
+  color: var(--accent-hover, #ffb08c);
+}
+
+.reader-archive .reader-toc-link.is-sub {
+  padding-left: 22px;
+  font-size: 10.5px;
+  font-weight: 400;
+  opacity: 0.86;
+}
+
+.reader-archive .reader-toc-link.is-sub:hover,
+.reader-archive .reader-toc-link.is-sub:active,
+.reader-archive .reader-toc-link.is-sub.is-active {
+  opacity: 1;
+}
+
+/* ---- Loading / error states ---- */
+.reader-archive .reader-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: clamp(320px, 46vh, 460px);
+  padding: 52px 24px 60px;
+  text-align: center;
+  color: var(--text-primary, #faf4e5);
+}
+
+.reader-archive .reader-state > svg {
+  flex-shrink: 0;
+  color: var(--accent, #ff9b75);
+}
+
+.reader-archive .reader-state p {
+  margin: 0;
+  max-width: 440px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--text-secondary, #d3cabb);
+  text-wrap: pretty;
+}
+
+.reader-archive .reader-state h2 {
+  margin: 6px 0 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(1.75rem, 2.4vw, 2.2rem);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  color: var(--text-primary, #faf4e5);
+  text-wrap: balance;
+}
+
+.reader-archive .reader-state .btn {
+  margin-top: 14px;
+}
+
+.reader-archive .reader-state .btn-cream {
+  box-shadow: 0 16px 30px -18px rgba(0, 0, 0, 0.7);
+}
+
+.reader-archive .reader-state--error {
+  background-image: radial-gradient(60% 60% at 50% 42%, color-mix(in srgb, var(--danger, #ff9388) 9%, transparent), transparent 72%);
+}
+
+.reader-archive .reader-state--error > svg {
+  color: var(--danger, #ff9388);
+}
+
+.reader-archive .reader-state--error p {
+  color: var(--text-secondary, #d3cabb);
+}
+
+.reader-archive .reader-spinner {
+  animation: readerSpin 0.9s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes readerSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---- Light footer links under the slab ---- */
+.archive-page .archive-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  margin-top: 22px;
+  padding: 16px 4px 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.archive-page .archive-foot .text-link {
+  gap: 6px;
+  font-size: 12px;
+  color: var(--ink-soft);
+}
+
+.archive-page .archive-foot .text-link:hover {
+  color: var(--signal-deep);
+  border-bottom-color: var(--signal-deep);
+}
+
+/* ==========================================================================
+   Archive shell additions — strip actions, footer links, not-found
+   ========================================================================== */
+
+/* Bank-backed topics use buttons instead of lesson cards in the same strip. */
+.archive-page .archive-strip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.archive-page .archive-strip-actions .btn {
+  white-space: nowrap;
+}
+
+.archive-page .archive-strip-actions .btn svg {
+  flex-shrink: 0;
+}
+
+/* The structured-reference card sits alongside the guided-lesson cards in the
+   lesson-backed strip; keep it visually related but quieter than the lessons. */
+.archive-page .archive-lesson-link--reference {
+  border-style: dashed;
+}
+
+.archive-page .archive-lesson-link--reference .archive-lesson-link-main > svg {
+  color: var(--ink-soft);
+}
+
+.archive-page .archive-foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.archive-not-found .lede {
+  overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
+   Feed view toggle — newsfeed / hld-design-news-feed / hld-design-instagram
+   ========================================================================== */
+
+.reader-archive .reader-feedbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 16px 24px 0;
+}
+
+.reader-archive .reader-feed-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border, rgba(250, 244, 229, 0.16));
+  border-radius: 14px;
+  background: var(--bg-tertiary, #1d4b3e);
+  background: color-mix(in srgb, var(--bg-tertiary, #1d4b3e) 72%, transparent);
+}
+
+.reader-archive .reader-feed-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary, #d3cabb);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.reader-archive .reader-feed-tab svg {
+  flex-shrink: 0;
+}
+
+.reader-archive .reader-feed-tab:hover {
+  color: var(--text-primary, #faf4e5);
+}
+
+.reader-archive .reader-feed-tab.is-active {
+  background: var(--accent, #ff9b75);
+  color: var(--bg-primary, #0e2a21);
+  font-weight: 700;
+  box-shadow: 0 8px 16px -10px rgba(0, 0, 0, 0.65);
+}
+
+.reader-archive .reader-feed-tab.is-active:hover {
+  color: var(--bg-primary, #0e2a21);
+}
+
+.reader-archive .reader-feed-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-muted, #a8bfb4);
+}
+
+.reader-archive .reader-feed-note-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--ok, #8bd3a8);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok, #8bd3a8) 18%, transparent);
+  animation: readerFeedPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+@keyframes readerFeedPulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* ==========================================================================
+   RESPONSIVE — archive shell + reading slab
+   Extracted from the legacy reader responsive rules and re-scoped to
+   .archive-page; .library-page keeps its own responsive rules in
+   library-reader.css.
+   ========================================================================== */
+
+/* TOC: below 1200px the article owns the full slab (legacy reader behavior). */
+@media (max-width: 1199px) {
+  .reader-archive .reader-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reader-archive .reader-toc {
+    display: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .archive-page .archive-title {
+    font-size: clamp(2.3rem, 5vw, 3.35rem);
+  }
+
+  .archive-page .archive-strip {
+    gap: 13px 22px;
+    padding: 16px 18px;
+  }
+
+  .reader-archive {
+    border-radius: 26px;
+  }
+
+  .reader-archive .reader-toolbar {
+    padding: 12px 18px;
+  }
+
+  .reader-archive .reader-content > .markdown-body {
+    max-width: 880px;
+    padding: 34px 30px 48px;
+  }
+}
+
+@media (max-width: 767px) {
+  /* Archive shell */
+  .archive-page .back-link {
+    margin-bottom: 18px;
+  }
+
+  .archive-page .archive-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 13px;
+    margin-bottom: 20px;
+  }
+
+  .archive-page .archive-title {
+    margin-top: 13px;
+    font-size: clamp(2.35rem, 6.8vw, 2.85rem);
+    line-height: 1.02;
+  }
+
+  .archive-page .archive-sub {
+    margin-top: 13px;
+    font-size: 14.5px;
+    line-height: 1.64;
+  }
+
+  .archive-page .archive-badge {
+    margin-top: 0;
+    padding: 5px 10px;
+    font-size: 8px;
+  }
+
+  .archive-page .archive-strip {
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 14px 15px;
+    border-radius: 20px;
+  }
+
+  .archive-page .archive-strip-head {
+    flex-basis: 100%;
+    gap: 11px;
+  }
+
+  .archive-page .archive-strip-icon {
+    width: 37px;
+    height: 37px;
+    border-radius: 11px;
+  }
+
+  .archive-page .archive-strip-text {
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .archive-page .archive-strip-links {
+    flex: 1 1 100%;
+    justify-content: stretch;
+    gap: 6px;
+  }
+
+  .archive-page .archive-strip-actions {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .archive-page .archive-lesson-link {
+    flex: 1 1 220px;
+    max-width: none;
+    padding: 9px 10px;
+    border-radius: 13px;
+  }
+
+  .archive-page .archive-only-note {
+    margin-bottom: 20px;
+    padding: 12px 14px;
+    border-radius: 15px;
+    font-size: 11.5px;
+  }
+
+  /* Reading slab */
+  .reader-archive {
+    border-radius: 24px;
+  }
+
+  .reader-archive .reader-toolbar {
+    gap: 7px 10px;
+    padding: 11px 14px 12px;
+  }
+
+  .reader-archive .reader-toolbar-left {
+    flex: 1 1 100%;
+    gap: 9px;
+  }
+
+  .reader-archive .reader-toolbar-title {
+    font-size: 17px;
+  }
+
+  .reader-archive .reader-toolbar-right {
+    flex: 1 1 100%;
+    justify-content: space-between;
+    gap: 7px 10px;
+  }
+
+  .reader-archive .reader-content > .markdown-body {
+    max-width: 100%;
+    padding: 28px 22px 42px;
+  }
+
+  .reader-archive .reader-state {
+    min-height: 290px;
+    padding: 42px 20px 48px;
+  }
+
+  .reader-archive .reader-feedbar {
+    padding: 14px 14px 0;
+  }
+
+  .reader-archive .reader-feed-toggle {
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .reader-archive .reader-feed-tab {
+    flex: 1 1 auto;
+  }
+
+  .reader-archive .reader-feed-note {
+    padding: 0 4px;
+  }
+
+  /* Light footer under the slab */
+  .archive-page .archive-foot {
+    margin-top: 18px;
+    padding-top: 14px;
+    gap: 8px 16px;
+  }
+
+  .archive-page .archive-foot .text-link {
+    font-size: 11.5px;
+  }
+
+  .archive-page .archive-foot-links {
+    gap: 8px 16px;
+  }
+}
+
+@media (max-width: 560px) {
+  .archive-page .archive-strip-actions .btn {
+    padding: 9px 12px;
+    font-size: 11px;
+    gap: 5px;
+  }
+
+  .reader-archive {
+    border-radius: 20px;
+  }
+
+  .reader-archive .reader-toolbar {
+    padding: 10px 12px;
+  }
+
+  .reader-archive .reader-toolbar-title {
+    font-size: 16px;
+  }
+
+  .reader-archive .reader-toolbar-meta {
+    font-size: 8px;
+    letter-spacing: 0.05em;
+  }
+
+  .reader-archive .reader-toolbar-link {
+    padding: 6px 10px;
+    font-size: 10.5px;
+  }
+
+  .reader-archive .reader-feedbar {
+    padding: 12px 12px 0;
+  }
+
+  .reader-archive .reader-feed-tab {
+    padding: 7px 9px;
+    gap: 5px;
+    font-size: 10.5px;
+  }
+
+  .reader-archive .reader-content > .markdown-body {
+    padding: 24px 16px 36px;
+  }
+
+  .reader-archive .reader-state {
+    min-height: 250px;
+    padding: 36px 16px 42px;
+  }
+
+  .reader-archive .reader-state h2 {
+    font-size: 27px;
+  }
+
+  .reader-archive .reader-state p {
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 480px) {
+  .archive-page .archive-strip {
+    padding: 13px;
+  }
+
+  .archive-page .archive-strip-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+
+  .archive-page .archive-strip-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .archive-page .archive-foot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+  }
+
+  .archive-page .archive-foot-links {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .archive-page .archive-lesson-link,
+  .archive-page .archive-lesson-link > svg,
+  .reader-archive .reader-toolbar-link,
+  .reader-archive .reader-toolbar-link svg,
+  .reader-archive .reader-toc-link,
+  .reader-archive .reader-feed-tab {
+    transition-duration: 0.01ms;
+  }
+
+  .archive-page .archive-lesson-link:hover,
+  .reader-archive .reader-toolbar-link:hover {
+    transform: none;
+  }
+
+  .reader-archive .reader-spinner {
+    animation-duration: 2.4s;
+  }
+
+  .reader-archive .reader-feed-note-dot {
+    animation: none;
+  }
+}

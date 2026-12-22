@@ -3,9 +3,9 @@
  * Deterministically extract Signal's structured question bank from the curated
  * AI interview markdown notes. No external dependencies.
  *
- * Sources:
- *   1. content/ai-interview-questions.md            -> 45 Qs + 3 design prompts
- *   2. content/ai-production-interview-questions.md -> 25 constrained scenarios
+ * Sources (curated raw notes kept under scripts/sources/):
+ *   1. scripts/sources/ai-interview-questions.md            -> 45 Qs + 3 design prompts
+ *   2. scripts/sources/ai-production-interview-questions.md -> 25 constrained scenarios
  *
  * The primary bank's "How to Use", "Abbreviations", "Questions to Ask the
  * Interviewer", "Red-Flag Answers", and "Final Checklist" sections are not
@@ -26,7 +26,7 @@ const OUTPUT = join(ROOT, 'src/content/questions.generated.json');
 const SOURCES = [
   {
     key: 'primary',
-    file: 'content/ai-interview-questions.md',
+    file: 'scripts/sources/ai-interview-questions.md',
     source: 'AI Interview Question Bank',
     sourceTopicId: 'ai-interview-questions',
     idPrefix: 'ai-bank',
@@ -35,7 +35,7 @@ const SOURCES = [
   },
   {
     key: 'production',
-    file: 'content/ai-production-interview-questions.md',
+    file: 'scripts/sources/ai-production-interview-questions.md',
     source: 'Production AI Interview Questions — Scenario Bank',
     sourceTopicId: 'ai-production-questions', // matching topic id in src/data/topics.ts
     idPrefix: 'ai-production',

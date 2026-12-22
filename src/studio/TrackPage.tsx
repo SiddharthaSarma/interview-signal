@@ -129,7 +129,7 @@ export const TrackPage: React.FC<{ trackId: string }> = ({ trackId }) => {
             <h2 className="section-title">Two moves at a time.</h2>
           </div>
           <p className="section-note">
-            Go in order, or jump to the lesson that solves today&apos;s problem. Every lesson links to its full deep dive.
+            Go in order, or jump to the lesson that solves today&apos;s problem. Every lesson opens its structured reference entry — and the original full note is one click away.
           </p>
         </div>
 
@@ -213,8 +213,8 @@ export const TrackPage: React.FC<{ trackId: string }> = ({ trackId }) => {
 
       {/* Reference links */}
       {track.sourceTopics.length > 0 && (
-        <section className="track-sources" aria-label="Deep dives for this track">
-          <p className="eyebrow"><Sparkles size={13} aria-hidden="true" /> Behind the lessons · full reference notes</p>
+        <section className="track-sources" aria-label="Reference entries for this track">
+          <p className="eyebrow"><Sparkles size={13} aria-hidden="true" /> Behind the lessons · reference entries &amp; full notes</p>
           <div className="source-links">
             {track.sourceTopics.map((topic) => (
               <a key={topic.id} className="source-link" href={`#${paths.reference(topic.id)}`}>
@@ -231,7 +231,7 @@ export const TrackPage: React.FC<{ trackId: string }> = ({ trackId }) => {
           <ArrowLeft size={15} aria-hidden="true" /> Back to all tracks
         </a>
         <a className="text-link" href={`#${paths.library}`}>
-          Browse the full library <ArrowRight size={15} aria-hidden="true" />
+          Browse the reference library <ArrowRight size={15} aria-hidden="true" />
         </a>
       </div>
     </div>

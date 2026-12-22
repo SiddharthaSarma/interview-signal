@@ -60,6 +60,7 @@ function activeNav(route: Route): NavKey | null {
       return 'progress';
     case 'library':
     case 'reference':
+    case 'notes':
       return 'library';
     default:
       return null;
@@ -91,14 +92,31 @@ function contextForRoute(route: Route): { section: string; title: string } {
     case 'progress':
       return { section: 'Progress', title: 'Your signal' };
     case 'library':
-      return { section: 'Library', title: 'Reference notes' };
+      return { section: 'Library', title: 'Reference library' };
     case 'reference': {
       const topic = getTopicById(route.topicId);
       return { section: 'Library', title: topic?.title ?? 'Reference' };
     }
+    case 'notes': {
+      const topic = getTopicById(route.topicId);
+      return { section: 'Library', title: topic?.title ?? 'Full notes' };
+    }
     default:
       return { section: 'Studio', title: '' };
   }
+}
+
+/**
+ * The skip link must not write `#main-content` into the location hash: the
+ * hash router would parse that raw hash as a topic and bounce to Today.
+ * Move focus and scroll directly instead.
+ */
+function skipToMainContent(event: React.MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault();
+  const main = document.getElementById('main-content');
+  if (!main) return;
+  main.scrollIntoView({ block: 'start' });
+  main.focus({ preventScroll: true });
 }
 
 export const Shell: React.FC<ShellProps> = ({ route, onOpenSearch, children }) => {
@@ -110,7 +128,7 @@ export const Shell: React.FC<ShellProps> = ({ route, onOpenSearch, children }) =
 
   useEffect(() => {
     setRailOpen(false);
-  }, [route.page, route.page === 'track' ? route.trackId : route.page === 'lesson' ? route.lessonId : route.page === 'reference' ? route.topicId : '']);
+  }, [route.page, route.page === 'track' ? route.trackId : route.page === 'lesson' ? route.lessonId : route.page === 'reference' || route.page === 'notes' ? route.topicId : '']);
 
   useEffect(() => {
     if (!railOpen) return;
@@ -196,8 +214,9 @@ export const Shell: React.FC<ShellProps> = ({ route, onOpenSearch, children }) =
 
         <div className="rail-foot">
           <a
-            className={`rail-link rail-library${route.page === 'library' || route.page === 'reference' ? ' is-active' : ''}`}
+            className={`rail-link rail-library${navActive === 'library' ? ' is-active' : ''}`}
             href={`#${paths.library}`}
+            aria-current={navActive === 'library' ? 'page' : undefined}
             onClick={() => setRailOpen(false)}
           >
             <Library size={17} strokeWidth={1.8} aria-hidden="true" />
@@ -217,7 +236,7 @@ export const Shell: React.FC<ShellProps> = ({ route, onOpenSearch, children }) =
 
   return (
     <div className={`app-shell mode-${theme}`}>
-      <a className="skip-link" href="#main-content">
+      <a className="skip-link" href="#main-content" onClick={skipToMainContent}>
         Skip to content
       </a>
 
@@ -247,7 +266,7 @@ export const Shell: React.FC<ShellProps> = ({ route, onOpenSearch, children }) =
           </div>
 
           <div className="topbar-actions">
-            <button type="button" className="search-trigger" onClick={onOpenSearch} aria-label="Search lessons, questions and notes">
+            <button type="button" className="search-trigger" onClick={onOpenSearch} aria-label="Search lessons, questions, and reference topics">
               <Search size={15} aria-hidden="true" />
               <span className="search-trigger-text">Search lessons, questions…</span>
               <span className="search-trigger-kbd">

@@ -21,7 +21,7 @@ html[data-mode='day'] {
   --surface-muted: #f7f3ea;
   --ink: #17241f;
   --ink-soft: #43534b;
-  --muted: #58665e;
+  --muted: #4c5952;
   --line: #d8d0bf;
   --line-soft: #e6dfd2;
   --line-strong: #b8ae99;
@@ -264,14 +264,19 @@ body {
   background: var(--signal);
   color: var(--signal-ink);
 }
-a {
-  color: inherit;
-  text-decoration: none;
-}
-button {
-  font: inherit;
-  color: inherit;
-  cursor: pointer;
+@layer base {
+  /* Keep these resets in the base layer so Tailwind text-colour utilities on
+     buttons/links (including the legacy feed and diagram controls) can win;
+     unlayered custom classes such as .btn / .text-link still take precedence. */
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+  }
 }
 :where(a, button, input, textarea, select, [tabindex]):focus-visible {
   outline: 2.5px solid var(--focus);
@@ -3458,7 +3463,7 @@ html[data-mode='night'] .btn-danger {
   padding: 4px 8px;
   border: 1px solid rgba(250, 244, 229, 0.2);
   border-radius: 999px;
-  color: var(--cream-soft);
+  color: rgba(250, 244, 229, 0.86);
   font-family: var(--font-mono);
   font-size: 8px;
   font-weight: 500;

@@ -1,14 +1,16 @@
 # Signal content model
 
-Signal replaces the "markdown file = page" model with three linked, structured content types:
+Signal's content has **two layers**: structured studio content in JSON, and the original **full-notes archive** in Markdown. The 20 studio-backed reference pages are a view over the structured records; the other 71 topics are their original deep-dive notes, browsable in the archive reader. Neither layer is generated from the other, and `scripts/validate-content.mjs` gates both.
 
 | Layer | File(s) | What it is for |
 | --- | --- | --- |
-| Tracks + lessons | `src/content/tracks/*.json` | The guided **Learn** experience: a short, authored lesson with a mental model, visual explainers, interview lens, checks, and flashcards. |
-| Question bank | `src/content/questions.generated.json` | The **Practice** and **Interview** experience: scoped interview prompts with model answers, follow-ups, and red flags. |
-| Reference notes | `content/*.md` | The original deep-dive library, kept as a read-only **Reference** for depth. Every lesson links to its source topic. |
+| Tracks + lessons | `src/content/tracks/*.json` | The guided **Learn** experience: a short, authored lesson with a mental model, visual explainers, interview lens, checks, and flashcards. Every lesson names its structured reference topic via `topicId`. |
+| Question bank | `src/content/questions.generated.json` | The **Practice** and **Interview** experience: scoped interview prompts with model answers, follow-ups, and red flags. Every extracted question names its reference topic via a required `sourceTopicId`. |
+| Reference catalog | `src/data/topics.ts` | The **Reference shelf**: all **91** topics across seven disciplines (Basics, DSA, LLD, Frontend, HLD, AI, Career). The catalog holds meta (`id`, `title`, `category`, optional `section`, `badge`) and the `path` of the topic's archive markdown note. **20** topics are studio-backed (18 lesson-backed + 2 bank-backed); **71** are archive-only. It also holds `CATEGORY_ORDER`, `CATEGORY_SECTION_ORDER` and the lazy markdown loader `fetchTopicContent`. |
+| Structured reference reader | `src/studio/reference.ts`, `src/studio/ReferencePage.tsx`, `src/studio/reference.css` | The structured study reference for the **20 studio-backed topics**, assembled from the lessons and bank questions that name the topic (guided strip, mental model, sections, visual blocks, lens, checks, cards, authored questions, bank questions by section, TOC). |
+| Full-notes archive | `content/*.md` (88) + `graphs/graph-notes.md` (1) + `scripts/sources/ai-*.md` (2) = **91 notes**; plus `graphs/graph_implementations.{cpp,py,ts}` and 32 runnable files under `backtracking/`, `binary-search/`, `dp/`, `heaps/`, `linked-lists/`, `lld/`, `stacks-queues/`, `trees/`, `trie/` = **35 runnable code files** | The original independent deep-dive corpus, preserved in full. Rendered by `src/studio/ArchivePage.tsx` and `src/components/MarkdownViewer.tsx` in the restored dark reading slab (`#/notes/:id`; also `#/reference/:id` for archive-only topics and unknown ids). |
 
-A lesson is *not* a markdown document. Its copy and interactive material ship together as one typed record, so the UI can always pair a concept with a recall check and an interview prompt.
+Structured records and the archive have different jobs. A lesson is *not* a markdown document: its copy and interactive material ship together as one typed record, so the UI can pair a concept with a recall check and an interview prompt, and the structured reference can render that same record. The archive is the original long-form prose the studio's lessons only sample: it is preserved as-is rather than rewritten to match the JSON, and the 20 studio-backed topics bridge the two layers in both directions.
 
 ## Track file shape
 
@@ -27,7 +29,7 @@ Each file in `src/content/tracks/` is `{ "lessons": [Lesson, ...] }`. Track meta
   "sections": [Section, ...],           // 3–5 sections
   "lens": Lens,
   "check": [Check, Check],              // exactly 2 multiple-choice checks
-  "cards": [Card, ...],                 // 3–5 recall cards
+  "cards": [Card, ...],                 // 3–6 recall cards (current lessons: 5–6)
   "questions": [Question, Question]     // exactly 2 interview questions; lens.questionId = questions[0].id
 }
 ```
@@ -57,6 +59,8 @@ Each file in `src/content/tracks/` is `{ "lessons": [Lesson, ...] }`. Track meta
 - `{"kind":"formula","title":"…","expression":"…","caption":"…","legend":[{"symbol":"…","meaning":"…"}]}` — `legend` optional.
 - `{"kind":"code","title":"…","language":"python","code":"…","caption":"optional"}` — short, correct, runnable-looking snippet (≤ 14 lines).
 
+The structured reference reader renders every visual kind through the shared `VisualBlock` component, so a lesson's visual explainer looks the same in Learn and in Reference.
+
 ### Lens
 
 ```jsonc
@@ -79,6 +83,8 @@ Each file in `src/content/tracks/` is `{ "lessons": [Lesson, ...] }`. Track meta
   "explanation": "Why the answer is right and the tempting option is not."
 }
 ```
+
+In the lesson the checks are interactive. In the structured reference entry they appear as static retrieval checks: prompt, options with the correct one marked, and the explanation.
 
 ### Card
 
@@ -106,23 +112,134 @@ Each file in `src/content/tracks/` is `{ "lessons": [Lesson, ...] }`. Track meta
 
 ## Extracted question bank shape
 
-`src/content/questions.generated.json` contains `{ "questions": [Question, ...] }` in the same shape, with `source` set to the source note title and optional `sourceTopicId`. Extractor questions do not need `hints`; they must preserve the source's model answer, depth notes, follow-up twists, and red flags. Source-fidelity extras may also be present: `title` (original heading), `difficultyLabel` (e.g. `Senior/Staff`), `minutesLabel` (e.g. `5–7 min`) and `relatedReading` (markdown link strings). Long production-bank answers use blank lines between paragraphs and are rendered through `RichBlocks` so the paragraph rhythm survives.
+`src/content/questions.generated.json` contains `{ "questions": [Question, ...] }` in the same shape. It is extracted from the raw AI bank markdown under `scripts/sources/`; `source` holds the source title, and every question names the reference topic it belongs to via a required `sourceTopicId`. Extractor questions do not need `hints`; they must preserve the source's model answer, depth notes, follow-up twists, and red flags. Source-fidelity extras may also be present: `title` (original heading), `difficultyLabel` (e.g. `Senior/Staff`), `minutesLabel` (e.g. `5–7 min`) and `relatedReading` (markdown link strings kept for provenance). The first three are allowed on authored questions too; `relatedReading` is bank-only. Long production-bank answers use blank lines between paragraphs and are rendered through `RichBlocks` so the paragraph rhythm survives.
+
+The two raw sources under `scripts/sources/` are **both the extractor input and the full notes** for the two bank topics (`ai-interview-questions`, `ai-production-questions`). They were lightly cleaned during the first migration — a dead `.md` link was removed from `ai-bank-q10.deeper[2]` so the extracted bank stayed byte-identical — and that cleaned line is preserved; the rest of the two notes keep their original `.md` cross-links, which the archive reader resolves inside `/notes/<target>`. The structured reference renders the prompt, the source title when it differs from the prompt, tags, the difficulty/minutes pills, model answer, deeper notes, follow-up twists and red flags (where present). `relatedReading` stays in the JSON as unrendered provenance (205 markdown-link entries pointing at 17 note files that all exist in the restored archive). The full precedence and omission rules are under Reference library → [Reading precedence and fallbacks](#reading-precedence-and-fallbacks).
 
 ## Ground rules for authors
 
-1. **Grounded in the repo.** Use the linked topic's reference notes as the primary source and stay consistent with them. If you add a widely accepted example not in the notes, keep it accurate and uncontroversial.
-2. **Short and teachable.** A lesson should read in 5–8 minutes. Prefer concrete contrasts and small worked examples over long taxonomies.
+1. **Grounded in the studio.** Use the linked topic's existing lessons and structured reference entry as the primary source and stay consistent with them. If you add a widely accepted example not in the studio content, keep it accurate and uncontroversial.
+2. **Short and teachable.** A lesson should read in 8–12 minutes (the schema accepts 6–12). Prefer concrete contrasts and small worked examples over long taxonomies.
 3. **Interview-first.** Every concept ends in the room: say what signal an answer sends, what a strong spoken answer sounds like, and what a weak one sounds like.
-4. **One idea per section.** Do not copy whole markdown sections. Rewrite for teaching: hook → mechanism → example → interview use.
-5. **Machine-valid shape.** Output valid JSON. No comments, no trailing commas, no markdown headings inside strings. Only inline `**bold**`, `*italic*`, `code` in prose.
+4. **One idea per section.** Write for teaching: hook → mechanism → example → interview use. The structured reference reuses the lesson as-is, so there is no second structured copy to keep in sync; the original full notes remain the independent archive.
+5. **Machine-valid shape.** Output valid JSON. No comments, no trailing commas, no markdown headings inside strings, and no `.md` links in rendered structured prose (lesson/question copy that ReferencePage renders directly — such a link would be dead there). The full-notes archive is Markdown and may link `.md` notes; the reader resolves relative `.md` links to `/notes/<target>`. Only inline `**bold**`, `*italic*`, `code` in structured prose.
 6. **Questions must be answerable aloud.** Model answers should be first-person, concrete, and 90–170 words for authored questions (richer for extracted bank answers).
 7. **Checks must test reasoning.** Wrong options should be plausible confusions, not obvious throwaways. Vary the position of the correct answer.
 8. **Accessibility.** Do not rely on color or "above/below" to make a point. Write descriptive titles and alt-free explanatory captions.
-9. **Stable ids.** Lesson ids come from `src/content/tracks.json`. Authored question ids use the lesson id, e.g. `q-<lessonId>-1` / `q-<lessonId>-2`. Validation rejects duplicates and unknown topic/track references.
+9. **Stable ids.** Lesson ids come from `src/content/tracks.json`. Authored question ids use the lesson id, e.g. `q-<lessonId>-1` / `q-<lessonId>-2`. Validation rejects duplicates, unknown topic/track references, missing or unknown bank `sourceTopicId`s, studio-backed topics with no backing content, catalog topics whose archive note is missing, and orphan notes.
+
+## Reference library — the hybrid shelf
+
+`src/data/topics.ts` catalogs all 91 topics with their archive note `path`; `src/studio/content.ts` classifies each topic as studio-backed or archive-only; `src/studio/reference.ts` resolves each studio-backed topic against lessons and bank questions; `src/studio/ReferencePage.tsx` renders the structured reading view; `src/studio/ArchivePage.tsx` renders the full notes for any topic from its markdown source.
+
+### Two layers: studio-backed vs archive-only
+
+| | Studio-backed (20) | Archive-only (71) |
+| --- | --- | --- |
+| Composition | 18 lesson-backed topics (covering all 19 lessons; `arrays` carries two) + 2 AI bank-backed topics (`ai-interview-questions` 48 qs, `ai-production-questions` 25 qs) | Every catalog topic that is not one of the 20 pinned studio ids — Basics (3), Career (1), and the archive-only topics in DSA (7), LLD (4), Frontend (7), HLD (21) and AI (28) |
+| `isStudioTopic(id)` | `true` (has lessons or bank questions) | `false` (no lessons, no bank questions) |
+| `#/reference/:id` | Structured reference (`ReferencePage`) | Full-notes archive (`ArchivePage`) |
+| `#/notes/:id` | Full-notes archive (`ArchivePage`) — the original note | Full-notes archive (`ArchivePage`) |
+| Library actions | Lesson-backed: **Study lesson** + **Reference** + **Full notes**; bank-backed: **Reference** + **Full notes** | **Read full notes** |
+| Library badge | `N studio lessons` (or `N bank questions`) + `Full notes` | `Original notes` |
+
+`STUDIO_TOPIC_IDS` (20) and `ARCHIVE_TOPIC_IDS` (71) are exported from `src/studio/content.ts`; the validator pins the exact 20 studio ids so the split cannot drift.
+
+### Topic resolution
+
+- **Structured reference — lesson-backed (18).** A lesson names its topic with `topicId`; the structured entry renders every lesson that points at it, in catalog order. `arrays` renders both `two-pointers` and `sliding-window`; every other lesson-backed topic renders one lesson.
+- **Structured reference — bank-backed (2).** Every bank question names its topic with a required `sourceTopicId`; the structured entry groups those questions by `section`, in source order. `ai-interview-questions` renders all 48 questions and `ai-production-questions` renders all 25. Both are AI topics in the `Interview Practice` section.
+- **Mixing is supported by the model** (bank-linked topics must be AI), but the validator requires every catalog topic to be exactly one of lesson-backed, bank-backed or archive-only. In the current catalog the sets are disjoint: the 18 lesson topics have no bank questions, the 2 bank topics have no lessons, and no archive-only topic has either.
+- **Full notes — every topic (91).** Every catalog topic has a `path` to its markdown note: `content/*.md` (88), `graphs/graph-notes.md` (1), or `scripts/sources/ai-*.md` (2). `fetchTopicContent(topic)` lazy-loads the markdown as a raw string through `import.meta.glob` over those three roots (`assetsInclude: ['**/*.md']` in `vite.config.ts`) and falls back to `fetch(topic.path)` if a note is not in the bundle. `docs/` markdown is outside the glob and is never bundled. `ArchivePage` renders the note with `MarkdownViewer`.
+- **`.md` cross-links inside full notes.** Relative `.md` links (e.g. `[RAG](ai-rag.md)`, `[guide](ai-staff-llm-inference.md)`) are intercepted by `MarkdownViewer` (it matches links whose href ends in `.md` and is not an absolute URL) and resolved by `findTopicByMarkdownPath(path)` — basename lookup against each catalog topic's `path`, stripping `#`/`?` — then routed to `paths.notes(id)`, so an internal link stays in the full-notes layer even when the target is studio-backed. External URLs (including GitHub `.md` URLs) are left to the browser. In-page `#` anchors scroll within the note. There are **no `.md#fragment` links** among the 91 notes (0 of the 800), and because the interceptor requires the href to end in `.md`, a fragment form would not be intercepted today even though `findTopicByMarkdownPath` strips `#`/`?`; keep to the plain `[label](note.md)` form (or extend the interceptor) if you ever need a fragment. The validator's `.md`-link rejection applies only to structured prose rendered by ReferencePage, never to archive markdown. Across the 91 notes there are **800 `.md` links: 797 internal links (catalog note targets) and 3 external GitHub README links (2 distinct URLs)**; the validator does not statically verify archive link targets — the internal 797 all resolve by basename today (QA/content-audit), and a note link to an unmapped basename would simply be left to the browser. The one intentional cleanup in `scripts/sources/ai-interview-questions.md` removed a single internal link (`ai-staff-llm-inference.md`), which is why HEAD had 801.
+- **Archive-only topics are full-notes only.** They have no lessons or bank questions, so they are not resolved by `reference.ts`; the archive page states that honestly and points to the structured shelf and guided tracks. Unknown ids are not resolved by either reader's data lookup.
+
+### Routing and page selection
+
+`src/studio/router.ts` parses the hash; `StudioApp.tsx` picks the page.
+
+| Hash | Route | Renders |
+| --- | --- | --- |
+| `#/library` | `library` | Library: 91 topics across 7 disciplines, search + filters |
+| `#/reference/:id` | `reference` | `isStudioTopic(id) ? <ReferencePage/> : <ArchivePage/>` — structured reference for the 20 studio-backed topics; full notes for the 71 archive-only topics; unknown id → `ArchivePage` not-found |
+| `#/notes/:id` | `notes` | `<ArchivePage/>` — full notes for any of the 91 topics (including studio-backed); unknown id → `ArchivePage` not-found |
+| `#/notes` or `#/notes/` | `library` | Bare path falls back to the Library |
+| `#/reference` or `#/reference/` | `library` | Bare path falls back to the Library |
+| `#:id` (legacy raw hash) | `reference` | Any of the 91 catalog ids → the canonical reference behaviour (`studio-backed` → structured, `archive-only` → full notes). Unknown raw hash → `today`, hash left in place |
+| `#/interview/session` with no in-memory round | — | Falls back to the mock setup |
+
+`paths.reference(topicId)`, `paths.notes(topicId)` and the rest of `paths` live in `router.ts`. `StudioApp` sets the document title (`Reference` / `Full notes`), and `Shell` marks **Library** active for `library`, `reference` and `notes` (the mobile bottom nav includes a Library tab) with the route context titled to the topic.
+
+### What the readers render
+
+**Structured ReferencePage (20 studio-backed topics).** The page opens with the topic header (eyebrow `Reference · {category}[ · {section}]`, topic title, honest counts built from N lessons and/or N bank questions, badge), a **"Read the original full notes"** button (`#/notes/:id`) in the header and a matching link in the footer, and a guided-lesson strip and/or question-bank strip (with Answer-lab and Practice links). For each lesson: the mental model, every section (body, bullets, callout, visual block), the interview lens, retrieval checks (correct option marked with text and styling, plus the explanation), recall cards and authored interview questions with model answers. Linked bank questions render grouped by section with the prompt, the source title when it differs from the prompt, tags, difficulty and minutes pills, model answer, deeper notes, follow-up twists and red flags (where present). Entries link back to the guided lesson, the answer lab or practice; the footer lists every reference topic and guided track plus the full-notes link. An "On this page" TOC is generated from the resolved entries, sits in a sticky aside above 1240px, and collapses into an expandable control at 1240px and below; in-page jumps scroll to the anchor (`scrollIntoView`) instead of changing the hash route.
+
+**ArchivePage / full-notes reader (all 91 at `/notes/:id`; 71 archive-only at `/reference/:id`).**
+
+- A light day/night studio shell: back link to the Library; eyebrow `Full notes · {category}[ · {section}]`; the topic `h1` and a descriptive sub line; badge when present.
+- A **studio strip**: lesson-backed topics show "Prefer the guided version?" with links to each guided lesson and to the structured reference; bank-backed topics show the question count with **Open structured reference**, **Rehearse in the Answer lab** and **Open Practice**; archive-only topics show the honest "No structured studio reference for this topic yet — the original full notes are below" note with links to the structured shelf and guided tracks.
+- The restored **dark reading slab** `.reader-archive[data-theme="midnight"]`: toolbar (pill "Full notes", topic title, "Long read · original notes", and a **Structured reference** link when studio-backed); loading, error (with a **Try again** retry) and empty states; then `MarkdownViewer`, which renders the full markdown with Markdown/Mermaid/KaTeX/highlight.js. The slab stays dark in both modes: the `midnight` token block in `src/index.css` mirrors the studio night tokens, while `html[data-mode='day'] .reader-archive` in `archive-reader.css` maps it to the studio's pine/cream dark-panel palette (lightened orange `#ff9b75` for AA on pine). Mermaid nodes/labels across flowchart, state, sequence, class, gantt and xy-chart diagrams, hljs base ink, checkboxes and the feed/copy accents consume those tokens, and the day/night Mermaid config re-renders on a theme toggle:
+  - **Mermaid** diagrams (`pre code.language-mermaid`) become `.mermaid-wrapper` figures with an inline toolbar (zoom in/out, reset, expand) and an enhanced `DiagramLightbox` viewer (zoom, fit, actual size);
+  - **KaTeX** renders real `$…$` inline and `$$…$$` display math on 12 notes (11 HLD notes + `frontend-newsfeed`; 199 `.katex`). The legacy inline tokenizer can misread **currency pairs** as math on 3 notes / 4 spans (`ai-inference-napkin-math` ×2, `lld-parking-lot` ×1, `ai-inference-system-design` ×1) — a pre-existing legacy-reader limitation documented in the README (F-1); `ai-inference-napkin-math` itself contains no LaTeX, so its 2 `.katex` are those false positives;
+  - **highlight.js** highlights all other code blocks, with a local GitHub-dark theme and **copy** buttons; consecutive language-labelled code blocks (`**Python**`, `**C++**`, `**TypeScript**`, …) are grouped into **code tabs**;
+  - GFM **task-list checkboxes** are interactive and persisted per topic under `topic-checklist:<topicId>`;
+  - Markdown tables render inside the slab; `.md` cross-links navigate via `findTopicByMarkdownPath`; in-page `#` anchors scroll within the note;
+  - `NewsFeedInteractive` replaces the article for the three feed topics (`newsfeed`, `hld-design-news-feed`, `hld-design-instagram`) when the **Interactive Feed & Image Uploader** view is active (the default); the **System Design Notes & Calculations** toggle shows the markdown article. Other topics have no toggle.
+- An "On this page" TOC built from the headings `MarkdownViewer` extracts (`h2` entries, falling back to `h3`; the markdown "Table of contents" heading is excluded) with an active scroll-spy state. It is sticky beside the slab on desktop and hidden below 1200px (legacy responsive behaviour). `TableOfContents.tsx` is restored alongside the legacy components; the archive page builds this sticky TOC from the extracted headings.
+- Footer links back to all reference topics, the structured reference (when studio-backed), and guided tracks. Changing topic scrolls to the top.
+
+### Library, search and shell
+
+- **Library display.** The Library groups all 91 topics by the seven categories in `CATEGORY_ORDER` — Basics (3), DSA (10), LLD (7), Frontend (10), HLD (25), AI (35), Career (1) — with search and discipline filters (counts on each filter). HLD's two sections render as subsection headings (`Fundamentals & Building Blocks` 13, `Real-World Interview Questions` 12); AI's six sections render as subsection headings (`Start Here` 2, `Model Foundations` 4, `LLM Apps & Agents` 6, `Quality & Production` 4, `Learning: AI Inference Infra` 15, `Interview Practice` 4); a single-section category flattens its lone heading, and a category without section order renders flat. Search matches title, category, section, id, associated lesson titles and bank label. Result rows show the category blurb, section and a source label (`Also in <track>`, `<category> question bank`, `Original deep-dive note`), the topic badge plus a `N studio lessons` / `N bank questions` / `Original notes` badge (and a `Full notes` badge for studio-backed rows), and the actions listed above. Studio-backed titles go to `#/reference/:id`; archive-only titles go to `#/notes/:id`.
+- **SearchPalette.** Quick actions (Today, Recall, Mock room, Reference library — "All 91 topics — structured references + original full notes") plus grouped results: Lessons, Tracks, **Reference** (studio-backed topics, `#/reference/:id`, subtitle `… · structured reference`), **Full notes** (archive-only topics, `#/notes/:id`, subtitle `… · original deep dive`) and Interview questions. The palette caps each group for display; every topic remains searchable by title, category, section, id, lesson titles and bank label.
+- **Shell.** Rail/topbar context for `reference` and `notes` shows section `Library` and the topic title (falling back to `Reference` / `Full notes`); Library is active on `library`, `reference` and `notes`; page titles are set in `StudioApp` (`library: 'Reference library'`, `reference: 'Reference'`, `notes: 'Full notes'`).
+
+### Build, assets and screenshots
+
+- **Markdown bundling:** `vite.config.ts` sets `assetsInclude: ['**/*.md']` and separates `vendor-mermaid`, `vendor-highlight`, `vendor-react` and `vendor-lucide` chunks; `fetchTopicContent`'s glob over `content/**`, `graphs/**` and `scripts/sources/*.md` makes each of the 91 notes a lazy raw chunk. The current palette-pass build has **173 assets** (112 JS): 91 markdown chunks, 4 vendor chunks, `index` JS/CSS, 16 Mermaid dynamic/runtime chunks, KaTeX fonts and the local highlight CSS; entry JS `index-B__q7CKK.js` is **1,249.76 kB (376.39 kB gzip)**, entry CSS `index-BzXOamlK.css` is **404.13 kB (70.10 kB gzip)**. An independent clean build reproduces both entry assets byte-for-byte. `dist/index.html` carries the updated meta descriptions; the highlight.js theme is local (no highlight CDN). (The Round-2 QA builds used `index-DtIMqnnY.js` / `index-BSGvsIP_.css` before the palette pass.)
+- **CSS determinism:** `src/index.css` is the full legacy reader sheet restored from HEAD (markdown typography, Mermaid, KaTeX) with the `midnight` token block re-pointed to the studio night palette and the global scrollbar/task-checkbox details mapped back to studio tokens **plus** a Tailwind source-scope at the top — `@import "tailwindcss" source(none); @source "./"; @source "../index.html";` — and `.qa-tools/` is in `.gitignore` and removed before hand-off. Tailwind therefore scans only app sources and `index.html`; docs/QA/report prose can never inject utilities, and the CSS no longer depends on what scratch or report files are in the worktree. (The earlier QA build's 404.1 kB CSS included 20 dead docs-derived utilities; the final clean build drops the dead utility selectors — 0 app selectors missing — and served CSS/JS match an independent build byte-for-byte. Note: the content-audit parity table predates this post-QA source-scope edit and the later midnight-palette pass; all notes and runnable code files remain byte-identical to HEAD, and among the five legacy reader components `MarkdownViewer.tsx` (day/night Mermaid mode + extended diagram variables), `NewsFeedInteractive.tsx` (tokenized accent classes) and `themes.ts` (day/night Mermaid entries, extended diagram palettes and `midnight` metadata) changed for the palette pass, while `TableOfContents.tsx` and `DiagramLightbox.tsx` remain unchanged.)
+- **Screenshots:** `docs/screenshots/` has **38 PNGs** — 16 refreshed/added in Round 2 (13 refreshed for the hybrid copy + 3 new full-notes captures: `desktop-day-full-notes.png`, `desktop-night-full-notes.png`, `mobile-day-full-notes.png`), plus 22 unchanged studio captures. The three full-notes captures were refreshed again after the midnight-palette pass to show the studio-matched slab. Reports: [reference-library-hybrid-qa.md](reference-library-hybrid-qa.md), [reference-library-hybrid-visual-qa.md](reference-library-hybrid-visual-qa.md), [reference-library-hybrid-content-audit.md](reference-library-hybrid-content-audit.md).
+
+### Reading precedence and fallbacks
+
+The structured reader is a deterministic view of the JSON, not a second copy of it. A few fields resolve through documented fallbacks:
+
+- **Difficulty pill:** `difficultyLabel` → `difficulty` → `Core`. 14 bank questions carry a label (e.g. `Core/Senior`, `Senior/Staff`); the base `difficulty` enum is the fallback and the value filters and mock selection use.
+- **Minutes pill:** `minutesLabel` → `"<minutes> min"` (or `"<minutes> min answer"` on the interview lens) → hidden / `"Timed answer"`. All 73 bank questions carry a label (e.g. `5–7 min`, `35–40 min`); authored questions use numeric `minutes`.
+- **Bank group heading:** `section` → `source` → `collection` → `"Interview bank"`. `collection` is runtime-derived by `src/studio/content.ts` (`section || source || 'Interview bank'`), not a raw JSON field. Every bank question currently has a `section`, so `source`/`collection` never display; `source` is still `.md`-guarded because it can become a heading.
+- **Bank question title:** shown only when it differs from the prompt. Four bank entries reuse the prompt as their heading, so the title is skipped there rather than printing the same sentence twice.
+- **Omitted in Reference, shown elsewhere:** bank `relatedReading` (205 markdown-link entries pointing at 17 archive files — all now present in the restored full-notes layer) is never rendered; `source` is provenance plus a heading fallback (currently never displayed, since every bank question has a `section`); authored `hints` are the "Need a nudge?" reveal in the Answer lab and mock room only; authored `source: "curated"` is provenance. `followUps` and `redFlags` render where present — the three design prompts have neither. `sourceTopicId` is resolution metadata, not display.
+
+### What the validator enforces
+
+`scripts/validate-content.mjs` gates both the content layers and the hybrid reference shelf. Alongside the track, lesson, card, question, visual and check checks, it enforces:
+
+- **Catalog shape:** 91 topics parsed from a flat `TOPIC_META` array of `{ id, title, category, section?, path, badge? }` object literals (no nested braces; comments/string contents masked for static guards, so a title containing text like `path:` or `TOPIC_META.push` is harmless); the allow-list also accepts an optional `description` (`Topic.description` in `src/types.ts` and the local `TopicMeta` interface both declare it; currently unused in the catalog); duplicate ids rejected; every category is one of `Basics`, `DSA`, `LLD`, `Frontend`, `HLD`, `AI`, `Career`; `CATEGORY_ORDER` is exactly that seven-category order; `CATEGORY_SECTION_ORDER` configures exactly HLD (`Fundamentals & Building Blocks`, `Real-World Interview Questions`) and AI (the six sections above), with the full member lists pinned;
+- **Section rules:** every `HLD` and `AI` topic carries a `section` listed in `CATEGORY_SECTION_ORDER`; a stray `section` on any other category is rejected;
+- **Archive note path:** every topic's `path` is a non-empty markdown path under `content/`, `graphs/` or `scripts/sources/` (no `..`) and the file must exist on disk; the two bank topics must point at `scripts/sources/ai-interview-questions.md` and `scripts/sources/ai-production-interview-questions.md`; graph notes must be `graphs/graph-notes.md`; `scripts/sources/` may hold only the two bank notes;
+- **Archive inventory and orphan checks:** 91 distinct catalog note paths = 88 under `content/` + 1 graph note + 2 bank sources; the markdown discovered under those roots is exactly 91 notes (88 content + 1 graph + 2 bank sources), and every discovered note must be mapped by a catalog topic (orphans rejected);
+- **Studio/archive split:** every catalog topic is **exactly one** of lesson-backed (>0 lessons), bank-backed (>0 bank questions) or archive-only (neither); bank-backed topics must be `AI` and must not also have lessons; the exact 20 studio ids are pinned (`EXPECTED_STUDIO_TOPIC_IDS`) and the split is checked in both directions — a pinned studio id losing its backing, or a topic gaining backing without being in the pinned set, fails as split drift; lesson-backed topic categories match their track's `shortTitle` (`DSA`, `LLD`, `HLD`, `AI`, `Frontend`);
+- **Backing:** every lesson's `topicId` exists in the catalog; every bank question's required `sourceTopicId` exists in the catalog; every catalog topic is readable from its archive note and classified; never both lesson- and bank-backed;
+- **Counts pinned:** 91 reference topics, 20 studio-backed (18 lesson-backed + 2 bank-backed), 71 archive-backed; 88 content notes, 1 graph note, 2 bank notes; 48 questions on `ai-interview-questions` and 25 on `ai-production-questions`; 19 lessons (in track files and mapped in `tracks.json`), 38 authored questions, 73 bank questions, 111 recall cards and 111 unique question ids across authored + extracted content;
+- **Validator gaps (F-7, none fails today):** per-category and per-subgroup counts are **not** asserted — the Library facts 3/10/7/10/25/35/1 and HLD 13/12, AI 2/4/6/4/15/4 are checked by QA/content-audit, not by the validator; a topic moved between two valid categories (or between valid HLD/AI sections) would pass validation and silently drift those counts. Adding `EXPECTED_CATEGORY_COUNTS` / `EXPECTED_SECTION_COUNTS` assertions is the recommended follow-up. Also not statically enforced: note-basename uniqueness (0 collisions today, but `findTopicByMarkdownPath` resolves by basename), archive `.md` link targets (797/797 resolve today), the `fetchTopicContent` glob roots (`content/**`, `graphs/**`, `scripts/sources/*.md`) and `assetsInclude` (currently correct), and `relatedReading` provenance targets (205/205 map to 17 existing notes);
+- **Catalog export parity:** `TOPICS` is the validated `TOPIC_META` array verbatim via exactly one `export const TOPICS: Topic[] = TOPIC_META;`; trimming, filtering, slicing or re-deriving fails, and a static write guard rejects array mutators, assignments (including `TOPIC_META.length = 0`), `Object.assign` / `defineProperty`, `Reflect` writes, `delete` and `++`/`--` on `TOPIC_META` / `TOPICS`;
+- **Keys allow-listed:** topics, lessons, sections, visuals (and their sub-objects), callouts, lenses, checks, cards, authored questions and bank questions each accept only their documented keys — a typo like `promse` or `relatdReading` fails instead of silently dropping content. The topic allow-list includes `path` (and the optional `description` on `Topic`); bank questions additionally allow `sourceTopicId`, `section` and `relatedReading`; runtime-only fields (`origin`, `collection`, `trackId`, `lessonId`, …) are not allowed in JSON;
+- **Bank render-field shapes:** `title`, `section`, `source`, `minutesLabel` and `difficultyLabel` must be non-empty strings when present; `minutes` a finite number; `difficulty` one of `Core` / `Senior` / `Staff`; `relatedReading` an array of strings;
+- **`.md` links rejected only in structured prose:** lesson copy (title, kicker, promise, mental model, sections, callouts, lens, checks, cards), authored question fields, visual prose, bank `prompt` / `title` / `answer` / `deeper` / `followUps` / `redFlags`, and the bank `section` / `source` strings that become headings. `relatedReading` is metadata and exempt (it is still type-checked and not rendered). The archive markdown is exempt as a whole — it is markdown and its `.md` links are handled by `MarkdownViewer` + `findTopicByMarkdownPath`;
+- **Existing invariants:** one shared id space for the authored + extracted questions (no duplicates across the two), valid track/module/lesson references, exactly 3–5 sections, 2 checks, 2 authored questions and 3–6 cards per lesson, and valid visual/lens/check/card shapes.
+
+**Validator coupling.** The validator parses `src/data/topics.ts` statically, so a few spellings are part of the contract: keep `TOPIC_META` a flat `[...]` array of flat object literals (no nested braces, and no `}` inside topic strings), keep `CATEGORY_ORDER` exactly `['Basics', 'DSA', 'LLD', 'Frontend', 'HLD', 'AI', 'Career']`, keep the HLD/AI section names in `CATEGORY_SECTION_ORDER`, keep the export spelled `export const TOPICS: Topic[] = TOPIC_META;` exactly once with no later writes, and keep `CATEGORY_ORDER` / `CATEGORY_SECTION_ORDER` exported. Content counts are pinned by the `EXPECTED_*` constants at the top of the script; intentional growth means bumping the relevant pins — see [Adding content later](#adding-content-later).
+
+The summary lines report the archive and reference counts alongside the other counts:
+
+```
+Full-notes archive: 91 notes (88 content + 1 graph + 2 bank sources)
+Reference topics: 91 (20 studio-backed: 18 lesson-backed + 2 bank-backed; 71 archive-backed)
+```
 
 ## Fixed lesson map (source of truth: `src/content/tracks.json`)
 
-| Track | Lesson id | Topic id (deep dive) |
+| Track | Lesson id | Reference topic id |
 | --- | --- | --- |
 | DSA | `two-pointers` | `arrays` |
 | DSA | `sliding-window` | `arrays` |
@@ -144,10 +261,38 @@ Each file in `src/content/tracks/` is `{ "lessons": [Lesson, ...] }`. Track meta
 | Frontend | `newsfeed` | `newsfeed` |
 | Frontend | `collaborative-editing` | `google-docs` |
 
+`arrays` is the one lesson-backed topic with two lessons (`two-pointers`, `sliding-window`); every other lesson-backed topic has one. The 18 distinct topic ids in the right-hand column are exactly the lesson-backed catalog topics.
+
+Bank-backed reference topics (no lessons):
+
+| Reference topic id | Category | Section | Backing | Full-notes path |
+| --- | --- | --- | --- | --- |
+| `ai-interview-questions` | AI | Interview Practice | 48 extracted bank questions (45 Q&A + 3 design prompts) | `scripts/sources/ai-interview-questions.md` |
+| `ai-production-questions` | AI | Interview Practice | 25 extracted production-scenario questions | `scripts/sources/ai-production-interview-questions.md` |
+
+Reference topics by discipline (studio-backed vs archive-only):
+
+| Discipline | Topics | Lesson-backed | Bank-backed | Archive-only |
+| --- | --- | --- | --- | --- |
+| Basics | 3 | — | — | `python`, `cpp`, `uml` |
+| DSA | 10 | `arrays`, `binary-search`, `dynamic-programming` | — | `graphs`, `linkedlists`, `stacks-queues`, `heaps`, `backtracking`, `trees`, `tries` |
+| LLD | 7 | `solid-principles`, `oop`, `lld-rate-limiter` | — | `lld-problems`, `lld-parking-lot`, `lld-splitwise`, `lld-elevator-system` |
+| Frontend | 10 | `autocomplete`, `newsfeed`, `google-docs` | — | `design-system`, `solid-vue3`, `pinterest`, `rich-text-editor`, `design-tool`, `video-streaming`, `radio-framework` |
+| HLD | 25 | `hld-process`, `hld-caching`, `hld-cap`, `hld-messaging` | — | the other 21 (9 Fundamentals + 12 Real-World; the full section totals are 13 Fundamentals + 12 Real-World) |
+| AI | 35 | `ai-rag`, `ai-evaluation`, `ai-agents-workflows`, `ai-inference-life-of-a-call`, `ai-inference-kv-cache` | `ai-interview-questions`, `ai-production-questions` | the other 28 |
+| Career | 1 | — | — | `principal-fullstack` |
+| **Total** | **91** | **18** | **2** | **71** |
+
 Track files: `src/content/tracks/dsa.json`, `lld.json`, `hld.json`, `ai.json`, `frontend.json`. Each contains only that track's lessons.
+
+Archive note roots: `content/*.md` (88), `graphs/graph-notes.md` (1), `scripts/sources/ai-interview-questions.md` and `scripts/sources/ai-production-interview-questions.md` (2). Runnable code: `graphs/` has 3 implementations; the nine sample folders (`backtracking/`, `binary-search/`, `dp/`, `heaps/`, `linked-lists/`, `lld/`, `stacks-queues/`, `trees/`, `trie/`) hold 32 files (35 total).
 
 ## Adding content later
 
-- New lesson: add it to the track JSON, add its id to a module in `tracks.json`, then run `node scripts/validate-content.mjs`. No UI code changes are required: checks, cards, and questions become available to Learn, Practice, Interview, and Progress automatically.
-- New track: add metadata in `tracks.json`, a matching `tracks/<id>.json`, and a tone in `src/index.css`.
-- Existing markdown remains the reference layer. To retire it for a topic, author a lesson and set `topicId`; the Library will link it as a studio lesson.
+- **Expected counts are pinned.** `scripts/validate-content.mjs` asserts the current content shape: `EXPECTED_REFERENCE_TOPICS` (91), `EXPECTED_STUDIO_TOPICS` (20), `EXPECTED_LESSON_BACKED_TOPICS` (18), `EXPECTED_BANK_BACKED_TOPICS` (2), `EXPECTED_ARCHIVE_BACKED_TOPICS` (71), `EXPECTED_ARCHIVE_CONTENT_NOTES` (88), `EXPECTED_ARCHIVE_GRAPH_NOTES` (1), `EXPECTED_ARCHIVE_BANK_NOTES` (2), the exact `EXPECTED_STUDIO_TOPIC_IDS` list (20 ids), `EXPECTED_BANK_QUESTION_COUNTS` (`ai-interview-questions`: 48, `ai-production-questions`: 25), `EXPECTED_LESSONS` (19), `EXPECTED_AUTHORED_QUESTIONS` (38), `EXPECTED_BANK_QUESTIONS` (73), `EXPECTED_CARDS` (111) and `EXPECTED_UNIQUE_QUESTION_IDS` (111). Intentional growth means bumping every relevant constant — including 91/20/18/2/71 and, for a new studio topic, the `EXPECTED_STUDIO_TOPIC_IDS` set — alongside the content; otherwise validation fails loudly rather than letting the shelf drift.
+- **New lesson:** add it to the track JSON, add its id to a module in `tracks.json`, and point its `topicId` at a catalog topic (add the topic meta to `src/data/topics.ts` if it's a new topic, with its archive note `path`; bump the relevant `EXPECTED_*` pins — including studio/archive counts and the studio ID set if it becomes studio-backed). Run `npm run validate:content`. No UI code changes are required: checks, cards and questions become available to Learn, Practice, Interview, Progress, Search and the structured reference entry automatically, and the topic's original full note is served at `/notes/:id`.
+- **New studio-backed reference topic:** it must be backed by content first — a lesson with that `topicId`, or bank questions with a required `sourceTopicId` (bank-backed topics must be AI) — plus its topic meta with a full-note `path` and the note file. Studio-backed topics with no backing are rejected, and the topic must be added to `EXPECTED_STUDIO_TOPIC_IDS` for the split to hold.
+- **New archive-only topic:** add its entry to `TOPIC_META` with `id`, `title`, `category`, optional `section` (HLD/AI only), `path` and optional `badge`; add the markdown note under `content/` (or extend `graphs/` / the bank sources), then bump `EXPECTED_REFERENCE_TOPICS` and `EXPECTED_ARCHIVE_BACKED_TOPICS` (and the content/graph/bank note pin for the root you used). No lesson or bank backing is needed; the Library will list it with **Read full notes**, and `/reference/:id` / `/notes/:id` will render the archive page. Archive notes may use `.md` cross-links; all targets must resolve by basename to a catalog note.
+- **New bank topic / refresh the AI bank:** add or edit the raw markdown under `scripts/sources/`; update `SOURCES` in `scripts/extract-questions.mjs` with the matching `sourceTopicId`; run `npm run extract:questions`; add the topic meta to `TOPIC_META` with `path: 'scripts/sources/<file>.md'`; bump `EXPECTED_BANK_QUESTION_COUNTS`, `EXPECTED_BANK_QUESTIONS` (and the studio ID/archive pins as appropriate; `EXPECTED_ARCHIVE_BANK_NOTES` if a third source is added); run the validator. Every extracted question must carry a `sourceTopicId` that resolves to a catalog topic. The source file is the bank topic's full note.
+- **New track:** add metadata in `tracks.json`, a matching `tracks/<id>.json` and a tone (the `.tone-*` token sets in `src/studio/studio.css`). A new discipline also needs its category in `src/types.ts`, `src/data/topics.ts` (`CATEGORY_ORDER` / `CATEGORY_SECTION_ORDER`) and `EXPECTED_CATEGORIES` / `EXPECTED_SECTION_ORDER` in the validator; the validator pins `CATEGORY_ORDER` to exactly seven categories today, so adding a discipline means updating both together.
+- **Removing or retiring a note:** remove its catalog topic (or re-point it) and bump the pins; a missing `path` or an unmapped markdown file fails validation. Studio-backed topic ids must keep a readable full-note path; if you remove a studio topic, update `EXPECTED_STUDIO_TOPIC_IDS`, the backing lesson/bank content and the pins together. The archive is restored by design, so there is no separate "retired notes" state — every note in the three archive roots is expected to be catalogued.

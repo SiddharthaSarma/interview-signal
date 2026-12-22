@@ -12,7 +12,8 @@ export type Route =
   | { page: 'interview'; live: boolean }
   | { page: 'progress' }
   | { page: 'library' }
-  | { page: 'reference'; topicId: string };
+  | { page: 'reference'; topicId: string }
+  | { page: 'notes'; topicId: string };
 
 const topicIds = new Set(TOPICS.map((topic) => topic.id));
 
@@ -20,7 +21,9 @@ export function parseHash(hash: string): Route {
   const raw = hash.replace(/^#/, '');
   if (!raw || raw === '/') return { page: 'today' };
 
-  // Legacy topic hashes such as #arrays keep working and open the deep-dive reference.
+  // Legacy topic hashes such as #arrays keep working for all 91 topics. They open
+  // the canonical reference route: studio-backed topics render the structured
+  // reference, archive-only topics render their original full notes (StudioApp).
   if (!raw.startsWith('/')) {
     if (topicIds.has(raw)) return { page: 'reference', topicId: raw };
     return { page: 'today' };
@@ -56,8 +59,13 @@ export function parseHash(hash: string): Route {
     case 'library':
       return { page: 'library' };
     case 'reference':
-      if (second && topicIds.has(second)) return { page: 'reference', topicId: second };
-      return { page: 'library' };
+      // Known ids open the reference reader; unknown ids still open it so the
+      // page's not-found state renders instead of falling back to the library.
+      return second ? { page: 'reference', topicId: second } : { page: 'library' };
+    case 'notes':
+      // Full notes work for every topic: studio-backed topics show the original
+      // deep dive, and archive-only topics have no other view.
+      return second ? { page: 'notes', topicId: second } : { page: 'library' };
     default:
       return { page: 'today' };
   }
@@ -111,4 +119,5 @@ export const paths = {
   progress: '/progress',
   library: '/library',
   reference: (topicId: string) => `/reference/${topicId}`,
+  notes: (topicId: string) => `/notes/${topicId}`,
 };

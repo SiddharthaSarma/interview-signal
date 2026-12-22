@@ -371,8 +371,8 @@ const LessonView: React.FC<{ lesson: StudioLesson }> = ({ lesson }) => {
                 <span className="after-card-icon" aria-hidden="true"><FileText size={20} /></span>
                 <div>
                   <p className="eyebrow">Go deeper</p>
-                  <h3>Read the full reference notes</h3>
-                  <p>{lesson.sourceTopic.title} · the complete guide behind this lesson, with every code sample and table.</p>
+                  <h3>Reference &amp; full notes</h3>
+                  <p>{lesson.sourceTopic.title} · the structured reference for this lesson, with its original deep-dive note (code samples, tables, diagrams) one click away.</p>
                 </div>
                 <ArrowUpRight size={18} className="after-card-arrow" aria-hidden="true" />
               </a>
