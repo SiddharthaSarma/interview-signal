@@ -1796,11 +1796,143 @@ html[data-mode='night'] .rating-tone--easy {
   background: var(--tone-strong, var(--signal));
 }
 
-.scratchpad-head span {
+.scratchpad-head-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin-left: auto;
+}
+
+.scratchpad-head .scratchpad-privacy {
   font-size: 10px;
   line-height: 1.5;
   letter-spacing: 0.01em;
   color: var(--muted);
+}
+
+.scratchpad-voice-btn {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 5px;
+  padding: 7px 10px 7px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.scratchpad-voice-btn svg {
+  flex-shrink: 0;
+}
+
+.scratchpad-voice-btn:hover:not(:disabled) {
+  border-color: var(--tone-strong, var(--signal));
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+
+.scratchpad-voice-btn:focus-visible {
+  outline: 2.5px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.scratchpad-voice-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.scratchpad-voice-btn.is-listening {
+  border-color: var(--tone-border, var(--signal-border));
+  background: var(--tone-soft, var(--signal-soft));
+  color: var(--ink);
+}
+
+.scratchpad-voice-btn.is-listening svg {
+  color: var(--tone-strong, var(--signal));
+}
+
+.scratchpad-voice-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  padding: 9px 18px 10px;
+  border-bottom: 1px dashed var(--line);
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--ink-soft);
+  transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.scratchpad-voice-status:empty {
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  border-bottom: 0;
+}
+
+.scratchpad-voice-status.is-listening {
+  background: var(--tone-soft, var(--signal-soft));
+  color: var(--ink);
+}
+
+.scratchpad-voice-status.is-error {
+  border-bottom-color: var(--danger-border);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.scratchpad-voice-status.is-muted {
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.scratchpad-voice-dot {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: var(--tone-strong, var(--signal));
+  animation: scratchpadVoicePulse 1.3s ease-in-out infinite;
+}
+
+.scratchpad-voice-copy {
+  min-width: 0;
+}
+
+.scratchpad-voice-interim {
+  min-width: 0;
+  font-family: var(--font-display);
+  font-style: italic;
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+@keyframes scratchpadVoicePulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.78);
+  }
 }
 
 .scratchpad textarea {
@@ -2898,8 +3030,25 @@ html[data-mode='night'] .rating-tone--easy {
     padding: 11px 14px 10px;
   }
 
-  .scratchpad-head span {
+  .scratchpad-head-tools {
+    width: 100%;
+    justify-content: flex-start;
+    margin-left: 0;
+  }
+
+  .scratchpad-head .scratchpad-privacy {
+    flex: 1 1 130px;
+    min-width: 0;
     font-size: 9.5px;
+  }
+
+  .scratchpad-voice-status {
+    padding: 8px 14px 9px;
+  }
+
+  .scratchpad-voice-btn {
+    min-height: 34px;
+    padding: 8px 11px 8px 9px;
   }
 
   .scratchpad textarea {
@@ -3486,6 +3635,15 @@ html[data-mode='night'] .rating-tone--easy {
     padding: 10px 12px 9px;
   }
 
+  .scratchpad-head-tools {
+    gap: 6px 8px;
+  }
+
+  .scratchpad-voice-status {
+    padding: 8px 12px 9px;
+    font-size: 10.5px;
+  }
+
   .scratchpad textarea {
     padding: 11px 12px 13px;
   }
@@ -3530,7 +3688,8 @@ html[data-mode='night'] .rating-tone--easy {
 
 @media (prefers-reduced-motion: reduce) {
   .caught-up-orbit,
-  .answer-timer.is-over svg {
+  .answer-timer.is-over svg,
+  .scratchpad-voice-dot {
     animation: none;
   }
 
@@ -3551,6 +3710,8 @@ html[data-mode='night'] .rating-tone--easy {
   .score-btn-icon,
   .score-btn-arrow,
   .answer-prep-primary .btn-ink,
+  .scratchpad-voice-btn,
+  .scratchpad-voice-status,
   .scope-pill {
     transition: none;
   }

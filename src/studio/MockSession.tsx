@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,6 +20,12 @@ import { paths } from './router';
 import { trackIcon } from './icons';
 import { ProgressRing, RichText } from './ui';
 import { ModelAnswer } from './ModelAnswer';
+import {
+  ScratchpadVoiceButton,
+  ScratchpadVoiceStatus,
+  appendDictatedText,
+  useVoiceInput,
+} from './voice-input';
 import type { AnswerRating, MockItem, StudioQuestion } from './types';
 
 interface MockSessionProps {
@@ -87,6 +93,11 @@ export const MockSession: React.FC<MockSessionProps> = ({ mock }) => {
 
   const current: StudioQuestion | undefined = questions[index];
   const finishedRef = finished;
+  const appendDictation = useCallback((text: string) => {
+    setNotes((previous) => appendDictatedText(previous, text));
+  }, []);
+  const voice = useVoiceInput({ onTranscript: appendDictation });
+  const voiceStatusId = `mock-scratchpad-voice-${current?.id ?? 'none'}`;
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -100,13 +111,20 @@ export const MockSession: React.FC<MockSessionProps> = ({ mock }) => {
     return () => window.clearInterval(timer);
   }, [revealed, finished, current, limit]);
 
+  // Dictation belongs to one unrevealed attempt; stop it when the prompt moves on.
+  useEffect(() => {
+    voice.stop();
+  }, [current?.id, revealed, finished, voice.stop]);
+
   const reveal = () => {
+    voice.stop();
     setSecondsUsed(elapsed);
     setRevealed(true);
   };
 
   const rate = (rating: AnswerRating) => {
     if (!current) return;
+    voice.stop();
     const item: MockItem = { questionId: current.id, rating, seconds: secondsUsed };
     const nextItems = [...items, item];
     setItems(nextItems);
@@ -365,8 +383,12 @@ export const MockSession: React.FC<MockSessionProps> = ({ mock }) => {
             <div className="scratchpad">
               <div className="scratchpad-head">
                 <label htmlFor={`mock-scratchpad-${current?.id}`}>Your scratchpad</label>
-                <span>Private to this attempt · not saved</span>
+                <div className="scratchpad-head-tools">
+                  <span className="scratchpad-privacy">Private to this attempt · not saved</span>
+                  <ScratchpadVoiceButton voice={voice} statusId={voiceStatusId} />
+                </div>
               </div>
+              <ScratchpadVoiceStatus voice={voice} id={voiceStatusId} />
               <textarea
                 id={`mock-scratchpad-${current?.id}`}
                 value={notes}

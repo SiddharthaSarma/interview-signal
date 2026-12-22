@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -26,6 +26,12 @@ import { paths } from './router';
 import { trackIcon } from './icons';
 import { RichText } from './ui';
 import { ModelAnswer } from './ModelAnswer';
+import {
+  ScratchpadVoiceButton,
+  ScratchpadVoiceStatus,
+  appendDictatedText,
+  useVoiceInput,
+} from './voice-input';
 import type {
   AnswerRating,
   StudioQuestion,
@@ -223,6 +229,11 @@ const AnswerSession: React.FC<AnswerSessionProps> = ({ initialQueue, mode, track
 
   const finished = index >= queue.length;
   const current = queue[index];
+  const appendDictation = useCallback((text: string) => {
+    setNotes((previous) => appendDictatedText(previous, text));
+  }, []);
+  const voice = useVoiceInput({ onTranscript: appendDictation });
+  const voiceStatusId = `scratchpad-voice-${current?.id ?? 'none'}`;
   const tone = track?.tone ?? 'orange';
   const suggestedSeconds = (current?.minutes ?? 5) * 60;
   const totalQueueSeconds = queue.reduce((sum, q) => sum + (q.minutes ?? 5) * 60, 0);
@@ -236,6 +247,11 @@ const AnswerSession: React.FC<AnswerSessionProps> = ({ initialQueue, mode, track
     const timer = window.setInterval(() => setSeconds((prev) => prev + 1), 1000);
     return () => window.clearInterval(timer);
   }, [revealed, finished, current]);
+
+  // Dictation belongs to one unrevealed attempt; stop it when the prompt moves on.
+  useEffect(() => {
+    voice.stop();
+  }, [current?.id, revealed, finished, voice.stop]);
 
   if (queue.length === 0) {
     return (
@@ -251,6 +267,7 @@ const AnswerSession: React.FC<AnswerSessionProps> = ({ initialQueue, mode, track
   }
 
   const resetForNext = () => {
+    voice.stop();
     setRevealed(false);
     setSeconds(0);
     setNotes('');
@@ -455,8 +472,12 @@ const AnswerSession: React.FC<AnswerSessionProps> = ({ initialQueue, mode, track
             <div className="scratchpad">
               <div className="scratchpad-head">
                 <label htmlFor={`scratchpad-${current.id}`}>Your scratchpad</label>
-                <span>Private to this attempt · not saved</span>
+                <div className="scratchpad-head-tools">
+                  <span className="scratchpad-privacy">Private to this attempt · not saved</span>
+                  <ScratchpadVoiceButton voice={voice} statusId={voiceStatusId} />
+                </div>
               </div>
+              <ScratchpadVoiceStatus voice={voice} id={voiceStatusId} />
               <textarea
                 id={`scratchpad-${current.id}`}
                 value={notes}
@@ -497,7 +518,14 @@ const AnswerSession: React.FC<AnswerSessionProps> = ({ initialQueue, mode, track
                 <button type="button" className="text-btn" onClick={skip}>
                   Skip this question <ArrowRight size={14} aria-hidden="true" />
                 </button>
-                <button type="button" className="btn btn-ink btn-lg" onClick={() => setRevealed(true)}>
+                <button
+                  type="button"
+                  className="btn btn-ink btn-lg"
+                  onClick={() => {
+                    voice.stop();
+                    setRevealed(true);
+                  }}
+                >
                   <Eye size={17} aria-hidden="true" /> Reveal model answer
                 </button>
               </div>
