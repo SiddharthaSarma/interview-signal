@@ -8,6 +8,8 @@
     "build": "vite build",
     "lint": "tsc --noEmit",
     "validate:content": "node scripts/validate-content.mjs",
+    "validate:lld": "node scripts/validate-lld-notes.mjs",
+    "validate:hld": "node scripts/validate-hld-notes.mjs",
     "extract:questions": "node scripts/extract-questions.mjs"
   },
   "dependencies": {

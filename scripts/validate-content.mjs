@@ -27,9 +27,9 @@ const readJson = (path) => {
 // ---------------------------------------------------------------------------
 // Reference catalog — parsed from src/data/topics.ts (the source of truth).
 //
-// HYBRID SHELF: all 91 original deep-dive topics are catalogued. 20 are
+// HYBRID SHELF: all 108 deep-dive topics are catalogued. 20 are
 // studio-backed (18 lesson-backed covering 19 lessons + 2 AI bank-backed) and
-// keep the structured reference reader; the other 71 are archive-only and open
+// keep the structured reference reader; the other 88 are archive-only and open
 // their original full notes. Every topic's archive markdown note must exist.
 // ---------------------------------------------------------------------------
 const topicsSource = readFileSync(join(root, 'src/data/topics.ts'), 'utf8');
@@ -48,13 +48,13 @@ const EXPECTED_SECTION_ORDER = {
 // The reference catalog, its archive notes and its studio backing are a fixed set.
 // These counts are asserted so partial or hand-edited content fails loudly instead
 // of silently drifting.
-const EXPECTED_REFERENCE_TOPICS = 91;
+const EXPECTED_REFERENCE_TOPICS = 108;
 const EXPECTED_STUDIO_TOPICS = 20;
 const EXPECTED_LESSON_BACKED_TOPICS = 18;
 const EXPECTED_BANK_BACKED_TOPICS = 2;
-const EXPECTED_ARCHIVE_BACKED_TOPICS = 71;
-// Full-notes archive inventory: 88 content/*.md + graphs/graph-notes.md + 2 AI bank sources.
-const EXPECTED_ARCHIVE_CONTENT_NOTES = 88;
+const EXPECTED_ARCHIVE_BACKED_TOPICS = 88;
+// Full-notes archive inventory: 105 content/*.md + graphs/graph-notes.md + 2 AI bank sources.
+const EXPECTED_ARCHIVE_CONTENT_NOTES = 105;
 const EXPECTED_ARCHIVE_GRAPH_NOTES = 1;
 const EXPECTED_ARCHIVE_BANK_NOTES = 2;
 const EXPECTED_ARCHIVE_GRAPH_PATH = 'graphs/graph-notes.md';
@@ -423,7 +423,7 @@ for (const [category, expected] of Object.entries(EXPECTED_SECTION_ORDER)) {
 }
 
 // Every topic's `path` is a real archive note under one of the three note roots:
-// 88 content notes, graphs/graph-notes.md, and the two scripts/sources bank notes.
+// 105 content notes, graphs/graph-notes.md, and the two scripts/sources bank notes.
 const ARCHIVE_ROOTS = ['content/', 'graphs/', 'scripts/sources/'];
 const EXPECTED_BANK_PATHS = Object.values(EXPECTED_BANK_TOPIC_PATHS);
 
@@ -506,7 +506,7 @@ for (const [index, topic] of parsedTopics.entries()) {
 // Full-notes archive inventory. Every catalog path was checked above, and every
 // archived markdown note must be mapped by exactly one catalog topic — an
 // unmapped note is content the shelf would miss. This also pins the archive
-// roots: 88 content notes + graphs/graph-notes.md + 2 scripts/sources notes.
+// roots: 105 content notes + graphs/graph-notes.md + 2 scripts/sources notes.
 // ---------------------------------------------------------------------------
 function listMarkdownNotes(dir, prefix) {
   const notes = [];
@@ -1018,7 +1018,7 @@ if (existsSync(bankPath)) {
 //  - every catalog topic is EXACTLY ONE of lesson-backed, bank-backed or
 //    archive-only: lesson-backed (>0 lessons; category matches track shortTitle,
 //    checked while validating lessons), bank-backed (>0 AI bank questions; must be
-//    AI; never mixed with lessons) or archive-only (no studio backing, 71 topics);
+//    AI; never mixed with lessons) or archive-only (no studio backing, 88 topics);
 //  - studio-backed = lesson-backed ∪ bank-backed, and that split is pinned to the
 //    exact 20 studio ids so a topic cannot silently move between layers.
 const lessonBackedTopics = [];

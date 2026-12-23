@@ -7,10 +7,9 @@
 4. [Authentication, Authorization & Security](#authentication-authorization--security)
 5. [Rate Limiting & Traffic Shaping](#rate-limiting--traffic-shaping)
 6. [Request Aggregation & Protocol Translation](#request-aggregation--protocol-translation)
-7. [Architectural Topologies: Centralized vs BFF vs Service Mesh](#architectural-topologies-centralized-vs-bff-vs-service-mesh)
-8. [Popular Gateways Comparison (Kong, Envoy, NGINX, AWS API Gateway)](#popular-gateways-comparison-kong-envoy-nginx-aws-api-gateway)
-9. [Failure Modes & High Availability Architecture](#failure-modes--high-availability-architecture)
-10. [Real-World System Design Interview Questions](#real-world-system-design-interview-questions)
+7. [Popular Gateways Comparison](#popular-gateways-comparison)
+8. [Failure Modes & High Availability Architecture](#failure-modes--high-availability-architecture)
+9. [Real-World System Design Interview Questions](#real-world-system-design-interview-questions)
 
 ---
 

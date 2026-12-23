@@ -79,7 +79,13 @@ const inlineMathExtension: any = {
     return -1;
   },
   tokenizer(src: string) {
-    const match = src.match(/^\$([^\$\s\n](?:[^\$\n]*?[^\$\s\n])?)\$/);
+    // Require the closing delimiter not to sit directly before a word
+    // character. That rejects currency pairs such as `$5 ... $10` (where the
+    // second `$` introduces a digit), and `$12/hour ... $8,760`, without
+    // touching real math like `$O(1)$` or `$n$` (closing `$` before *, ), ., ; or
+    // whitespace still matches). A closing `$` immediately followed by an
+    // alphanumeric is almost always a currency amount, not a math delimiter.
+    const match = src.match(/^\$([^\$\s\n](?:[^\$\n]*?[^\$\s\n])?)\$(?![A-Za-z0-9_])/);
     if (match) {
       return {
         type: 'inlineMath',

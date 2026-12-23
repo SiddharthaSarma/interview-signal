@@ -8,7 +8,7 @@
 5. [Shortest Path Algorithms](#shortest-path-algorithms)
 6. [Minimum Spanning Tree](#minimum-spanning-tree)
 7. [Topological Sort](#topological-sort)
-8. [Union-Find (Disjoint Set)](#union-find)
+8. [Union-Find (Disjoint Set)](#union-find-disjoint-set)
 9. [Common Patterns & Problems](#common-patterns--problems)
 10. [Time & Space Complexity](#time--space-complexity)
 11. [Quick Reference](#quick-reference)

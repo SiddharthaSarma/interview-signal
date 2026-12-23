@@ -1,5 +1,7 @@
 # Reference library hybrid restore — visual & accessibility QA (Round 2)
 
+> **Post-audit note — LLD content refinement.** After this audit, the five LLD machine-coding notes (`content/lld-problems.md` and the four worked problems) were editorially rebuilt for readability, the inline-math tokenizer gained a currency guard that removes the four F-1 false positives, and the 8 relative `lld/*` code links were removed (the complete runnable files now live in each page's appendix). The 35 runnable code files remain byte-identical to HEAD. Wherever this report records note byte-parity, LLD code-link dead ends, or the currency false positives, it describes the pre-refinement state; see [lld-content-refinement.md](lld-content-refinement.md).
+
 **Task:** `task-17` — independent visual/a11y QA + refreshed docs screenshots for the hybrid reference library.
 **QA:** `qa-hybrid-visual` (independent of the implementation agents; no product source/config edited).
 **Audit window:** 2026-12-22 02:23–02:56 UTC (first pass on the frozen build; post-fix re-verification in Addendum A).

@@ -1,496 +1,199 @@
-# System Design Case Studies — Complete Interview Guide
+# HLD Real-World Design Questions — Overview & Study Guide
 
-## Table of Contents
-1. [How to Use This Guide](#how-to-use-this-guide)
-2. [URL Shortener](#url-shortener)
-3. [News Feed (Twitter/Instagram)](#news-feed-twitterinstagram)
-4. [Chat / Messaging App](#chat--messaging-app)
-5. [Rate Limiter](#rate-limiter)
-6. [Distributed Cache](#distributed-cache)
-7. [Notification System](#notification-system)
-8. [Video Streaming Platform](#video-streaming-platform)
-9. [E-Commerce / Order System](#e-commerce--order-system)
-10. [Search Autocomplete](#search-autocomplete)
-11. [Ride-Sharing / Geo-Spatial](#ride-sharing--geo-spatial)
-12. [Common Follow-Up Questions](#common-follow-up-questions)
-13. [Quick Reference Card](#quick-reference-card)
+This section is the working set for senior/staff/principal system-design interviews: **27 dedicated design notes** plus the [Master Interview Approach](hld-interview-framework.md). It covers canonical consumer systems, money and integrity systems, data/indexing platforms, infrastructure services and cross-cutting global/DR exercises.
+
+Each dedicated note is the **source of truth** for its assumptions, numbers, requirements and trade-offs; this overview is the index and study map. Every note follows the same editorial contract — 16 sections — so you can compare designs or practice under time pressure without hunting for requirements, failure modes or cost:
+
+1. Problem statement, actors and scope (in/out of scope, assumptions/constraints).
+2. Functional requirements (prioritized, solution-neutral).
+3. Non-functional requirements with metric, target and rationale.
+4. Capacity estimation (labeled assumptions, formulas, retention, 1/5-year growth).
+5. API design (auth, pagination, idempotency, errors).
+6. Data model (keys, sharding, replication, lifecycle, schema evolution, consistency).
+7. High-level architecture (components, request/event flows, sync vs async).
+8. Component deep dives + decision/trade-off matrix.
+9. Distributed systems considerations.
+10. Failure scenarios and recovery.
+11. Security and compliance.
+12. Observability and operations.
+13. Cost optimization.
+14. Scalability and evolution (10×/100×).
+15. Requirement traceability (requirement → component → mechanism → failure → validation).
+16. Interview follow-up questions with discussion points.
 
 ---
 
 ## How to Use This Guide
 
-Every case study follows the same interview structure — **clarify → estimate → design → deep dive**. Each is presented as a complete walkthrough you can practice saying out loud. The requirements are *assumptions*; in a real interview you'd confirm them first.
+### Run the 45-minute loop
 
-**The universal template for every problem:**
+```text
+1. CLARIFY   business goal, users, core flows, scale/growth, latency/availability,
+             consistency/correctness, security/compliance, cost, DR, retention,
+             abuse/fraud, observability, existing constraints, out-of-scope, conflict priority
+2. ESTIMATE  QPS (average/peak), storage, bandwidth, working set, retention, 1/5-year growth
+3. DESIGN    API → data model → one end-to-end flow → sync/async boundaries
+4. DEEP DIVE 2–3 highest-risk decisions; alternatives, mechanism, cost, failure, validation
+5. WRAP UP   restate the requirement contract, known risks, degraded modes, next checks
 ```
-1. CLARIFY   users, read/write ratio, latency, consistency, features
-2. ESTIMATE  QPS, storage, bandwidth → sizes every decision
-3. DESIGN    skeleton → cache/queue/CDN → API → data model
-4. DEEP DIVE failure modes, hot spots, 2 options + trade-off
-```
+
+The [Master Interview Approach](hld-interview-framework.md) expands each step, including trade-off language, interruptions, technology justification, bottleneck hunting and incident discussion.
+
+### Requirement contract checklist
+
+Do not start drawing until these lenses are either answered or explicitly deferred as assumptions:
+
+| Lens | Ask |
+|---|---|
+| Business goal | What outcome matters most, and what guardrail metric prevents a win at the cost of reliability/safety? |
+| Functional | Which 3–5 user flows are P0/P1/P2, and what is explicitly out of scope? |
+| Scale and growth | DAU/MAU, actions/day, peak factor, read:write ratio, retention, 1/5-year growth? |
+| Latency and availability | p50/p95/p99 per read/write path, availability target, acceptable degradation? |
+| Consistency and correctness | Which entity needs strong consistency, read-your-writes, ordering, idempotency, exactly-once *effects* or bounded staleness? |
+| Security and compliance | AuthN/AuthZ, tenant isolation, PII, encryption, residency, audit, applicable regimes? |
+| Cost | Budget/unit economics, egress/storage/compute drivers, what can be traded for cost? |
+| Disaster recovery | RTO/RPO, AZ/region failure, backup/restore, failover/failback ownership? |
+| Data retention | TTL, archival, deletion/right-to-be-forgotten, legal hold, schema migration? |
+| Abuse and fraud | Spam/bots, scraping, fake reviews, payment fraud, moderation, rate limits? |
+| Observability | SLIs/SLOs, metrics/logs/traces, alerting, runbooks, rollback and error budget? |
+| Existing constraints | Existing stores/IdP/bus/cloud, vendor limits, team skills, deadlines, migration path? |
+| Prioritization | When latency and consistency conflict, or cost and freshness conflict, which wins? |
+
+**Label assumptions.** "100M DAU", "p95 < 200 ms" and "3 replicas" are scenario assumptions unless a requirement explicitly makes them guarantees. State failure bounds instead of "never fails" or "100% accurate".
 
 ---
 
-## URL Shortener
+## Design Question Index
 
-### 1. Clarify
-- 100M new URLs/day, 10:1 read:write ratio
-- Short URLs: 7 chars (base62 → 62⁷ ≈ 3.5 trillion combos)
-- Redirects must be fast (<100ms), analytics optional, URLs never expire
+### Core consumer, content and commerce
 
-### 2. Estimate
-```
-Writes:  100M/day ÷ 86,400 ≈ 1,200/s
-Reads:   12,000/s (10× writes)
-Storage: 100M × 500B = 50 GB/day → ~18 TB/year
-```
+| Question | What it tests / signature deep dives |
+|---|---|
+| [URL Shortener](hld-design-url-shortener.md) | Key generation, redirection semantics, analytics/caching trade-off, abuse/safe-browsing, multi-region redirects |
+| [News Feed](hld-design-news-feed.md) | Hybrid fan-out on write/read, online ranking and fallback, freshness vs consistency, media pipeline, celebrity/hot keys |
+| [Instagram Photo Feed](hld-design-instagram.md) | Direct upload/transcode, Haystack/object storage, feed timelines, likes/comments aggregation, private media and search/Explore |
+| [Chat App](hld-design-chat-system.md) | WebSockets vs polling, durable ACK before fan-out, per-conversation ordering, group tiers, multi-device sync, presence, E2EE trade-offs |
+| [Video Platform](hld-design-video-streaming.md) | Multipart upload, DAG transcoding, ABR/HLS/DASH, origin shield/CDN, view aggregation, search index, QoE and egress cost |
+| [Live Streaming & Live Chat](hld-design-live-streaming.md) | Ingest (RTMP/SRT/WebRTC), low-latency packaging, hot chat fan-out/ordering, moderation, viewer counts, CDN vs real-time trade-offs |
+| [Search Autocomplete](hld-design-autocomplete.md) | Trie/radix top-K, fresh/streaming trending overlay, Personalization vs shared cache, poisoning/moderation, hot prefixes |
+| [Search Engine](hld-design-search-engine.md) | Document-partitioned inverted segments, fresh/overlay index, ranking fallback, tombstones/takedowns, query fan-out tail latency |
+| [Web Crawler](hld-design-web-crawler.md) | Host-partitioned frontier with leases, politeness/recrawl, distributed seen-set and SimHash, SSRF/parser isolation, crawl budget |
+| [Proximity Search](hld-design-proximity-search.md) | Geohash/S2/quadtree cells and hot-city shards, local ranking, review/rating consistency, fake-review moderation, location privacy |
+| [Recommendation System](hld-design-recommendation.md) | Multi-source candidate retrieval, feature freshness/online-offline skew, ranker serving, diversity/filters, feedback loops and A/B |
+| [Collaborative Editing](hld-design-collaborative-editing.md) | OT vs CRDT, per-document ownership/fencing, op log/snapshots, reconnect/offline resync, ACL/presence privacy |
 
-### 3. Design
-```mermaid
-flowchart TD
-    C["Client"] --> API["API (create/redirect)"]
-    API --> Cache["Cache (Redis: short→long)"]
-    API --> DB["Database (Postgres)"]
-    Cache -. "miss → DB" .-> DB
-    DB --> AQ["Analytics queue"] --> W["workers"]
-```
+### Money, inventory and integrity
 
-**Components:**
-- **Short code generation:** take the DB auto-increment ID → base62 encode. Unique, no collision checks, reversible.
-- **Alternative:** hash the URL + collision retry (or bloom filter for pre-check)
-- **Redirect:** `GET /{code}` → 301 (permanent, cached by browsers/CDN) → `Location: long URL`
-- **Cache:** Redis cache-aside — 99% hit rate; redirects never touch the DB
-- **Validation:** block malicious URLs, rate-limit creation
+| Question | What it tests / signature deep dives |
+|---|---|
+| [Payment & Ledger](hld-design-payment-ledger.md) | Double-entry ledger, idempotency, PSP unknown-outcome handling, webhooks/refunds, reconciliation, HSM/PCI, regional DR |
+| [E-commerce Flash Sale](hld-design-ecommerce.md) | Zero-oversell admission control, durable DB authority vs Redis, sharded stock/tokenization, waiting room, saga/expiry reconciliation, hot SKU |
+| [Ticket Booking](hld-design-ticket-booking.md) | Seat-map inventory and atomic multi-seat holds, authoritative ownership, waiting-room fairness, payment saga with expiry, bot/scalper defense |
+| [Rate Limiter](hld-design-rate-limiter.md) | Sliding-window counter (approximate) vs log, central vs local-batch quota enforcement and over-grant bound, per-route fail-open/closed, rule control plane |
+| [Identity & SSO](hld-design-identity-auth.md) | Short-lived JWT + rotating opaque refresh, PKCE/MFA/passkeys, SAML/OIDC federation and tenant isolation, revocation/key rotation, recovery abuse |
+| [Leaderboard Backend](hld-design-leaderboard.md) | Idempotent scores/CAS aggregation, sharded sorted sets and rank/percentile queries, season close fencing, void/reinstatement, friend boards |
+| [Ad Click Aggregation](hld-design-ad-click-aggregation.md) | High-volume event ingest, event-time windows/watermarks, exactly-once counts via dedupe, hot-campaign skew, real-time vs billing reconciliation |
 
-### 4. Deep dive
-| Question | Answer |
-|----------|--------|
-| Collision handling? | Base62 of incrementing ID = zero collisions. If hashing, append salt and retry |
-| Expiry/custom codes? | Add `expires_at` + custom-code namespace (users pick readable words) |
-| Analytics? | Every redirect → async event to Kafka → counter (partitioned per code) |
-| Hot code going viral? | CDN-cacheable 301s, Redis replica per hot code |
-| Multi-DC? | ID generator must be global — snowflake; DB replicated per region |
+### Platform, infrastructure and cross-cutting
 
----
+| Question | What it tests / signature deep dives |
+|---|---|
+| [Notification System](hld-design-notification.md) | Transactional fan-out, outbox to bus, preference/quiet-hours enforcement, dedupe/provider idempotency, channel failover, SMS cost/consent |
+| [Cloud Storage & Sync](hld-design-cloud-storage.md) | Content-defined chunking/dedup, presigned/resumable upload, metadata consistency, per-device sync cursors, conflict siblings, sharing ACLs/key management |
+| [Job Scheduler & Workflows](hld-design-job-scheduler.md) | Durable timers and sharded ownership, leases/fencing, at-least-once execution + idempotent effects, retries/DLQ, workflow DAG/saga, timezone/DST |
+| [Observability Platform](hld-design-observability.md) | Ingest backpressure, high-cardinality series control and tenant quotas, TSDB blocks/compaction, log index/search sampling, alert evaluator correctness |
+| [Distributed Cache](hld-design-distributed-cache.md) | Hash-slot partitioning, async replication/failover loss window, TTL/eviction, hot keys/L1/coalescing, cache-aside stampede, cache vs data-store semantics |
+| [Distributed Key-Value Store](hld-design-kv-store.md) | Consistent hash/placement, quorum consistency, LWW/vector conflict resolution, hinted handoff/anti-entropy, LSM compaction/bloom filters, multi-region |
+| [Multi-Region & Disaster Recovery](hld-design-multi-region-dr.md) | Per-workload replication/consistency choices, home-region strong writes vs active-active derived data, global traffic steering/failover/failback, residency, PITR/corruption recovery |
 
-## News Feed (Twitter/Instagram)
-
-### 1. Clarify
-- 100M DAU, each user follows ~200 accounts
-- Read-heavy: feed viewed 10×/day, posted 2×/day
-- p95 latency < 200ms, eventual consistency OK, ranking by time (not ML)
-
-### 2. Estimate
-```
-Reads:  100M × 10 / 86,400 ≈ 12k/s (peak ~36k/s)
-Writes: 100M × 2 / 86,400 ≈ 2.4k/s
-Feed cache: 100M users × 500 posts × 300B ≈ 15 TB (Redis cluster)
-```
-
-### 3. Design — two classic approaches
-
-**Pull model (read fan-out):**
-```
-Timeline request → for each followed user → fetch their recent posts → merge+sort
-```
-- ✅ No write amplification, fresh always
-- ❌ Slow: 200 users × fetch each request; hot celebrities read by everyone
-
-**Push model (write fan-out / fanout-on-write):**
-```
-User posts → push post into all followers' timeline caches
-```
-- ✅ Read is O(1) — just read my cached timeline
-- ❌ Write amplification: celebrity with 50M followers → 50M cache writes (thundering herd)
-
-**The standard hybrid (what Twitter/Instagram actually do):**
-- **Normal users → push** to followers' caches
-- **Celebrities (>10k followers) → pull** — their posts are fetched at read time and merged
-- Cache the celebrity's recent posts so reads stay fast
-
-```mermaid
-flowchart LR
-    Post["Post"] --> PS["Post Svc"]
-    PS --> FO["Fan-out"]
-    FO -->|"normal users: write to follower timelines"| TC["Timeline Cache (Redis)"]
-    PS --> API["Timeline API"]
-    TC --> API
-    API --> M["merge: cached timeline + celebrity posts"]
-```
-
-### 4. Deep dive
-| Question | Answer |
-|----------|--------|
-| Fan-out latency for celebrities? | Don't block the writer — enqueue fan-out, cache latest posts for read-time pull |
-| Timeline cache eviction? | LRU + TTL; rebuild by scanning follows' recent posts on miss |
-| Ranking beyond time? | Add score to cache entries; merge step re-ranks (LRU → score heap) |
-| New user onboarding? | Precompute initial timeline in background (pull a batch of top posts) |
-| Duplicates across push+pull? | Dedup by post ID in the merge step |
+**Study path suggestions:** start with the core 10 (URL shortener → rate limiter → autocomplete → feed/Instagram → chat → video → ride sharing → e-commerce → crawler), then add the P0 infrastructure/money set (payments, notifications, search, cloud storage, scheduler, observability, cache, ad aggregation) and finish with the P1 breadth set and the multi-region/DR exercise. For staff/principal interviews, always bring at least one deep dive on failure recovery and one on cost/operability, even when the prompt is a consumer product.
 
 ---
 
-## Chat / Messaging App
+## Cross-Cutting Design Conventions
 
-### 1. Clarify
-- 500M users, 100M concurrent, 40 msg/s average (~10k/s peak)
-- 1:1 + group chat, presence, delivery/read receipts, media
-- Ordering per conversation must be correct; messages must not be lost
+These conventions resolve common contradictions across designs. If a dedicated note's requirement differs, that note's explicit assumption governs for that prompt.
 
-### 2. Estimate
-```
-Messages:  500M users × 20 msgs/day ÷ 86,400 ≈ 116k/s (peak)
-Storage:   116k/s × 200B ≈ 2 TB/day → ~730 TB/year
-           (messages are append-only, hot only recent N days)
-```
-
-### 3. Design
-```mermaid
-flowchart TD
-    Client["Client"] -- "WebSocket" --> GW["Chat Gateway<br/>(stateless, LB'd)"]
-    GW --> MS["Message Svc"]
-    GW --> PS["Presence"]
-    GW --> Media["Media Svc (S3+CDN)"]
-    MS --> K["Kafka<br/>(keyed by conv_id → ordered)"]
-    PS --> R["Redis (presence)"]
-    K --> Store["Store<br/>(Cassandra / sharded PG)"]
-```
-
-**Key decisions:**
-- **Realtime:** WebSockets (persistent connection) or long-polling fallback
-- **Ordering:** Kafka keyed by `conversation_id` → all messages in a chat hit one partition → ordered
-- **Storage:** append-only, partition by conversation; hot recent + cold archive tier
-- **Delivery:** at-least-once + idempotent store (dedup by message ID)
-- **Presence:** Redis per-user TTL heartbeat (30s)
-- **Read receipts:** async update events, not on the message path
-- **Offline push:** device token → push service (APNs/FCM) when user is offline
-
-### 4. Deep dive
-| Question | Answer |
-|----------|--------|
-| Exactly-once? | Effectively-once: dedup table keyed by (sender, client_msg_id) |
-| Message ordering across devices? | Per-conversation sequence numbers from the store; clients sort by (seq, ts) |
-| Group chat fan-out? | Copy-on-write per member (small groups) or membership-index read pattern (large) |
-| Reconnecting client? | Resend from last acked offset (idempotent resend) |
-| Presence scale? | Shard Redis by user; TTL heartbeats; "last seen" persisted |
-
----
-
-## Rate Limiter
-
-### 1. Clarify
-- Limit per user/IP: e.g., 100 req/min, 10k/day
-- Must add < 1ms overhead, must not fail open (drop over-limit)
-- Distributed: works across a fleet of API servers
-
-### 2. Design
-```mermaid
-flowchart LR
-    Req["Request"] --> GW["API Gateway / middleware"]
-    GW --> RC["Redis (counter)"]
-    RC -->|"allowed"| BE["backend"]
-    RC -->|"over limit"| R429["429 + Retry-After"]
-```
-
-**Algorithm choice — sliding window counter (practical default):**
-```
-current window count × (elapsed / window) + next window count → weighted total
-```
-- Memory: 2 keys per user per limit — cheap
-- Redis Lua script: atomic check-and-increment
-
-**Token bucket** (alternative): allows bursts of size `capacity`, refills at `rate` — great for API bursts.
-
-### 3. Config & rules
-```
-rules: { user:  { "100/min", "10k/day" },
-         ip:    { "1000/min" },
-         api:   { "/upload": "10/min" } }
-```
-- Rule store: config service / DB with cache; evaluated in the gateway
-- Response: `429 Too Many Requests` + `Retry-After` header
-- Headers on success: `X-RateLimit-Limit/Remaining/Reset`
-
-### 4. Deep dive
-| Question | Answer |
-|----------|--------|
-| Redis down? | Fail closed (protect backend) with local token buckets as backup, or fail open for non-critical APIs — pick per API |
-| Hot user key? | Shard counters; user-level limits are usually fine since one user = one key |
-| 2× burst at window edges? | Fixed window has this; sliding window/counter fixes it |
-| Multi-region? | Per-region counters + central reconciliation, or accept regional limits |
-
----
-
-## Distributed Cache
-
-### 1. Clarify
-- 10 TB working set, 500k ops/s, 95% hit rate target
-- Node failures must not evict everything; adding nodes must not trigger a stampede
-- Data: product catalog + session data (read-heavy, TTL-tolerant)
-
-### 2. Design
-```mermaid
-flowchart LR
-    App["App servers"] --> CC["Cache cluster<br/>(consistent-hash ring)"]
-    CC --> N1["Node 1<br/>(primary arc A, replica B)"]
-    CC --> N2["Node 2<br/>(primary arc B, replica C)"]
-    CC --> NN["Node N<br/>(primary arc N, ...)"]
-```
-
-Redis per node: LRU + volatile-TTL eviction · cluster replication
-
-**Key decisions:**
-- **Consistent hashing** with 100–200 virtual nodes per server → even distribution, 1/N remap on change
-- **Replication:** each key's primary node also stores a replica of the previous node's arc → node loss = replica serves
-- **Cache-aside + TTL** (staleness bounded by TTL)
-- **Hot-key handling:** local in-instance LRU cache for the top-100 hottest keys; replicate hot keys across nodes
-
-### 3. Failure scenarios
-| Scenario | Behavior |
-|----------|----------|
-| Node dies | Its replica node promotes; ring repairs; DB absorbs brief extra load |
-| Add node | Only 1/N of keys move (no global invalidation) |
-| Cache empty (cold start) | DB takes full load — mitigate: pre-warm hot keys, DB replicas, circuit breaker |
-| Hot key | Replicated copies + local caches absorb reads |
-
----
-
-## Notification System
-
-### 1. Clarify
-- 10M DAU; push (mobile), email, SMS, in-app
-- 1B notifications/day; delivery within seconds for push, minutes for email
-- Templates + preferences + quiet hours + retries
-
-### 2. Estimate
-```
-1B/day ÷ 86,400 ≈ 12k notifications/s (peak 30k/s)
-Email: 100M/day → 100MB+/day text, but attachments/HTML → GBs
-Push: via APNs/FCM (their capacity — we just need fan-out)
-```
-
-### 3. Design
-```mermaid
-flowchart TD
-    E["Event (post liked, follow)"] --> NS["Notification Svc<br/>(dedup, preference filter, template render, quiet hours)"]
-    NS --> K["Kafka (per channel)"]
-    K --> PW["Push workers"]
-    K --> EW["Email workers"]
-    K --> SW["SMS workers"]
-    PW --> AP["APNs/FCM"]
-    EW --> SES["SES/SendGrid"]
-    SW --> TW["Twilio"]
-    AP --> DS["Delivery status"]
-    SES --> DS
-    TW --> DS
-    DS --> DLQ["DLQ + retry + status store"]
-```
-
-**Key decisions:**
-- **Template rendering** — `Hello {{name}}` with per-channel variants
-- **Preferences** — per-user channel opt-outs, quiet hours, frequency caps (checked before enqueue)
-- **Dedup** — "someone liked your post" should aggregate: 50 likes → 1 notification
-- **Retries** — exponential backoff per channel, max N, then DLQ
-- **Status tracking** — `created → queued → sent → delivered/read` in the status store
-
-### 4. Deep dive
-| Question | Answer |
-|----------|--------|
-| Batching? | Group per channel (email digests hourly; push immediate) |
-| Mobile offline? | Store last-seen device; push when token active; in-app fallback |
-| Rate limits from APNs/FCM? | Per-app throttling; queues with smooth-out workers |
-| Read/open tracking? | Client events → analytics stream (not on the send path) |
-
----
-
-## Video Streaming Platform
-
-### 1. Clarify
-- 10M DAU, 200M min/day watched, 1M uploads/day
-- Start playback < 3s, 1080p max, global audience, mobile + desktop
-
-### 2. Estimate
-```
-Watch:   200M min × 2 Mbps avg ≈ 3 GB/hr per stream
-         → ~10 PB/day served from CDN (this is why CDN is non-negotiable)
-Uploads: 1M/day × 50 MB avg = 50 TB/day raw ingest
-```
-
-### 3. Design
-```mermaid
-flowchart TD
-    Up["Upload: presigned URL"] --> S3R["S3 raw"] --> SQS["SQS"] --> TC["transcode workers (GPU)"]
-    TC --> TR["Transcode → 360p..2160p HLS segments"] --> S3P["S3 processed"] --> CDN["CDN"]
-    Play["Playback: CDN → HLS playlist → player<br/>(ABR, byte-range seek)"]
-    Meta["Metadata: Postgres (title/duration/status) + ES (search)"]
-    Ana["Analytics: watch events → Kafka → warehouse"]
-```
-
-**Key decisions:**
-- **ABR (HLS/DASH):** segments at multiple bitrates — adaptive to network
-- **Immutable segments** = perfectly cacheable; fingerprint + long TTL
-- **Live:** prewarm edges (push) + origin shield; low-latency variants (LL-HLS)
-- **Transcode queue:** GPU workers, DLQ + retry, fallback to original H.264
-
-### 4. Deep dive
-| Question | Answer |
-|----------|--------|
-| Video goes viral? | Segments cached at every edge — popularity absorbed globally |
-| Seek latency? | Byte-range requests; prefetch segments around seek point |
-| DRM/geo-restrictions? | Signed CDN URLs + edge token checks |
-| Transcode failure? | DLQ + retry; serve original as fallback while re-processing |
-
----
-
-## E-Commerce / Order System
-
-### 1. Clarify
-- 1M DAU, 100k orders/day peak (10k/s during sale events)
-- Checkout: inventory reservation, payment, order state machine
-- **Strong consistency** for inventory & payments; eventual for recommendations
-
-### 2. Design
-```mermaid
-flowchart TD
-    C["Client"] --> GW["API Gateway"] --> OS["Order Svc"] --> IS["Inventory Svc (Postgres, strong)"]
-    OS --> OB["Outbox"] --> K["Kafka"] --> PS["Payment Svc (idempotent)"]
-    PS --> LG["Ledger (append-only)"]
-    OS -. "saga: compensate on failure" .-> IS
-    OS -. "saga: compensate on failure" .-> PS
-    GW --> N["Notification / email via events"]
-```
-
-**Key decisions:**
-- **Inventory:** `UPDATE stock SET qty = qty - 1 WHERE id=? AND qty >= 1` — atomic decrement, no lost updates; optimistic concurrency
-- **Idempotency:** order ID as idempotency key on payment — retries never double-charge
-- **Saga** across order → inventory → payment → shipping with compensating actions
-- **Outbox** for reliable order events (same DB txn writes event)
-- **Cart:** Redis (fast, per-user) + periodic sync to DB
-
-### 3. Failure handling
-| Failure | Response |
-|---------|----------|
-| Out of stock | Atomic UPDATE returns 0 rows → reject order, no over-sell |
-| Payment fails | Saga compensates: release inventory, cancel order |
-| Payment retry | Same idempotency key → same result, no double charge |
-| Checkout peak (flash sale) | Rate limit + queue; reserve inventory before payment |
-
----
-
-## Search Autocomplete
-
-### 1. Clarify
-- 100M users; suggestions for top-10 queries per prefix
-- p95 < 100ms, globally; data: search history + trending
-
-### 2. Estimate
-```
-10B searches/day → 100M+ unique queries → top ~10M frequent
-Suggestions served: ~1B/day → 12k/s reads (peak 30k/s)
-Trie size: 10M queries × ~50 chars ≈ 500 MB–1 GB (fits in memory!)
-```
-
-### 3. Design
-```mermaid
-flowchart LR
-    K["Search box keystroke"] --> SA["Suggest API"] --> CA["Cache (Redis)"] --> TS["Trie service<br/>(in-memory trie, replicated)"]
-    SH["Search history"] --> KF["Kafka"] --> AG["Aggregator"] --> TB["Trie builder<br/>(rebuild periodically)"]
-```
-
-**Key decisions:**
-- **Trie** with top-10 counts per node — O(prefix length) lookups; store in memory (fits)
-- **Aggregation:** stream search events (Kafka), count queries in windows, produce top-K
-- **Rebuild strategy:** rebuild the trie offline (MapReduce/Spark) every 15 min → hot swap; avoids live mutation races
-- **Cache:** top prefixes in Redis (the tail of the distribution is long; cache the head)
-
-### 4. Deep dive
-| Question | Answer |
-|----------|--------|
-| Ranking? | Frequency + recency + personalization (user history) |
-| Prefix with no data? | Trie falls back to nearest prefix (suggest similar) |
-| Personalization? | Second pass: user's own history merged with global |
-| Misspellings? | Edit-distance within 2, n-gram index, or fuzzy match |
-| Scale beyond one node? | Shard trie by first-2-chars prefix; query fan-out to 1–2 shards |
-
----
-
-## Ride-Sharing / Geo-Spatial
-
-### 1. Clarify
-- 1M active riders/drivers; 10k rides/min peak
-- Find nearby drivers (< 1km), match, ETA, realtime GPS updates
-- Latency: driver discovery < 1s, location updates at 1–4 Hz
-
-### 2. Estimate
-```
-GPS updates: 1M drivers × 1 update/4s = 250k writes/s (huge!)
-Ride requests: 10k/min ≈ 170/s (peaks 5×)
-Storage: 250k/s × 100B × 3600s ≈ 90 GB/hour raw GPS — downsample + TTL
-```
-
-### 3. Design — geo-indexing options
-| Option | How | Use |
-|--------|-----|-----|
-| **Geohash** | Encode lat/lng → cell string (precision by length); index cell | Simple, range-queryable (Redis GEO / DB prefix scan) |
-| **Quad-tree** | Recursive 4-way spatial partition; leaf = small cell | Dynamic density (adapts to city vs rural) |
-| **Google S2 cells** | Hierarchical covering, better boundaries | What Uber uses |
-
-```mermaid
-flowchart LR
-    GPS["Driver GPS"] --> GC["geohash cell"] --> RD["Redis (sorted set:<br/>cell → driver id + score = timestamp)"]
-    RR["Ride request"] --> CC["compute covering cells (radius)"] --> QC["query cells"] --> D["drivers sorted by distance"]
-```
-
-**Key decisions:**
-- **Matching:** drivers are a *supply* problem — the system must keep drivers available; match on proximity + status (accepting rides)
-- **Real-time:** GPS ingest is a stream (Kafka) → geo-index updater
-- **ETA:** distance × speed estimate from historical traffic + live
-- **Geofencing:** fire zones/events; surge pricing via dynamic pricing engine
-
-### 4. Deep dive
-| Question | Answer |
-|----------|--------|
-| Driver heartbeat stops? | TTL in Redis → auto-remove from availability set (30s lease) |
-| City-scale density? | Quad-tree/S2 adapts; cell size by density (downtown vs suburbs) |
-| Matching fairness? | FIFO within zone + radius expansion (2km → 5km) |
-| Cross-city drivers? | Driver not available for dispatch outside their active city cell set |
+| Topic | Convention |
+|---|---|
+| Consistency | Choose **per entity**, not per system. Money, ownership, seat assignment, idempotency keys and authoritative state are strong/linearizable; feeds, counts, search indexes, telemetry and analytics are eventual with an explicit freshness bound and snapshot/stale flag. |
+| Delivery semantics | Do not claim end-to-end exactly-once. Events/providers are at-least-once; idempotent effects come from durable event/idempotency keys, unique constraints, version/CAS and reconciliation. |
+| Cache/index truth | Caches, sorted-set leaderboards, search segments, trend overlays and materialized counts are derived and rebuildable from durable source/event logs. Money, ACLs, seat ownership and takedowns must be enforced by authoritative state/checks; a cache cannot grant access or oversell. |
+| Redirects | Tracked/revocable short links use 302/307 without shared caching by default. Opt-in 301/immutable edge caching is allowed only when revocation/analytics exactness is explicitly relaxed. |
+| Inventory/seats | Redis-style counters are admission control or pre-sale accelerators; Postgres/consensus-backed records are authoritative. Hot SKUs/seats use sharded tokens/seats plus waiting-room shaping; reservations have idempotent expiry/reconciliation, not only TTL events. |
+| Feeds/ranking | Fan-out produces candidates; online ranking may personalize but must fall back to chronological/static order within the latency budget. Separate membership freshness from feature freshness. |
+| Messaging | Persist durably before acknowledging a "Sent" receipt; fan-out/notifications are async. Use outbox or an equivalent atomic state+event commit. |
+| Rate limits | Sliding-window counter is an approximation under uniform-traffic assumptions; strict quotas use a sliding log/token bucket or central enforcement. Local token batches have a documented over-grant bound and are not used for hard/security routes. |
+| Security/privacy | Default to TLS, encryption at rest, least-privilege scoped service tokens/mTLS, tenant isolation, PII minimization, audit and deletion/retention. Compliance regimes are organizational assumptions to confirm, not universal claims. |
+| Operations/cost | Every design names SLIs/alerts, a rollout/rollback path and the dominant cost driver (CDN egress, SMS, storage replicas, index clusters, transcode, cross-region writes). Multi-region defaults to per-workload choices with measured RTO/RPO and rehearsed failover. |
 
 ---
 
 ## Common Follow-Up Questions
 
-### Q1. How do you choose between pushing and pulling for a feed?
-Push gives O(1) reads and is the default; pull avoids the write amplification of celebrities with millions of followers. The hybrid — push for normal accounts, pull for high-follower accounts with cached post lists — is the standard industry answer.
+> **Q1. Push or pull for a feed?**
+> Push gives O(1) reads but celebrity posts explode write fan-out; pull is cheap on write and expensive on read for hot authors. The standard hybrid pushes normal authors into follower timelines and pulls high-follower authors at read time, then ranks candidates online with a chronological fallback. See [News Feed](hld-design-news-feed.md).
 
-### Q2. How do you handle exactly-once in a payment system?
-Idempotency keys: every payment request carries an order ID; the payment service has a unique constraint and a state machine (pending → succeeded/failed). A retried request finds the existing record and returns the same result. Never at-most-once — that drops money; at-least-once + idempotency is the correct trade.
+> **Q2. How do you get exactly-once in a payment or any retryable write?**
+> You do not get exactly-once delivery. You get exactly-once *effects*: a durable idempotency key/unique constraint, an explicit state machine, provider idempotency where available, and reconciliation for unknown outcomes. A retried payment or score returns the stored result; a provider timeout is `unknown/pending`, not "failed". See [Payment & Ledger](hld-design-payment-ledger.md).
 
-### Q3. What if the database is the bottleneck?
-Ladder: query tuning/indexes → Redis cache → read replicas → partition → shard. In an interview always state the cheapest fix first and justify moving up the ladder — and mention that the cache/queue decisions earlier in the design exist precisely to protect the DB.
+> **Q3. The database is the bottleneck. What is the ladder?**
+> Measure the cause (contention/hot row vs scan vs payload vs connection limits), then: query/index fix → cache/read replica → batch/async aggregation → queue/rate-shape → partition/shard → alternative store for the access pattern. Each step adds consistency/ops cost; state what you accepted. A single hot key is not solved by "more shards" alone—use L1 caches/replicas/coalescing or a purpose-built counter/partitioned design.
 
-### Q4. How do you ensure high availability for the whole system?
-Redundancy at every tier (LB pairs, stateless app fleet, DB replicas + failover), health checks and autoscaling, graceful degradation (serve stale cache when dependencies fail), and blast-radius control via service isolation and circuit breakers. Then verify with chaos testing.
+> **Q4. How do you ensure high availability for the whole system?**
+> Redundancy at every tier (multi-AZ, stateless services, HA data layer), bounded timeouts/retries/circuit breakers, backpressure/load shedding, graceful degradation with explicit data semantics, tested failover/failback and a DR region sized/equipped for its RTO/RPO. Proactively answer "what if cache/DB/broker/AZ/region fails?" and state what remains correct. See [Multi-Region & DR](hld-design-multi-region-dr.md).
 
-### Q5. How do you size the system before designing?
-QPS = users × actions ÷ 86,400 (peak × 2–3), storage = daily writes × record size × 365, bandwidth = data per request × QPS. These numbers decide everything: single DB vs shards, whether you need a queue, how big the Redis cluster must be.
+> **Q5. How do you size the system before designing?**
+> $QPS = \text{users} \times \text{actions/day} / 86{,}400$; peak is a justified multiplier (start with 2–3×, state the assumption). Storage = daily writes × bytes per record × retention, plus indexes/replication/backups. Bandwidth = QPS × payload. Derive cache/working-set and index RAM separately, include 1/5-year growth, and turn each number into an architectural implication.
+
+> **Q6. How do you serve a hot key or hot tenant?**
+> Identify read vs write skew. Reads: L1/short-TTL cache, request coalescing, read replicas, CDN for public data. Writes: partition/shard counters or seats carefully, pre-split inventory/tokens, queue/shape at the edge, or a dedicated cell. Never claim a single-key sorted set/counter/leaderboard scales to all traffic by adding nodes. Show the correctness trade-off (approximate rank, bounded over-grant, or pre-reserved batches).
+
+> **Q7. How do you handle a regional outage without duplicate money movement or lost edits?**
+> Tier the data: strong-writer home region/quorum + fenced failover for money/identity; async active-active replicated/CRDT-derived data for feeds/profile reads where bounded staleness is acceptable; immutable logs/outbox to replay; RTO/RPO targets measured by drills; external PSP/bank statements reconcile ambiguous money movements. Fail closed if ownership/consistency is uncertain, never split-brain writes. See [Multi-Region & DR](hld-design-multi-region-dr.md).
+
+> **Q8. Why not "just" add Kafka/Redis/Elasticsearch/NoSQL/multi-region?**
+> Every technology is an answer to a specific requirement: durable ordered events, low-latency shared state, full-text/ranking access, partitionable access patterns, or failure-domain isolation. Name the access pattern/consistency/latency it serves, the simpler alternative that fails, the operational tax and the failure mode. A queue or cache never replaces source-of-truth correctness; a search index is rebuildable; adding components increases blast radius until tested.
 
 ---
 
 ## Quick Reference Card
 
+```text
+CASE STUDY CHEAT SHEET — one line per design
+URL SHORTENER      Pre-generated KGS codes · 302 tracked / opt-in 301+cache · safe-browsing blocklist
+NEWS FEED          Hybrid push/pull candidates · online rank + chronological fallback · short page cache
+INSTAGRAM          Direct upload+transcode · Haystack/object store · sharded counts · private signed media
+CHAT               Durable persist before Sent ACK · per-conv sequence · group tiers · device cursors
+VIDEO              Multipart/DAG transcode · HLS/DASH + origin shield · event view aggregation · CDN economics
+LIVE STREAMING     RTMP/SRT/WebRTC ingest · low-latency ABR · per-channel chat fan-out · moderators
+AUTOCOMPLETE       Radix trie top-K snapshot + streaming trending · anonymous vs personal caches
+SEARCH ENGINE      Doc-partitioned inverted segments · fresh overlay · ranker fallback · tombstones
+CRAWLER            Host-hash frontier + leases · dedup/SimHash · recrawl freshness · SSRF isolation
+PROXIMITY          Geo cells/S2 + local index · distance/relevance/rating rank · review abuse · geo privacy
+RECOMMENDATION     Multi-source candidates → features → ranker → re-rank/filter · A/B + fallback
+COLLAB EDITING     Per-doc owner/fencing · OT or CRDT · op log+snapshots · reconnect resync · ACL
+PAYMENTS           Double-entry serializable ledger · idempotency · PSP unknown→reconcile · no double payout
+FLASH SALE         Redis admission + Postgres authority · sharded stock · waiting room · expiry reconciler
+TICKET BOOKING     Authoritative DB seat ownership · atomic multi-seat holds · queue fairness · payment saga
+RATE LIMITER       Sliding-window counter approx. · central hard vs bounded local batches · per-route fail mode
+IDENTITY           Short JWT local validation + rotating opaque refresh · PKCE/MFA · SSO · revocation
+LEADERBOARD        Durable score log · sharded ZSET/rank snapshots · season fencing · void/replay
+AD CLICKS          Kafka→Flink event-time windows · idempotent dedupe · hot campaign shards · billing recon
+NOTIFICATION       DB+outbox→bus→providers · preferences/dedupe · per-route fail · SMS cost/consent
+CLOUD STORAGE      Chunk/dedup blobs + metadata · resumable upload · per-device cursors · conflict siblings
+JOB SCHEDULER      Durable timers + leases/fencing · at-least-once + idempotent handlers · retries/DLQ
+OBSERVABILITY      Agents→queue→TSDB/log/trace stores · cardinality quotas · compaction · alert evaluator
+DIST. CACHE        Hash slots · async replication loss window · TTL/LRU/LFU · hot key/L1 · NOT source of truth
+KV STORE           Ring/placement · quorum · LWW/vector clocks · repair/hinted handoff · LSM compaction
+MULTI-REGION       Per-workload consistency/replication · home-region strong ledgers · DNS steering · DR drills
+ALWAYS REMEMBER    requirements → estimate → design → deep dive; state trade-off, failure and validation
 ```
-CASE STUDY CHEAT SHEET
-────────────────────────────────────────────────────────────
-URL SHORTENER   base62(DB id) · cache redirects · 301
-FEED            push for normal · pull for celebrities · merge
-CHAT            WebSocket + Kafka per-conversation order
-RATE LIMITER    Redis sliding-window · token bucket for bursts
-DISTRIBUTED CACHE  consistent hashing + virtual nodes + replicas
-NOTIFICATIONS   template + prefs + dedup + per-channel queues
-VIDEO           ABR segments → CDN · transcode queue · presigned upload
-ECOMMERCE       atomic stock · idempotent payment · saga · outbox
-AUTOCOMPLETE    in-memory trie + top-K + offline rebuild
-RIDE-SHARING    geohash/S2 + Redis sorted sets + TTL availability
-ALWAYS REMEMBER  clarify → estimate → design → deep dive
-                 (each case study = one reusable answer)
-────────────────────────────────────────────────────────────
-```
+
+---
+
+## What to Read Next
+
+- For the round process, trade-off language and requirement checklist: [Master Interview Approach](hld-interview-framework.md).
+- For reusable building blocks referenced by the designs: [Caching](hld-caching.md), [Databases & Storage](hld-databases.md), [Messaging & Async](hld-messaging.md), [CAP & Consistency](hld-cap-consistency.md), [Distributed Systems](hld-distributed-systems.md), [CDN & Media](hld-cdn-media.md), [Security](hld-security.md), [Rate Limiting & Traffic Shaping](hld-api-gateway.md), [Load Balancing](hld-load-balancing.md).
+- If you are building or editing a design note: the review and editorial contract live in the content docs (`docs/hld-content-review.md`, `docs/hld-design-note-standard.md`); every note must retain the 16-section structure, a traceability table and interviewer follow-ups.
