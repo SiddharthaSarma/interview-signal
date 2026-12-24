@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ProgressProvider, useProgress } from './progress';
+import { ThemeProvider } from './theme';
 import { Shell } from './Shell';
 import { SearchPalette } from './SearchPalette';
 import { TodayPage } from './TodayPage';
@@ -173,9 +174,11 @@ const StudioContent: React.FC = () => {
 };
 
 export const StudioApp: React.FC = () => (
-  <ProgressProvider>
-    <StudioContent />
-  </ProgressProvider>
+  <ThemeProvider>
+    <ProgressProvider>
+      <StudioContent />
+    </ProgressProvider>
+  </ThemeProvider>
 );
 
 export default StudioApp;

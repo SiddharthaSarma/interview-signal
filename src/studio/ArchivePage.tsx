@@ -15,7 +15,7 @@ import {
 import { fetchTopicContent } from '../data/topics';
 import { MarkdownViewer } from '../components/MarkdownViewer';
 import { NewsFeedInteractive } from '../components/NewsFeedInteractive';
-import { useProgress } from './progress';
+import { useTheme } from './theme';
 import {
   findTopicByMarkdownPath,
   getBankQuestionsForTopic,
@@ -49,7 +49,7 @@ const CATEGORY_TONE: Record<Category, Tone> = {
 const isTableOfContentsHeading = (heading: TOCHeading): boolean => /^table of contents$/i.test(heading.text.trim());
 
 export const ArchivePage: React.FC<ArchivePageProps> = ({ topicId }) => {
-  const { theme } = useProgress();
+  const { theme } = useTheme();
   const topic = getTopicById(topicId);
   const lessons = topic ? getLessonsForTopic(topic.id) : [];
   const bankQuestions = topic ? getBankQuestionsForTopic(topic.id) : [];

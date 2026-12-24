@@ -12,13 +12,24 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     <script>
-      // Apply the saved Signal theme before first paint to avoid a flash.
-      try {
-        var savedTheme = localStorage.getItem('signal:theme');
-        document.documentElement.setAttribute('data-mode', savedTheme === 'night' ? 'night' : 'day');
-      } catch (e) {
-        document.documentElement.setAttribute('data-mode', 'day');
-      }
+      // Apply an explicit Signal theme override, or follow the system theme,
+      // before first paint to avoid a flash. Keep this in sync with
+      // src/studio/theme.tsx (THEME_KEY and detectSystemTheme).
+      (function () {
+        var savedTheme = null;
+        try {
+          savedTheme = localStorage.getItem('signal:theme:v2');
+          if (savedTheme !== 'day' && savedTheme !== 'night') {
+            // The legacy key auto-saved day on every visit; only night was an
+            // explicit choice worth preserving.
+            savedTheme = localStorage.getItem('signal:theme') === 'night' ? 'night' : null;
+          }
+        } catch (e) {}
+        if (savedTheme !== 'day' && savedTheme !== 'night') {
+          savedTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day';
+        }
+        document.documentElement.setAttribute('data-mode', savedTheme);
+      })();
     </script>
   </head>
   <body>

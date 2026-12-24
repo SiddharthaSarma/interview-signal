@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { TRACKS, getLessonById, getTopicById, getTrackById } from './content';
 import { getStreak, getTrackReadiness, useProgress } from './progress';
+import { useTheme } from './theme';
 import type { Route } from './router';
 import { paths } from './router';
 import { trackIcon } from './icons';
@@ -120,7 +121,8 @@ function skipToMainContent(event: React.MouseEvent<HTMLAnchorElement>) {
 }
 
 export const Shell: React.FC<ShellProps> = ({ route, onOpenSearch, children }) => {
-  const { state, theme, toggleTheme } = useProgress();
+  const { state } = useProgress();
+  const { theme, toggleTheme } = useTheme();
   const [railOpen, setRailOpen] = useState(false);
   const navActive = activeNav(route);
   const context = contextForRoute(route);

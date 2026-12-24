@@ -23,12 +23,10 @@ import type {
   QuestionAttempt,
   StudioLesson,
   StudioQuestion,
-  StudioTheme,
   StudioTrack,
 } from './types';
 
 export const STORAGE_KEY = 'signal:progress:v1';
-export const THEME_KEY = 'signal:theme';
 export const DAY_MS = 24 * 60 * 60 * 1000;
 const MINUTE_MS = 60 * 1000;
 const emptyActivity = (): ActivityDay => ({ lessons: 0, cards: 0, questions: 0, mocks: 0 });
@@ -73,15 +71,6 @@ function loadState(): ProgressData {
     };
   } catch {
     return freshState();
-  }
-}
-
-function loadTheme(): StudioTheme {
-  try {
-    const saved = window.localStorage.getItem(THEME_KEY);
-    return saved === 'night' ? 'night' : 'day';
-  } catch {
-    return 'day';
   }
 }
 
@@ -166,9 +155,6 @@ export interface RateCardResult {
 
 interface ProgressContextValue {
   state: ProgressData;
-  theme: StudioTheme;
-  setTheme: (theme: StudioTheme) => void;
-  toggleTheme: () => void;
   startLesson: (lessonId: string, trackId: string) => void;
   completeLesson: (lessonId: string, trackId: string) => void;
   rateCard: (cardId: string, rating: CardRating) => void;
@@ -182,7 +168,6 @@ const ProgressContext = createContext<ProgressContextValue | null>(null);
 
 export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [state, setState] = useState<ProgressData>(loadState);
-  const [theme, setThemeState] = useState<StudioTheme>(loadTheme);
 
   useEffect(() => {
     try {
@@ -191,21 +176,6 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       // Storage unavailable (private mode/quota): progress simply lasts for this tab.
     }
   }, [state]);
-
-  useEffect(() => {
-    document.documentElement.setAttribute('data-mode', theme);
-    try {
-      window.localStorage.setItem(THEME_KEY, theme);
-    } catch {
-      // Ignore storage failures for theme preference.
-    }
-    return () => {
-      document.documentElement.removeAttribute('data-mode');
-    };
-  }, [theme]);
-
-  const setTheme = useCallback((next: StudioTheme) => setThemeState(next), []);
-  const toggleTheme = useCallback(() => setThemeState((prev) => (prev === 'day' ? 'night' : 'day')), []);
 
   const startLesson = useCallback((lessonId: string, trackId: string) => {
     setState((prev) => ({
@@ -319,9 +289,6 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const value = useMemo<ProgressContextValue>(
     () => ({
       state,
-      theme,
-      setTheme,
-      toggleTheme,
       startLesson,
       completeLesson,
       rateCard,
@@ -330,7 +297,7 @@ export const ProgressProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       setActiveTrack,
       resetProgress,
     }),
-    [state, theme, setTheme, toggleTheme, startLesson, completeLesson, rateCard, rateQuestion, recordMock, setActiveTrack, resetProgress]
+    [state, startLesson, completeLesson, rateCard, rateQuestion, recordMock, setActiveTrack, resetProgress]
   );
 
   return <ProgressContext.Provider value={value}>{children}</ProgressContext.Provider>;

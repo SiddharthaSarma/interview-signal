@@ -244,5 +244,3 @@ export interface ProgressData {
   /** Cards answered correctly during the current local day. */
   reviewedToday: Record<string, CardRating>;
 }
-
-export type StudioTheme = 'day' | 'night';

@@ -1,5 +1,5 @@
 import { AppTheme, ThemeConfig } from '../types';
-import type { StudioTheme } from '../studio/types';
+import type { StudioTheme } from '../studio/theme';
 
 export type MermaidTheme = AppTheme | StudioTheme;
 
