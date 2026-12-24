@@ -34,6 +34,7 @@ import { ARCHIVE_TOPIC_IDS, STUDIO_TOPIC_IDS, isStudioTopic } from './content';
 import { ModelAnswer } from './ModelAnswer';
 import { RichText } from './ui';
 import { VisualBlock } from './VisualBlock';
+import { TopicPathStrip } from './TopicPathStrip';
 import type { Category, Topic } from '../types';
 import type { Callout, CheckQuestion, StudioQuestion } from './types';
 
@@ -818,6 +819,8 @@ export const ReferencePage: React.FC<ReferencePageProps> = ({ topicId }) => {
       </a>
 
       <ReferenceHeader view={view} />
+
+      <TopicPathStrip topicId={topic.id} tone={tone} />
 
       {lessons.length > 0 && <GuidedStrip lessons={lessons} />}
       {bank.total > 0 && <BankStrip bank={bank} topicTitle={topic.title} tone={tone} />}

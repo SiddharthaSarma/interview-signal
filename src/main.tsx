@@ -10,6 +10,7 @@ import './studio/responsive-core.css';
 import './studio/recall-answer.css';
 import './studio/reference.css';
 import './studio/archive-reader.css';
+import './studio/map-path.css';
 import App from './App';
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

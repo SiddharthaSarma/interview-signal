@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
-import { TOPICS } from '../data/topics';
+import { CATEGORY_ORDER, TOPICS } from '../data/topics';
+import type { Category } from '../types';
 
 export type Route =
   | { page: 'today' }
@@ -12,6 +13,7 @@ export type Route =
   | { page: 'interview'; live: boolean }
   | { page: 'progress' }
   | { page: 'library' }
+  | { page: 'map'; discipline?: Category }
   | { page: 'reference'; topicId: string }
   | { page: 'notes'; topicId: string };
 
@@ -58,6 +60,16 @@ export function parseHash(hash: string): Route {
       return { page: 'progress' };
     case 'library':
       return { page: 'library' };
+    case 'map': {
+      // `#/map` renders the whole curriculum map; `#/map?discipline=HLD`
+      // opens it filtered to one discipline (used by track and path-strip links).
+      const requested = query.get('discipline');
+      const discipline =
+        requested && (CATEGORY_ORDER as readonly string[]).includes(requested)
+          ? (requested as Category)
+          : undefined;
+      return { page: 'map', discipline };
+    }
     case 'reference':
       // Known ids open the reference reader; unknown ids still open it so the
       // page's not-found state renders instead of falling back to the library.
@@ -118,6 +130,8 @@ export const paths = {
   interviewSession: '/interview/session',
   progress: '/progress',
   library: '/library',
+  map: (discipline?: Category) =>
+    discipline ? `/map?discipline=${encodeURIComponent(discipline)}` : '/map',
   reference: (topicId: string) => `/reference/${topicId}`,
   notes: (topicId: string) => `/notes/${topicId}`,
 };

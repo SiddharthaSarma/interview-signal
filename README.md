@@ -27,6 +27,9 @@ npm run dev            # http://localhost:3000
 | `npm run validate:content` | Validates tracks, lessons, checks, cards, questions, the extracted bank, and the hybrid reference shelf — 108 catalog topics, 20 studio-backed, 88 archive-backed, every note path present, pinned counts — and rejects unknown keys. |
 | `npm run validate:lld` | Guards the five refined LLD machine-coding notes: section order, resolved `.md`/`#` links, no dead relative source links, code-tab pairing, KaTeX/currency safety, no hard-wrapped paragraphs or full-source dumps in the article, and exact appendix round-trip to `lld/*.py` / `lld/*.cpp`. |
 | `npm run validate:hld` | Guards the HLD real-world design notes: the 16-section template order, solution/requirements tables, traceability and follow-up sections, balanced fences and resolved internal links from the 27 design notes, framework and overview. |
+| `npm run validate:curriculum` | Validates the curriculum map (`src/data/curriculum.json`): 108 entries across 26 stages, category + HLD/AI section counts, studio/archive backing parity, stage/entry order, acyclic prerequisites, symmetric `related`, and hub-order agreement with the HLD overview, AI inference book table and LLD worked-problems hub. |
+| `npm run validate` | Runs all four content gates — `validate:content`, `validate:lld`, `validate:hld` and `validate:curriculum`. |
+| `npm run derive:curriculum` | Prints the read-only evidence behind the curriculum map: hub orders, markdown link graph, candidate `related` edges, note-link orphans, raw-practice source checks and the current `now` practice backlog. |
 | `npm run extract:questions` | Re-extracts the AI question banks from the raw markdown in `scripts/sources/` into `src/content/questions.generated.json`. Those two source files are also the full notes for the two bank topics. |
 
 First time here? Start at **Today** (`/#/today`), then open **Learn**. Progress is stored only in this browser under `signal:progress:v1`; no account or upload is required.
@@ -61,6 +64,14 @@ Each track has modules, a colour-coded route, a readiness ring and a clear "in t
 
 Every lesson is also the source of its structured reference entry: the 20 studio-backed reference topics are rendered from the same lesson records and AI bank questions, not from a second copy of the notes. Each studio-backed topic also keeps its original deep-dive note in the full-notes archive.
 
+### Map — every topic in order
+
+- `#/map` renders the **curriculum map**: all **108 topics** in their learning sequence — 7 disciplines, 26 stages — with the 20 studio-backed topics and the 88 original full notes in one view.
+- Each row carries its **place in the stage**, a backing badge (*Studio-backed* or *Full notes*), a **practice-plan pill** (*In the loop*, or a planned *Recall cards* / *Drill pack* / *Guided lesson* plus its priority) and a one-line plan saying what raw material already exists (follow-ups, Q&A, runnable code) or still needs authoring.
+- Filter by **All topics / Studio-backed / Full notes only / Practice now** and by discipline; `#/map?discipline=HLD` opens a single-discipline view. Rows carry the shelf actions that apply — *Study lesson*, *Reference*, *Full notes*.
+- **Where this sits path strip** — every full-notes and structured-reference page now opens with its stage, **previous/next** in the discipline path, **read-first** prerequisites, **see-also** links and the practice plan, so the 88 archive-only notes are visibly part of the path too.
+- Reached from the Learn callout, the Library's **Learning map** action, each track's end links, the path strip itself and the command palette.
+
 ### Practice — the retrieval gym
 
 - **Recall** — spaced-repetition cards drawn from the lessons (111 cards). A session serves up to **8 due cards**; rate each `Again / Hard / Good / Easy` and see the next interval on the button. Free review is available when caught up. Scope by track or all tracks.
@@ -94,7 +105,7 @@ The Library lists all **108 topics** across **seven disciplines** — Basics (3)
 
 ### Command palette
 
-Press **⌘K / Ctrl K** (or use the search pill) to search lessons, tracks, interview questions and all 108 reference topics — structured references and full notes. Arrow keys move, Enter opens, Escape closes and returns focus.
+Press **⌘K / Ctrl K** (or use the search pill) to search lessons, tracks, interview questions and all 108 reference topics — structured references and full notes (stage titles are searchable too). The **Jump to** group also opens the learning map, reference library and practice. Arrow keys move, Enter opens, Escape closes and returns focus.
 
 ## Architecture
 
@@ -104,6 +115,8 @@ src/
 ├── main.tsx                   # Entry; imports KaTeX + local highlight.js CSS, full index.css and studio stylesheets
 ├── data/
 │   ├── topics.ts              # 108-topic reference catalog, category/section maps + lazy full-notes markdown loading
+│   ├── curriculum.json        # 108-entry curriculum map: 26 stages, order, prereqs/related, practice targets/priorities
+│   ├── curriculum.ts          # Typed curriculum API + sequence/backlog helpers
 │   └── themes.ts              # Legacy reader Mermaid theme config (restored with the reader)
 ├── components/                # Restored legacy full-notes reader stack
 │   ├── MarkdownViewer.tsx     # Marked + KaTeX + highlight.js + Mermaid + code tabs/copy/checklists + `.md` link interception
@@ -112,20 +125,23 @@ src/
 │   └── NewsFeedInteractive.tsx# Interactive feed + direct-to-S3 upload simulator for the 3 feed notes
 └── studio/
     ├── StudioApp.tsx          # Routes, mock state, search shortcut, page titles; structured-reference / full-notes split
-    ├── router.ts              # Hash routes: `/reference/:id`, `/notes/:id`; legacy topic hashes; deep links
+    ├── router.ts              # Hash routes: `/map`, `/reference/:id`, `/notes/:id`; legacy topic hashes; deep links
     ├── progress.tsx           # Progress store, SRS scheduling, readiness selectors
     ├── content.ts             # Enriches raw JSON content; joins the bank; studio/archive split; `.md` path resolver
     ├── reference.ts           # Structured reference adapter: resolves a topic to lessons + bank questions; builds the TOC
     ├── mock.ts                # Mock question selection, scoring, answer arcs
     ├── ui.tsx                 # Inline & block markdown renderers, ProgressRing
     ├── voice-input.tsx        # Web Speech API dictation hook + scratchpad mic controls
-    ├── Shell.tsx              # Pine rail, topbar, bottom nav, theme toggle; Library active on reference/notes
+    ├── Shell.tsx              # Pine rail, topbar, bottom nav, theme toggle; Library active on reference/notes, Learn on map
     ├── SearchPalette.tsx      # Global search: Reference (20) + Full notes (88) groups
     ├── TodayPage.tsx / LearnPage.tsx / TrackPage.tsx / LessonPage.tsx
     ├── PracticePage.tsx / RecallPage.tsx / AnswerPage.tsx
     ├── InterviewPage.tsx / MockSession.tsx
-    ├── ProgressPage.tsx / LibraryPage.tsx / ReferencePage.tsx / ArchivePage.tsx
+    ├── ProgressPage.tsx / LibraryPage.tsx / MapPage.tsx / ReferencePage.tsx / ArchivePage.tsx
+    ├── TopicPathStrip.tsx     # "Where this sits" strip on full-notes + reference pages (stage, prev/next, prereqs, plan)
     ├── ModelAnswer.tsx / VisualBlock.tsx / icons.ts
+    ├── category-meta.tsx      # Shared discipline icons, tones and blurbs (Library + Map)
+    ├── curriculum-ui.ts       # UI adapters over the map: tones, topic links, practice-plan pills/details
     ├── types.ts               # Content + progress types
     ├── studio.css             # Design tokens, base design system, core page styles
     ├── recall-answer.css      # Recall + Answer lab styling (override layer)
@@ -133,6 +149,7 @@ src/
     ├── library-reader.css     # Library shelf (108 topics / 7 disciplines) styling
     ├── reference.css          # Structured reference reader + sticky TOC styling
     ├── archive-reader.css     # Full-notes page shell + restored dark reading slab styling
+    ├── map-path.css           # Learning map + "where this sits" path strip styling
     └── responsive-core.css    # Responsive rules for shell and core pages
 src/content/
 ├── tracks.json                # Track metadata, modules, lesson order
@@ -141,6 +158,9 @@ src/content/
 scripts/
 ├── validate-content.mjs       # Schema, references, duplicates, pinned counts, key allow-lists, hybrid shelf invariants
 ├── validate-lld-notes.mjs     # Editorial checks for the five refined LLD notes (sections, links, code tabs, appendix round-trip)
+├── validate-hld-notes.mjs     # HLD design-note contract + all-catalog archive link/anchor checks
+├── validate-curriculum.mjs    # Curriculum map gate: 108 entries, 26 stages, prereqs, backing parity, hub-order agreement
+├── derive-curriculum.mjs      # Read-only evidence report: hub orders, link graph, candidate edges, source checks
 ├── extract-questions.mjs      # Deterministic bank extraction script (reads scripts/sources/)
 └── sources/                   # Raw AI bank markdown: extractor input AND full notes for the 2 bank topics
     ├── ai-interview-questions.md
@@ -151,6 +171,9 @@ backtracking/ binary-search/ dp/ heaps/ linked-lists/ lld/ stacks-queues/ trees/
 docs/
 ├── redesign-ideas.md                   # Product ideas, hybrid rationale, roadmap
 ├── content-model.md                    # Authoring schema, two-layer content model, lesson map, validator rules
+├── hld-design-note-standard.md         # HLD design-note editorial contract (16 sections)
+├── hld-content-review.md               # HLD gap analysis (pre-expansion record; implementation in the report below)
+├── hld-implementation-report.md        # HLD expansion implementation + validation record
 ├── qa-report.md                        # Pre-migration studio QA; historical
 ├── reference-library-qa.md             # Round 1 functional QA (structured-only) — historical / superseded
 ├── reference-library-visual-qa.md      # Round 1 visual/a11y QA — historical / superseded
@@ -173,6 +196,7 @@ The archive is back. The full-notes layer is the deep-dive corpus — `content/`
 - **LLD machine-coding field guide.** The five LLD notes (`lld-problems` + the four worked problems) are the one archive cluster edited after restore: narrative-first articles with focused Python/C++ excerpts, a walkthrough, a correctness/concurrency checklist, extensibility follow-ups, junior/mid/senior expectations, follow-up pushback, and the complete runnable files in an appendix. `npm run validate:lld` guards that structure and the appendix round-trip; the runnable files in `lld/` are unchanged.
 - Authored questions belong to lessons; the AI bank adds 48 core-bank and 25 production-scenario questions with model answers, deeper notes, and (where the source has them) follow-up twists and red flags.
 - The generated bank is reproducible byte-for-byte from the raw sources in `scripts/sources/`; the validator pins all 111 unique question IDs across authored + extracted content, the exact 20-topic studio ID set and the 88 archive-backed topics, every catalog note path, and the hybrid shelf counts (108/20/18/2/88).
+- **Curriculum map (`src/data/curriculum.json`).** One entry for every one of the 108 topics records where it sits in a learning sequence (discipline, stage, order), what to read first (`prereqs`) and next to it (`related`), and what it needs to enter the practice loop (`practice.target`: reference/cards/drill/lesson/bank; `practice.priority`: now/next/later). It is rendered at `#/map` and in the path strip on every full-notes/reference page; it adds planning metadata only — the guided tracks and the structured-reference split are unchanged — and `npm run validate:curriculum` keeps it in step with the catalog, studio backing and the HLD/AI/LLD hub notes. `npm run derive:curriculum` prints the current backlog and the link-graph evidence behind it.
 
 ### Routes
 
@@ -187,6 +211,7 @@ The archive is back. The full-notes layer is the deep-dive corpus — `content/`
 | `#/interview` · `#/interview/session` | Mock room setup · live round/summary |
 | `#/progress` | Readiness & history |
 | `#/library` | Reference library — 108 topics across 7 disciplines |
+| `#/map` · `#/map?discipline=HLD` | Learning map — all 108 topics in 7 disciplines / 26 stages (studio-backed + full notes), filterable by backing, practice state and discipline |
 | `#/reference/:topicId` | Canonical reference: structured studio reference for the 20 studio-backed topics; full-notes archive for the 88 archive-only topics |
 | `#/notes/:topicId` | Full notes — the deep-dive archive — for any of the 108 topics, including studio-backed ones |
 | `#:topicId` (legacy, e.g. `#arrays`, `#hld-databases`) | Opens the canonical reference route for any of the 108 topics |
@@ -205,6 +230,7 @@ The content model has **two layers**: structured studio content, and the origina
 - **Add a studio-backed reference topic:** it needs backing content first — a lesson with that `topicId`, or bank questions whose required `sourceTopicId` matches it (bank-backed topics must be AI) — plus a catalog meta entry with a full-note `path`, and the note file. Studio-backed topics with no backing are rejected.
 - **Add an archive-only topic:** add its entry to `TOPIC_META` with a `path` and the markdown note under `content/` (or extend `graphs/` / the bank sources), then bump the relevant pins (108 topics, 88 archive-backed, and the content/graph/bank note pin for the root you used) and run the validator.
 - **Refresh the AI question bank:** edit the raw markdown in `scripts/sources/`, then run `npm run extract:questions` to rewrite `src/content/questions.generated.json`. Those same two files are the full notes for the bank topics.
+- **Maintain the curriculum map:** every catalog topic has exactly one entry in `src/data/curriculum.json`, with a stage from the 26-stage registry. `backed` must match the real lesson/bank backing; `target`/`priority` are the practice backlog; `prereqs` must resolve, stay acyclic and never come later than the dependent in the same track; `related` is symmetric and disjoint from `prereqs`. Adding, removing or re-backing a topic, or moving a design between the HLD study-path buckets, means editing the map and bumping the pinned counts in `scripts/validate-curriculum.mjs` (108 entries, 26 stages, category counts 3/10/7/10/42/35/1, HLD sections 13/29, AI sections 2/4/6/4/15/4). The validator also re-checks that the HLD overview index (27 designs), the AI inference book table (14 chapters + overview, in order) and the LLD worked-problems hub (4, in order) still agree with the map. The map is additive: archive topics stay out of `tracks.json` modules until they gain a lesson or bank backing, and `npm run validate` runs it with the other gates.
 - **Validator gates both layers:** the 108-topic catalog (7 categories and the full HLD/AI section maps); 108 distinct note paths that exist on disk (105 content + 1 graph + 2 bank sources) with no orphan notes; the exact 20 studio-backed ID set (18 lesson-backed + 2 bank-backed) and 88 archive-backed topics; every lesson `topicId` and bank `sourceTopicId` resolves; every catalog topic is exactly one of lesson-backed, bank-backed or archive-only; HLD/AI section membership; 19/38/73/111/111 and 48/25 counts; exact key allow-lists; no `.md` links in rendered structured prose (archive markdown may link `.md` — the reader resolves those links — and `relatedReading` is unrendered provenance and exempt); `TOPICS === TOPIC_META` parity with no mutation. Intentional growth means bumping the `EXPECTED_*` pins including 108/20/18/2/88.
 
 One raw source line was lightly cleaned during the first migration — a dead `.md` link was removed from `ai-bank-q10.deeper[2]` in `scripts/sources/ai-interview-questions.md` — and that cleanup is preserved, so the extracted bank stays byte-identical (`SHA-256 3a3f4b12…`) even though the archive is back. The rest of the two bank notes keep their original `.md` cross-links (now resolved inside the archive), and `relatedReading` stays in the JSON as unrendered provenance.
@@ -246,6 +272,8 @@ Everything learner-specific is local to the browser:
 
 - **Type check:** `npx tsc --noEmit` (`npm run lint`) passes.
 - **Content validation:** `npm run validate:content` passes — 5 tracks, 19/19 lessons, 38 authored questions, 111 cards; 73 bank questions; full-notes archive 108 notes (105 content + 1 graph + 2 bank sources); reference topics 108 (20 studio-backed: 18 lesson-backed + 2 bank-backed; 88 archive-backed); 0 errors / 0 warnings. Duplicate topic, track, lesson and question IDs, unknown content keys, missing note paths, orphan notes and studio/archive split drift are rejected.
+- **Curriculum map validation:** `npm run validate:curriculum` passes — 108 entries across 7 disciplines / 26 stages; 20 studio (18 lesson + 2 bank) + 88 archive; pinned category counts 3/10/7/10/42/35/1, HLD section counts 13/29 and AI section counts 2/4/6/4/15/4; stage/entry order, prerequisite ordering and acyclicity, related symmetry and hub-order agreement (HLD 27 designs, AI 14 chapters + overview, LLD 4 problems); 0 errors / 0 warnings. `npm run derive:curriculum` prints the evidence and current `now`/`next`/`later` backlog; `npm run validate` runs all four gates.
+- **Learning map and path strip:** `npm run lint` and `npm run build` pass. An SSR smoke render checked `#/map` for all 108 rows (20 studio-backed + 88 full notes across 26 stages), the discipline filter (`HLD` → 42 rows), the router's `#/map` and `#/map?discipline=HLD` parsing, and `TopicPathStrip` on archive-only, studio-backed and reference pages (e.g. `trees` → next *Heaps*, read-first *Linked Lists / Stacks & Queues / Recursion & Backtracking*, plan *Guided lesson · now*); the command palette includes the map action. No browser screenshot capture was run here.
 - **LLD notes validation:** `npm run validate:lld` passes — five notes; 11 required h2 sections in order on each worked problem; every `.md` link and `#` anchor resolves; no dead relative `lld/*` links; Python-first code-tab pairs; no paired `$` currency/KaTeX spans, emoji, raw HTML, or hard-wrapped paragraphs in the article body; no full-source listing before the appendix; and the appendix Python/C++ blocks round-trip exactly to `lld/*.py` / `lld/*.cpp` (257/306, 253/325, 168/214, 258/281 lines).
 - **HLD design-note validation:** `npm run validate:hld` passes — 27 design notes + the master framework + the overview; exactly the 16 required H2 sections per design note, NFR and traceability table headers, follow-ups, balanced code fences, and all archive internal `.md` links and same-file `#` anchors resolve; 0 errors / 0 warnings. The 27 design notes are the 10 original designs plus 17 new P0/P1 designs.
 - **Bank extraction:** `npm run extract:questions` reproduces `src/content/questions.generated.json` byte-for-byte (`SHA-256 3a3f4b12…`); Round-2 functional QA re-ran it and confirmed the same hash, and `scripts/sources/` remains the extractor input and the full notes for the two bank topics. `src/content/questions.generated.json` is unchanged.
@@ -261,11 +289,12 @@ Everything learner-specific is local to the browser:
 
 - Progress is browser-local only; cross-device sync and export are not built.
 - Mock scores and answer ratings are self-assessed — no AI grading or server-side recording by Signal. The scratchpad **Dictate** mic uses the browser's Web Speech API only when tapped; recognised phrases are appended to the local scratchpad and never saved by Signal. Depending on the browser, recognition may use the vendor's remote speech service (Chrome/Edge can require a network connection and send audio to that service), so microphone permission and connectivity may be needed; Firefox has no Web Speech implementation and shows the mic disabled with a short note, while Safari uses its prefixed/limited implementation.
-- **Two layers, two levels of completeness.** The 20 studio-backed topics have both a structured reference and their original full notes. The other **88 archive-only topics have no structured lessons or reference pages yet** — they are the deep-dive notes (independent legacy reading plus the 17 new HLD designs), preserved/expanded and linked from the shelf. Turning an archive-only topic into a studio topic means adding a lesson/bank backing and pinning it in the validator; until then, the shelf says so honestly on the full-notes page.
-- **The full notes are the independent corpus, with editorial exceptions.** They were written and maintained alongside the studio lessons and can phrase things differently or go deeper than the structured pages; most notes are preserved as-is rather than rewritten to match. The exceptions are the five LLD machine-coding notes, rebuilt in the readability pass, and the HLD real-world design notes, which were standardized/expanded and supplemented with 17 new design notes in the HLD pass. The two bank notes keep their original cross-links. The validator does not statically check every archive `.md` link — `npm run validate:lld` covers the LLD notes' links and anchors, while the wider archive link inventory and HLD internal links are checked during content audits. Content accuracy remains the author's responsibility.
+- **Two layers, two levels of completeness.** The 20 studio-backed topics have both a structured reference and their original full notes. The other **88 archive-only topics have no structured lessons or reference pages yet** — they are the deep-dive notes (independent legacy reading plus the 17 new HLD designs), preserved/expanded, linked from the shelf and placed in the learning map with a practice target. A target is not a taught lesson: turning an archive-only topic into a studio topic still means adding a lesson/bank backing and pinning it in the validator; until then, the shelf says so honestly on the full-notes page.
+- **Practice-plan pills are targets, not features yet.** The map and path strip render every archive topic's planned target and priority (e.g. *Drill pack · now*), but that pack or lesson still has to be authored; archive topics stay out of `tracks.json` modules until they gain real lesson/bank backing, at which point their map entry flips to `studio` with a `lesson`/`bank` target and `done` priority. The map's `now` list is the recommended practice-conversion queue.
+- **The full notes are the independent corpus, with editorial exceptions.** They were written and maintained alongside the studio lessons and can phrase things differently or go deeper than the structured pages; most notes are preserved as-is rather than rewritten to match. The exceptions are the five LLD machine-coding notes, rebuilt in the readability pass, and the HLD real-world design notes, which were standardized/expanded and supplemented with 17 new design notes in the HLD pass. The two bank notes keep their original cross-links. `npm run validate:hld` checks every catalog archive note's internal `.md` links and same-file `#` anchors, and `npm run validate:lld` adds the five refined LLD notes' link, anchor, code-tab and appendix contracts; factual accuracy remains the author's responsibility.
 - **LLD code links are no longer dead ends.** The earlier pass linked `lld/*.py` / `lld/*.cpp` via relative paths (8 links across 4 notes), which left the hash router for `/lld/<file>` because the reader only intercepts relative `.md` and in-page `#` links. The refined LLD notes name the files as inline code, keep the complete runnable listings in the appendix, and add no relative source links; the 8 dead links are gone. The runnable files remain in the repo for local execution (35 in total: 32 root + 3 graph implementations, byte-identical to the pre-hybrid archive). There is still no in-app source-file route — run the files locally or read the appendix.
 - **The bank sources are dual-purpose.** `scripts/sources/ai-interview-questions.md` and `ai-production-interview-questions.md` are extractor input and the full notes for the two bank topics; editing them changes both the extracted bank and `/notes/ai-interview-questions` / `/notes/ai-production-questions`. `relatedReading` stays in the extracted JSON as unrendered provenance, and authored `hints` are still shown only in the Answer lab / mock room nudge.
-- **Validator gates shape and coverage, not truth.** `npm run validate:content` enforces the 108-topic catalog, note existence, backing, counts, allow-lists and `.md` prose rules — not factual accuracy. It pins the total (108) and the allowed categories/sections, but not per-category/subgroup counts (3/10/7/10/42/35/1; HLD 13/29; AI 2/4/6/4/15/4): those are verified by QA/audit, and adding `EXPECTED_CATEGORY_COUNTS` / `EXPECTED_SECTION_COUNTS` assertions is a recommended follow-up.
+- **Validator gates shape and coverage, not truth.** `npm run validate:content` enforces the 108-topic catalog, note existence, backing, counts, allow-lists and `.md` prose rules; `npm run validate:curriculum` pins the per-category counts (3/10/7/10/42/35/1), the HLD/AI section counts (13/29; 2/4/6/4/15/4), stage and entry order, prerequisite acyclicity/ordering, related symmetry and hub-order agreement. Neither gate judges factual accuracy — that remains the author's responsibility.
 - **The dark slab is intentional.** Structured pages follow day/night; full notes keep a dark focused reading slab in both themes. `data-theme="midnight"` carries the studio night tokens, and day mode remaps the slab to the studio's pine/cream/signal dark-panel palette (see Design system). The full-notes TOC is hidden below 1200px (legacy responsive behaviour); on mobile the long notes are read without an in-page TOC.
 - **Legacy-reader notes (the five refined LLD notes and the HLD real-world design notes are the archive clusters changed; the other restored notes are byte-identical to the pre-migration archive, and the legacy reader is preserved apart from the palette-pass token/Mermaid changes and the inline-math guard noted above).**
   - **Currency misread as math (F-1) — resolved.** The inline math tokenizer required only a `$…$` pair, so it could read currency spans as KaTeX on `ai-inference-napkin-math` (×2), `ai-inference-system-design` (×1) and `lld-parking-lot` (×1) — e.g. `$12/hour … $8,760` or `2h × $5 = $10`. `MarkdownViewer` now requires the closing `$` not to be followed directly by a word character, which rejects those currency pairs while leaving real math like `$O(1)$`, `$n$` and `$> 500\text{ms}$` intact. Real KaTeX renders across the HLD design/fundamentals notes and `frontend-newsfeed` (the number of math spans grows as content uses it), and the LLD page no longer uses paired `$` in prose or tables at all. The guard is covered by a staff-level note in the README and by `npm run validate:lld` for the LLD notes.

@@ -10,6 +10,9 @@
     "validate:content": "node scripts/validate-content.mjs",
     "validate:lld": "node scripts/validate-lld-notes.mjs",
     "validate:hld": "node scripts/validate-hld-notes.mjs",
+    "validate:curriculum": "node scripts/validate-curriculum.mjs",
+    "derive:curriculum": "node scripts/derive-curriculum.mjs",
+    "validate": "npm run validate:content && npm run validate:lld && npm run validate:hld && npm run validate:curriculum",
     "extract:questions": "node scripts/extract-questions.mjs"
   },
   "dependencies": {

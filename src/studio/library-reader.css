@@ -255,6 +255,13 @@
   white-space: nowrap;
 }
 
+.library-page .library-results-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 14px;
+}
+
 /* ---- Grouped shelf ---- */
 .library-page .library-groups {
   display: flex;

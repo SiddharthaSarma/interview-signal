@@ -14,6 +14,7 @@ import { InterviewPage } from './InterviewPage';
 import { MockSession } from './MockSession';
 import { ProgressPage } from './ProgressPage';
 import { LibraryPage } from './LibraryPage';
+import { MapPage } from './MapPage';
 import { ReferencePage } from './ReferencePage';
 import { ArchivePage } from './ArchivePage';
 import { isStudioTopic } from './content';
@@ -41,6 +42,8 @@ const StudioContent: React.FC = () => {
         return `reference:${route.topicId}`;
       case 'notes':
         return `notes:${route.topicId}`;
+      case 'map':
+        return `map:${route.discipline ?? 'all'}`;
       case 'interview':
         return `interview:${route.live ? 'live' : 'setup'}`;
       default:
@@ -94,6 +97,7 @@ const StudioContent: React.FC = () => {
       interview: 'Mock room',
       progress: 'Progress',
       library: 'Reference library',
+      map: 'Learning map',
       reference: 'Reference',
       notes: 'Full notes',
     };
@@ -142,6 +146,9 @@ const StudioContent: React.FC = () => {
       break;
     case 'library':
       page = <LibraryPage />;
+      break;
+    case 'map':
+      page = <MapPage key={routeKey} initialDiscipline={route.discipline} />;
       break;
     case 'reference':
       // Studio-backed topics keep the structured reference; archive-only topics

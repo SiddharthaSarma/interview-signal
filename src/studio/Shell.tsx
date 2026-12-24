@@ -63,6 +63,8 @@ function activeNav(route: Route): NavKey | null {
     case 'reference':
     case 'notes':
       return 'library';
+    case 'map':
+      return 'learn';
     default:
       return null;
   }
@@ -94,6 +96,8 @@ function contextForRoute(route: Route): { section: string; title: string } {
       return { section: 'Progress', title: 'Your signal' };
     case 'library':
       return { section: 'Library', title: 'Reference library' };
+    case 'map':
+      return { section: 'Learn', title: route.discipline ? `${route.discipline} map` : 'The learning map' };
     case 'reference': {
       const topic = getTopicById(route.topicId);
       return { section: 'Library', title: topic?.title ?? 'Reference' };

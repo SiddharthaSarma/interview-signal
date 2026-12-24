@@ -25,6 +25,7 @@ import {
   isStudioTopic,
 } from './content';
 import { navigate, paths } from './router';
+import { TopicPathStrip } from './TopicPathStrip';
 import type { Category, TOCHeading, Topic } from '../types';
 import type { Tone } from './types';
 
@@ -215,6 +216,8 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({ topicId }) => {
         {topic.badge && <span className="archive-badge">{topic.badge}</span>}
       </header>
 
+      <TopicPathStrip topicId={topic.id} tone={stripTone} linkMode="notes" />
+
       {lessons.length > 0 ? (
         <section
           className={`archive-strip archive-strip--guided tone-${stripTone}`}
@@ -296,7 +299,8 @@ export const ArchivePage: React.FC<ArchivePageProps> = ({ topicId }) => {
         <p className="archive-only-note">
           <FileText size={14} aria-hidden="true" />
           <span>
-            No structured studio reference for this topic yet — the original full notes are below. The{' '}
+            No structured studio reference for this topic yet — the original full notes are below. The path strip above
+            shows where it sits in the sequence and what practice pack is planned; the{' '}
             <a href={`#${paths.library}`}>structured shelf</a> and <a href={`#${paths.learn}`}>guided tracks</a> cover the
             studio-backed topics.
           </span>

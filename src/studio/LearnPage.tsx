@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, Library } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen, Library, Waypoints } from 'lucide-react';
 import { TOPICS } from '../data/topics';
 import { ALL_LESSONS, ALL_QUESTIONS, STUDIO_TOPIC_IDS, TRACKS } from './content';
 import { getMasteryLabel, getTrackReadiness, useProgress } from './progress';
@@ -115,14 +115,19 @@ export const LearnPage: React.FC = () => {
       <aside className="library-callout card">
         <span className="library-callout-icon" aria-hidden="true"><Library size={22} /></span>
         <div className="library-callout-copy">
-          <p className="eyebrow">Reference &amp; full notes</p>
-          <h2 className="library-callout-title">The complete reference library is back.</h2>
-          <p>All {TOPICS.length} original deep-dive notes are restored — code, tables and diagrams included — alongside {STUDIO_TOPIC_IDS.size} structured studio references built from these lessons and the AI question bank. Open the full notes when a lesson leaves you wanting the original depth, or the structured reference when you want the whole topic in one place.</p>
+          <p className="eyebrow">Reference, full notes &amp; the map</p>
+          <h2 className="library-callout-title">The whole shelf now has an order.</h2>
+          <p>The learning map places all {TOPICS.length} topics in sequence — the {STUDIO_TOPIC_IDS.size} studio-backed topics that run this loop and the {TOPICS.length - STUDIO_TOPIC_IDS.size} original full notes that sit alongside them, with prerequisites and what each still needs to become practice. Open the full notes when a lesson leaves you wanting the original depth, or use the map to see what comes next.</p>
         </div>
-        <a className="btn btn-ink" href={`#${paths.library}`}>
-          Browse reference library
-          <ArrowRight size={16} aria-hidden="true" />
-        </a>
+        <div className="library-callout-actions">
+          <a className="btn btn-ink" href={`#${paths.map()}`}>
+            <Waypoints size={16} aria-hidden="true" /> Open the learning map
+            <ArrowRight size={16} aria-hidden="true" />
+          </a>
+          <a className="btn btn-outline" href={`#${paths.library}`}>
+            Browse reference library
+          </a>
+        </div>
       </aside>
     </div>
   );

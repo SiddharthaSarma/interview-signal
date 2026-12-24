@@ -2,16 +2,11 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  Blocks,
   BookOpen,
-  Code2,
   FileText,
-  LayoutGrid,
   MessagesSquare,
-  Network,
   Search,
   Sparkles,
-  TrendingUp,
   X,
 } from 'lucide-react';
 import { TOPICS, CATEGORY_ORDER, CATEGORY_SECTION_ORDER } from '../data/topics';
@@ -23,18 +18,9 @@ import {
   getLessonsForTopic,
   getTrackById,
 } from './content';
+import { CATEGORY_META } from './category-meta';
 import { paths } from './router';
 import type { Category } from '../types';
-
-const CATEGORY_META: Record<Category, { icon: React.ReactNode; tone: string; blurb: string }> = {
-  Basics: { icon: <BookOpen size={17} aria-hidden="true" />, tone: 'gold', blurb: 'Languages and notation' },
-  DSA: { icon: <Code2 size={17} aria-hidden="true" />, tone: 'orange', blurb: 'Patterns and problem solving' },
-  LLD: { icon: <Blocks size={17} aria-hidden="true" />, tone: 'gold', blurb: 'OOP, principles and machine coding' },
-  HLD: { icon: <Network size={17} aria-hidden="true" />, tone: 'blue', blurb: 'Distributed systems and architecture' },
-  AI: { icon: <Sparkles size={17} aria-hidden="true" />, tone: 'violet', blurb: 'ML, LLM apps, agents and inference' },
-  Frontend: { icon: <LayoutGrid size={17} aria-hidden="true" />, tone: 'rose', blurb: 'UI systems and product design' },
-  Career: { icon: <TrendingUp size={17} aria-hidden="true" />, tone: 'gold', blurb: 'Growth and staff-level scope' },
-};
 
 function normalizeSearch(value: string): string {
   return value.toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -254,11 +240,16 @@ export const LibraryPage: React.FC = () => {
             <><strong>{filtered.length}</strong> topic{filtered.length === 1 ? '' : 's'} in {category} · {CATEGORY_META[category].blurb}</>
           )}
         </p>
-        {(query || category !== 'All') && (
-          <button type="button" className="text-btn text-btn--muted" onClick={clearFilters}>
-            Clear filters <X size={13} aria-hidden="true" />
-          </button>
-        )}
+        <div className="library-results-actions">
+          {(query || category !== 'All') && (
+            <button type="button" className="text-btn text-btn--muted" onClick={clearFilters}>
+              Clear filters <X size={13} aria-hidden="true" />
+            </button>
+          )}
+          <a className="text-btn text-btn--muted" href={`#${paths.map()}`}>
+            Learning map <ArrowUpRight size={13} aria-hidden="true" />
+          </a>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
@@ -317,6 +308,7 @@ export const LibraryPage: React.FC = () => {
         <span className="library-foot-icon" aria-hidden="true"><Sparkles size={18} /></span>
         <p>
           Looking for the guided version? <a href={`#${paths.learn}`}>Browse the five learning tracks</a> — each lesson pairs one idea with recall checks and the interview lens. Studio-backed topics keep both a structured reference and the original full note; the {ARCHIVE_TOPIC_IDS.size} archive-only topics open their original deep dives, with code, tables and diagrams intact.
+          {' '}Or <a href={`#${paths.map()}`}>open the learning map</a> to see all {TOPICS.length} topics in order, full notes included.
         </p>
       </aside>
     </div>

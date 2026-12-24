@@ -22,6 +22,7 @@ import {
   useProgress,
 } from './progress';
 import { paths } from './router';
+import { disciplineForTrack } from './curriculum-ui';
 import { trackIcon } from './icons';
 import { ProgressRing } from './ui';
 
@@ -60,6 +61,7 @@ export const TrackPage: React.FC<{ trackId: string }> = ({ trackId }) => {
   const nextLesson = resumeLesson;
   const ctaLabel = allDone ? 'Revisit the track' : startedAny ? 'Resume track' : 'Start track';
   const questionCountForTrack = track.questions.length;
+  const mapDiscipline = disciplineForTrack(track.id);
 
   return (
     <div className={`page track-page tone-${track.tone}`}>
@@ -230,6 +232,11 @@ export const TrackPage: React.FC<{ trackId: string }> = ({ trackId }) => {
         <a className="text-link" href={`#${paths.learn}`}>
           <ArrowLeft size={15} aria-hidden="true" /> Back to all tracks
         </a>
+        {mapDiscipline && (
+          <a className="text-link" href={`#${paths.map(mapDiscipline)}`}>
+            Open the {track.shortTitle} map, full notes included <ArrowRight size={15} aria-hidden="true" />
+          </a>
+        )}
         <a className="text-link" href={`#${paths.library}`}>
           Browse the reference library <ArrowRight size={15} aria-hidden="true" />
         </a>

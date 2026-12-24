@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowRight, BookOpen, CornerDownLeft, FileText, Library, MessagesSquare, RotateCcw, Search, Sparkles, X } from 'lucide-react';
+import { ArrowRight, BookOpen, CornerDownLeft, FileText, Library, MessagesSquare, RotateCcw, Search, Sparkles, Waypoints, X } from 'lucide-react';
 import { TOPICS } from '../data/topics';
+import { getCurriculumEntry, getStage } from '../data/curriculum';
 import { ALL_LESSONS, ALL_QUESTIONS, TRACKS, getBankQuestionsForTopic, getLessonsForTopic, isStudioTopic } from './content';
 import { paths } from './router';
 import { Kbd } from './ui';
@@ -93,6 +94,14 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({ open, onClose }) =
         href: paths.library,
         icon: <Library size={16} aria-hidden="true" />,
       },
+      {
+        id: 'action-map',
+        group: 'Jump to',
+        title: 'Open the learning map',
+        subtitle: `All ${TOPICS.length} topics in learning order — studio-backed + full notes`,
+        href: paths.map(),
+        icon: <Waypoints size={16} aria-hidden="true" />,
+      },
     ],
     []
   );
@@ -163,7 +172,8 @@ export const SearchPalette: React.FC<SearchPaletteProps> = ({ open, onClose }) =
       const lessons = getLessonsForTopic(topic.id);
       const lessonTitles = lessons.map((lesson) => lesson.title).join(' ');
       const bankLabel = getBankQuestionsForTopic(topic.id).length > 0 ? 'question bank questions' : '';
-      const base = `${topic.title} ${topic.category} ${topic.section ?? ''} ${topic.id}`;
+      const stage = getStage(getCurriculumEntry(topic.id)?.stage);
+      const base = `${topic.title} ${topic.category} ${topic.section ?? ''} ${topic.id} ${stage?.title ?? ''}`;
       const score = matches(
         studioBacked
           ? `${base} ${lessonTitles} ${bankLabel} structured reference`
