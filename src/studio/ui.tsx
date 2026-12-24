@@ -56,7 +56,7 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   const offset = circumference * (1 - clamped / 100);
   return (
     <div
-      className={`ring${className ? ` ${className}` : ''}`}
+      className={`progress-ring${className ? ` ${className}` : ''}`}
       style={{ width: size, height: size }}
       role="img"
       aria-label={`${label}: ${Math.round(clamped)} percent`}

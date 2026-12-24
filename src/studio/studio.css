@@ -697,14 +697,14 @@ html[data-mode='night'] .btn-danger {
   color: var(--muted);
   font-weight: 600;
 }
-.ring {
+.progress-ring {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
-.ring svg {
+.progress-ring svg {
   display: block;
   position: absolute;
   inset: 0;
@@ -7692,15 +7692,15 @@ html[data-mode='night'] .check-option.is-correct .check-letter {
   .learn-track-head {
     gap: 12px;
   }
-  .learn-track-ring .ring svg {
+  .learn-track-ring .progress-ring svg {
     width: 78px;
     height: 78px;
   }
-  .learn-track-ring .ring {
+  .learn-track-ring .progress-ring {
     width: 78px !important;
     height: 78px !important;
   }
-  .learn-track-ring .ring svg {
+  .learn-track-ring .progress-ring svg {
     width: 78px !important;
     height: 78px !important;
   }

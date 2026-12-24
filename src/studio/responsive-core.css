@@ -1783,11 +1783,11 @@
     height: 27px;
   }
   /* Shrink the readiness ring (inline width/height lives on the element) */
-  .learn-track-ring .ring {
+  .learn-track-ring .progress-ring {
     width: 76px !important;
     height: 76px !important;
   }
-  .learn-track-ring .ring svg {
+  .learn-track-ring .progress-ring svg {
     width: 100%;
     height: 100%;
   }
