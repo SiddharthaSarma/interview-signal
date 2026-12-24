@@ -1,6 +1,6 @@
 # Real-World Design: E-Commerce Flash-Sale Inventory (Amazon / Shopee / Ticketmaster)
 
-This note designs the SKU flash-sale inventory path for one hot SKU with 1,000 units at a 100k QPS arrival burst: edge shaping, a durable reservation/order state machine, idempotent payments and reconciliation. Seat-map ticket booking is a separate variant and is out of scope. Related notes: [Payment Ledger Design](hld-design-payment-ledger.md), [Caching](hld-caching.md), [Messaging & Async](hld-messaging.md), [Databases & Storage](hld-databases.md), [CAP & Consistency](hld-cap-consistency.md), [Distributed Systems](hld-distributed-systems.md), [Security](hld-security.md).
+This note designs the SKU flash-sale inventory path for one hot SKU with 1,000 units at a 100k QPS arrival burst: edge shaping, a durable reservation/order state machine, idempotent payments and reconciliation. Seat-map ticket booking is a separate variant and is out of scope — see [Ticket Booking & Seat Reservations](hld-design-ticket-booking.md). Related notes: [Payment Ledger Design](hld-design-payment-ledger.md), [Caching](hld-caching.md), [Messaging & Async](hld-messaging.md), [Databases & Storage](hld-databases.md), [CAP & Consistency](hld-cap-consistency.md), [Distributed Systems](hld-distributed-systems.md), [Security](hld-security.md).
 
 ## 1. Problem Statement, Actors & Scope
 

@@ -81,6 +81,28 @@ The exact mix depends on the role. Clarify the role before preparing, but build 
 | [Production AI Interview Questions](ai-production-interview-questions.md) | 25 constrained senior scenarios across reliability, cost, deployment, observability, and security, plus two staff-level design rounds and a scoring rubric |
 | [Study Plan & Projects](ai-study-plan.md) | 4-week and 8-week plans, role-specific tracks, portfolio projects, mock-interview rubrics, and a readiness scorecard |
 
+### 5. Learning: AI Inference Infra (deep-dive textbook)
+
+For a shorter, interview-focused serving guide, read [Staff LLM Inference & Architecture](ai-staff-llm-inference.md). For the full 15-part engineering textbook from a single request through multi-node fleets, start with [AI Inference Infra — Overview](ai-inference-overview.md):
+
+| Chapter | Topic |
+|---|---|
+| **Overview** | [AI Inference Infra — Overview](ai-inference-overview.md) — reading map, conventions, and capstone project |
+| **Ch. 1** | [Life of an LLM Call](ai-inference-life-of-a-call.md) — prompt to streamed tokens, prefill vs decode, TTFT/TPOT |
+| **Ch. 2** | [Napkin Math: Tokens, VRAM & Cost](ai-inference-napkin-math.md) — weight memory, KV cache, FLOPs, bandwidth, cost |
+| **Ch. 3** | [Inference Gateways & Streaming](ai-inference-gateway-serving.md) — control plane, data plane, SSE, backpressure |
+| **Ch. 4** | [Inference Engine Surgery](ai-inference-engine-surgery.md) — scheduler loops, paged KV allocation, prefix cache, vLLM/SGLang |
+| **Ch. 5** | [Observability & Profiling](ai-inference-observability-profiling.md) — SLOs, traces, profiler timelines, tail-safe load tests |
+| **Ch. 6** | [Kernel Engineering & Quantization](ai-inference-kernels-quantization.md) — FlashAttention, numeric formats, FP8/INT8/INT4 |
+| **Ch. 7** | [KV Cache Management](ai-inference-kv-cache.md) — allocation, sharing, eviction, offloading |
+| **Ch. 8** | [Scheduling, Batching & Concurrency](ai-inference-scheduling-concurrency.md) — continuous batching, chunked prefill, latency vs throughput |
+| **Ch. 9** | [Dense, Sparse & MoE Serving](ai-inference-dense-sparse-moe.md) — architecture economics, expert routing, memory bandwidth |
+| **Ch. 10** | [Cluster & Fleet Engineering](ai-inference-cluster-fleet.md) — hardware selection, headroom, routing, autoscaling |
+| **Ch. 11** | [Distributed Inference & Parallelism](ai-inference-distributed.md) — DP, TP, PP, EP, CP, collectives |
+| **Ch. 12** | [Optimization Playbook](ai-inference-optimization.md) — bottleneck-driven tuning order and rollback |
+| **Ch. 13** | [Production System Design & Incidents](ai-inference-system-design.md) — reference architectures, overload, postmortems |
+| **Ch. 14** | [Practice & Interview Readiness](ai-inference-practice-interviews.md) — applied labs, scenarios, capstone rubric |
+
 ---
 
 ## Suggested learning order
@@ -98,6 +120,7 @@ flowchart TD
     AH -->|"then"| MCP["Model Context Protocol (MCP)"]
 
     LLM -.->|"optional: serving specialization"| INF["Staff LLM Inference & Architecture"]
+    INF -.->|"full textbook (15 parts)"| INFB["AI Inference Infra — Overview"]
     LLM -.->|"optional: model adaptation"| FT["Fine-Tuning & Adaptation"]
     RAG -.->|"if using a framework"| LC["LangChain & LangGraph"]
     AG -.->|"if using a framework"| LC

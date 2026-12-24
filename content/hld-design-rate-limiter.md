@@ -4,7 +4,7 @@
 
 Cloudflare and Stripe-class platforms expose APIs on behalf of many tenants, and every request crosses a fleet of gateways. A single client, IP, API key, or tenant can exhaust shared capacity, brute-force credentials, scrape data, or cause a retry storm. The limiter must enforce per-tenant quotas across all gateways with low overhead, while still keeping login, payment, and security endpoints protected when the quota state cannot be verified.
 
-The hard part is not the counter math; it is the agreement between thousands of independent gateways, an ephemeral shared state store, conflicting latency and accuracy expectations, and a rule control plane that administrators can change safely.
+The hard part is not the counter math; it is the agreement between thousands of independent gateways, an ephemeral shared state store, conflicting latency and accuracy expectations, and a rule control plane that administrators can change safely. For single-process class design and runnable implementations of the underlying algorithms, see [LLD: Rate Limiter](lld-rate-limiter.md).
 
 ### Actors and stakeholders
 

@@ -23,6 +23,8 @@
 ---
 
 > **Interview framing**: AI system design is not "draw a box labeled LLM." It is a normal system design problem where the core component is **probabilistic, expensive, slow, and sometimes wrong**. Your job is to show that you can wrap that component in a system that is measurable, affordable, and safe — and that you know *where the model ends and the system begins*.
+>
+> **Serving & infra companion:** for GPU capacity math, scheduling, KV cache, and self-hosted serving architecture, see [Staff LLM Inference & Architecture](ai-staff-llm-inference.md) and [Production System Design & Incidents](ai-inference-system-design.md).
 
 ## What AI System Design Interviews Test
 

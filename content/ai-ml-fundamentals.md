@@ -304,7 +304,7 @@ Regularization constrains effective model complexity to improve generalization.
 | Method | Effect | Typical use |
 |---|---|---|
 | **L2 / ridge / weight decay** | Penalizes `λΣw²`; shrinks weights smoothly | Default for linear/logistic models and neural nets |
-| **L1 / lasso** | Penalizes `λΣ|w|`; can drive weights to exactly zero | Sparse models and embedded feature selection |
+| **L1 / lasso** | Penalizes `λΣ\|w\|`; can drive weights to exactly zero | Sparse models and embedded feature selection |
 | **Elastic Net** | Combines L1 and L2 | Correlated features where pure lasso is unstable |
 | **Tree constraints** | Limit depth, leaves, minimum samples; prune | Prevent trees from memorizing noise |
 | **Subsampling / feature sampling** | Train on row/column subsets | Random forests and boosted trees |

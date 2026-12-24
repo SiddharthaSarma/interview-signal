@@ -1559,7 +1559,7 @@ flowchart LR
 | Good level | Low | High |
 | Bad symptom | One change breaks others | One class does everything |
 | Fixed by | Interfaces, DI | SRP, focused classes |
-| Relationship | Loose coupling + high cohesion = ideal |
+| Relationship | Loose coupling between modules | High cohesion within a module |
 
 ### Other Essential Clean Code Practices
 
@@ -4139,12 +4139,6 @@ manager.approve("Carol", 50000)   # CEO approved $50000 for Carol
   Cohesion (within a module)  → want HIGH
 
   High cohesion + low coupling = maintainable code
-```
-
----
-
-*Last Updated: July 2026*
-able code
 ```
 
 ---

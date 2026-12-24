@@ -79,6 +79,7 @@ Do not start drawing until these lenses are either answered or explicitly deferr
 | [Search Engine](hld-design-search-engine.md) | Document-partitioned inverted segments, fresh/overlay index, ranking fallback, tombstones/takedowns, query fan-out tail latency |
 | [Web Crawler](hld-design-web-crawler.md) | Host-partitioned frontier with leases, politeness/recrawl, distributed seen-set and SimHash, SSRF/parser isolation, crawl budget |
 | [Proximity Search](hld-design-proximity-search.md) | Geohash/S2/quadtree cells and hot-city shards, local ranking, review/rating consistency, fake-review moderation, location privacy |
+| [Ride-Sharing (Uber / Lyft)](hld-design-ride-sharing.md) | High-rate driver telemetry vs dispatch asymmetry, S2/geohash matching, single-driver lease/assignment correctness, ETA/surge pricing, reconnects |
 | [Recommendation System](hld-design-recommendation.md) | Multi-source candidate retrieval, feature freshness/online-offline skew, ranker serving, diversity/filters, feedback loops and A/B |
 | [Collaborative Editing](hld-design-collaborative-editing.md) | OT vs CRDT, per-document ownership/fencing, op log/snapshots, reconnect/offline resync, ACL/presence privacy |
 
@@ -171,6 +172,7 @@ AUTOCOMPLETE       Radix trie top-K snapshot + streaming trending · anonymous v
 SEARCH ENGINE      Doc-partitioned inverted segments · fresh overlay · ranker fallback · tombstones
 CRAWLER            Host-hash frontier + leases · dedup/SimHash · recrawl freshness · SSRF isolation
 PROXIMITY          Geo cells/S2 + local index · distance/relevance/rating rank · review abuse · geo privacy
+RIDE SHARING       4s driver telemetry vs dispatch · S2/geohash match · single-driver lease · ETA/surge
 RECOMMENDATION     Multi-source candidates → features → ranker → re-rank/filter · A/B + fallback
 COLLAB EDITING     Per-doc owner/fencing · OT or CRDT · op log+snapshots · reconnect resync · ACL
 PAYMENTS           Double-entry serializable ledger · idempotency · PSP unknown→reconcile · no double payout
@@ -195,5 +197,5 @@ ALWAYS REMEMBER    requirements → estimate → design → deep dive; state tra
 ## What to Read Next
 
 - For the round process, trade-off language and requirement checklist: [Master Interview Approach](hld-interview-framework.md).
-- For reusable building blocks referenced by the designs: [Caching](hld-caching.md), [Databases & Storage](hld-databases.md), [Messaging & Async](hld-messaging.md), [CAP & Consistency](hld-cap-consistency.md), [Distributed Systems](hld-distributed-systems.md), [CDN & Media](hld-cdn-media.md), [Security](hld-security.md), [Rate Limiting & Traffic Shaping](hld-api-gateway.md), [Load Balancing](hld-load-balancing.md).
+- For reusable building blocks referenced by the designs: [Caching](hld-caching.md), [Databases & Storage](hld-databases.md), [Messaging & Async](hld-messaging.md), [CAP & Consistency](hld-cap-consistency.md), [Distributed Systems](hld-distributed-systems.md), [CDN & Media](hld-cdn-media.md), [Security](hld-security.md), [API Gateway & Reverse Proxies](hld-api-gateway.md), [Load Balancing](hld-load-balancing.md).
 - If you are building or editing a design note: the review and editorial contract live in the content docs (`docs/hld-content-review.md`, `docs/hld-design-note-standard.md`); every note must retain the 16-section structure, a traceability table and interviewer follow-ups.
