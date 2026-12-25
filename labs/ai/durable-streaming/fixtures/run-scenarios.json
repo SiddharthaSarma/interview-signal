@@ -1,0 +1,112 @@
+{
+  "label": "Synthetic deterministic plans for a fictional support agent. No real payments, tickets, networks, or model calls are involved.",
+  "schema_version": "durable-streaming-fixture-v1",
+  "scenarios": {
+    "refund_and_notify": {
+      "run_id": "run_refund_01",
+      "plan_version": "synthetic-v1",
+      "task": "Synthetic support ticket: refund two duplicate charges and finish.",
+      "steps": [
+        {
+          "kind": "tool",
+          "call_id": "call_refund_a",
+          "tool": "issue_refund",
+          "args": {
+            "payment_id": "pay_syn_1001",
+            "amount_cents": 2500,
+            "reason": "duplicate_charge"
+          },
+          "fragment_sizes": [13, 7, 11, 5]
+        },
+        {
+          "kind": "tool",
+          "call_id": "call_refund_b",
+          "tool": "issue_refund",
+          "args": {
+            "payment_id": "pay_syn_1002",
+            "amount_cents": 1500,
+            "reason": "duplicate_charge"
+          },
+          "fragment_sizes": [9, 6, 12]
+        },
+        {
+          "kind": "final",
+          "text": "Both synthetic refunds recorded; ticket ready to close."
+        }
+      ]
+    },
+    "fragmented_unicode": {
+      "run_id": "run_note_01",
+      "plan_version": "synthetic-v1",
+      "task": "Synthetic ticket: attach a customer note containing non-ASCII text.",
+      "steps": [
+        {
+          "kind": "tool",
+          "call_id": "call_note",
+          "tool": "update_customer_note",
+          "args": {
+            "ticket_id": "t_42",
+            "note": "café 🧾 退款 — customer asked to split delivery"
+          },
+          "fragment_sizes": [15, 9, 7, 12, 6, 10]
+        },
+        {
+          "kind": "final",
+          "text": "Synthetic note attached."
+        }
+      ]
+    },
+    "schema_invalid": {
+      "run_id": "run_invalid_01",
+      "plan_version": "synthetic-v1",
+      "task": "Synthetic scenario: fragmented invalid args must be rejected before intent persist.",
+      "steps": [
+        {
+          "kind": "tool",
+          "call_id": "call_bad_amount",
+          "tool": "issue_refund",
+          "arg_fragments": [
+            "{\"payment_id\":\"pay_syn_9001\",",
+            "\"amount_cents\":-50}"
+          ]
+        },
+        {
+          "kind": "final",
+          "text": "Rejected invalid proposal; no refund executed."
+        }
+      ]
+    },
+    "cancel_before_claim": {
+      "run_id": "run_cancel_01",
+      "plan_version": "synthetic-v1",
+      "task": "Synthetic cancellation drill: first call cancelled before dispatch.",
+      "steps": [
+        {
+          "kind": "tool",
+          "call_id": "call_cancel_refund",
+          "tool": "issue_refund",
+          "args": {
+            "payment_id": "pay_syn_2001",
+            "amount_cents": 4200,
+            "reason": "customer_request"
+          },
+          "fragment_sizes": [11, 9, 7]
+        },
+        {
+          "kind": "tool",
+          "call_id": "call_cancel_note",
+          "tool": "update_customer_note",
+          "args": {
+            "ticket_id": "t_77",
+            "note": "must never run after cancellation"
+          },
+          "fragment_sizes": [10, 8]
+        },
+        {
+          "kind": "final",
+          "text": "unreachable after cancellation"
+        }
+      ]
+    }
+  }
+}

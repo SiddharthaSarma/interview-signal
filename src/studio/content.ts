@@ -2,6 +2,10 @@ import tracksJson from '../content/tracks.json';
 import { TOPICS } from '../data/topics';
 import type { Category } from '../types';
 import type {
+  QuestionDomain,
+  QuestionFormat,
+  QuestionRole,
+  QuestionRubricLevel,
   RawCard,
   RawLesson,
   RawQuestion,
@@ -47,6 +51,93 @@ const CATEGORY_TO_TRACK: Partial<Record<Category, string>> = {
 };
 
 const topicById = new Map(TOPICS.map((topic) => [topic.id, topic]));
+
+/* ------------------------------------------------------------------ */
+/* Question taxonomy (RP-02; mirror of scripts/extract-questions.mjs)  */
+/* ------------------------------------------------------------------ */
+
+export const QUESTION_DOMAIN_LABELS: Record<QuestionDomain, string> = {
+  'ml-data-stats': 'ML, data & statistics',
+  'dl-llm-foundations': 'DL & LLM foundations',
+  'prompting-tools': 'Prompting & tools',
+  'retrieval-rag': 'Retrieval & RAG',
+  'agents-harness': 'Agents & harnesses',
+  'evaluation-experiments': 'Evaluation & experiments',
+  'production-security-cost': 'Production, security & cost',
+  'ml-ai-system-design': 'ML/AI system design',
+  inference: 'Inference',
+  'behavioral-leadership': 'Behavioral & leadership',
+};
+
+export const QUESTION_FORMAT_LABELS: Record<QuestionFormat, string> = {
+  explain: 'Explain',
+  derive: 'Derivation',
+  code: 'Coding',
+  'trace-debug': 'Trace & debug',
+  incident: 'Incident response',
+  design: 'Design',
+  'hands-on-lab': 'Hands-on lab',
+  'project-deep-dive': 'Project deep dive',
+  behavioral: 'Behavioral',
+};
+
+export const QUESTION_ROLE_LABELS: Record<QuestionRole, string> = {
+  'ml-engineer': 'ML Engineer',
+  'ai-engineer': 'AI/LLM Engineer',
+  'applied-scientist': 'Applied Scientist',
+  'fullstack-ai': 'Full-stack + AI',
+  'inference-platform': 'Inference/Platform',
+  leadership: 'Leadership',
+  research: 'Research',
+};
+
+export const QUESTION_LEVEL_LABELS: Record<QuestionRubricLevel, string> = {
+  L1: 'Explain',
+  L2: 'Implement & diagnose',
+  L3: 'Independently own',
+  L4: 'Lead across teams',
+};
+
+const SENIOR_L3_FORMATS = new Set<QuestionFormat>(['design', 'incident', 'project-deep-dive', 'hands-on-lab', 'behavioral']);
+const SENIOR_STAFF_L4_FORMATS = new Set<QuestionFormat>(['design', 'behavioral', 'project-deep-dive', 'hands-on-lab']);
+
+/**
+ * Derive the shared L1-L4 rubric level when a question (for example an authored
+ * lesson question) has no explicit `level`. Mirrors deriveLevel in the extractor:
+ * Core = L1, Core/Senior = L2, Senior = L2/L3 by format, Senior/Staff = L3/L4 by
+ * format, Staff = L4. Bank questions always carry the emitted `level`.
+ */
+export function questionRubricLevel(question: Pick<RawQuestion, 'level' | 'difficulty' | 'difficultyLabel' | 'format'>): QuestionRubricLevel {
+  if (question.level) return question.level;
+  const label = question.difficultyLabel ?? question.difficulty ?? 'Core';
+  const format = question.format ?? 'explain';
+  if (label === 'Core') return 'L1';
+  if (label === 'Core/Senior') return 'L2';
+  if (label === 'Senior') return SENIOR_L3_FORMATS.has(format) ? 'L3' : 'L2';
+  if (label === 'Senior/Staff') return SENIOR_STAFF_L4_FORMATS.has(format) ? 'L4' : 'L3';
+  return 'L4';
+}
+
+/**
+ * Scenario-family key used by mock selection. Questions with the same key are
+ * variants of one family and at most one may appear in a round. The fallback
+ * keeps family-less questions independent, while a `variantOf`-only question
+ * still groups with its canonical question.
+ */
+export function questionFamilyKey(question: Pick<RawQuestion, 'id' | 'familyId' | 'variantOf'>): string {
+  return question.familyId ?? question.variantOf ?? question.id;
+}
+
+/**
+ * Long timed prompts (design rounds, staff scenarios, and any prompt whose
+ * low-end estimate is 20+ minutes) are written/whiteboard exercises, and
+ * hands-on labs are practical exercises; mock rounds do not mix them in. Short
+ * design-scenario prompts (e.g. 8-10 minute production scenarios) stay eligible.
+ */
+export const LONG_FORM_MINUTES = 20;
+export function isLongFormQuestion(question: Pick<RawQuestion, 'minutes' | 'format'>): boolean {
+  return (question.minutes ?? 0) >= LONG_FORM_MINUTES || question.format === 'hands-on-lab';
+}
 
 function boolOrNumber(value: unknown, fallback: number): number {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
@@ -218,12 +309,12 @@ export const getBankQuestionsForTopic = (topicId: string): StudioQuestion[] =>
 export const isStudioTopic = (topicId: string): boolean =>
   getLessonsForTopic(topicId).length > 0 || getBankQuestionsForTopic(topicId).length > 0;
 
-/** The 20 studio-backed reference topics (lesson-backed ∪ bank-backed). */
+/** The 21 studio-backed reference topics (lesson-backed ∪ bank-backed). */
 export const STUDIO_TOPIC_IDS: Set<string> = new Set(
   TOPICS.filter((topic) => isStudioTopic(topic.id)).map((topic) => topic.id)
 );
 
-/** The 71 archive-only topics that only have their original full notes. */
+/** The 104 archive-only topics that only have their original full notes. */
 export const ARCHIVE_TOPIC_IDS: Set<string> = new Set(
   TOPICS.filter((topic) => !isStudioTopic(topic.id)).map((topic) => topic.id)
 );

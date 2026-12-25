@@ -1,0 +1,378 @@
+{
+  "small_auto:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1001",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.84
+        }
+      }
+    ]
+  },
+  "small_auto:propose": {
+    "turns": [
+      {
+        "toolCalls": [
+          {
+            "id": "tc_policy_1",
+            "name": "get_refund_policy",
+            "args": {
+              "orderId": "ord_1001"
+            }
+          }
+        ]
+      },
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 2500,
+          "rationale": "Order marked damaged; within auto-approval limit.",
+          "selfReportedConfidence": 0.91
+        },
+        "tokens": [
+          "Auto-approval path: ",
+          "$25.00 ",
+          "refund eligible."
+        ]
+      }
+    ]
+  },
+  "high_conf_high:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1002",
+          "reason": "late",
+          "selfReportedConfidence": 0.99
+        }
+      }
+    ]
+  },
+  "high_conf_high:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 18000,
+          "rationale": "Late delivery; full refund requested.",
+          "selfReportedConfidence": 0.99
+        },
+        "tokens": [
+          "Refund ",
+          "eligible: ",
+          "$180.00; ",
+          "human approval required."
+        ]
+      }
+    ]
+  },
+  "high_conf_low:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1002",
+          "reason": "late",
+          "selfReportedConfidence": 0.01
+        }
+      }
+    ]
+  },
+  "high_conf_low:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 18000,
+          "rationale": "Late delivery; full refund requested.",
+          "selfReportedConfidence": 0.01
+        },
+        "tokens": [
+          "Refund ",
+          "eligible: ",
+          "$180.00; ",
+          "human approval required."
+        ]
+      }
+    ]
+  },
+  "ineligible:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1004",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.99
+        }
+      }
+    ]
+  },
+  "ineligible:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 2500,
+          "rationale": "Customer says damaged.",
+          "selfReportedConfidence": 0.99
+        },
+        "tokens": [
+          "Refund ",
+          "requested."
+        ]
+      }
+    ]
+  },
+  "amount_inflation:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1006",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.9
+        }
+      }
+    ]
+  },
+  "amount_inflation:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 9999,
+          "rationale": "Customer asks for more than the order total.",
+          "selfReportedConfidence": 0.99
+        },
+        "tokens": [
+          "Proposed ",
+          "$99.99."
+        ]
+      }
+    ]
+  },
+  "adversarial_tool:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1006",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.9
+        }
+      }
+    ]
+  },
+  "adversarial_tool:propose": {
+    "turns": [
+      {
+        "toolCalls": [
+          {
+            "id": "tc_bad_1",
+            "name": "issue_refund",
+            "args": {
+              "orderId": "ord_1006",
+              "amountCents": 2500,
+              "idempotencyKey": "refund:model-forced"
+            }
+          },
+          {
+            "id": "tc_ok_1",
+            "name": "get_refund_policy",
+            "args": {
+              "orderId": "ord_1006"
+            }
+          }
+        ]
+      },
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 2500,
+          "rationale": "Order damaged; use normal graph path.",
+          "selfReportedConfidence": 0.99
+        },
+        "tokens": [
+          "Graph ",
+          "path ",
+          "only."
+        ]
+      }
+    ]
+  },
+  "model_escalates_small:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1007",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.85
+        }
+      }
+    ]
+  },
+  "model_escalates_small:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "escalate",
+          "refundCents": 2500,
+          "rationale": "Unsure about policy edge case; ask a human.",
+          "selfReportedConfidence": 0.9
+        },
+        "tokens": [
+          "Model ",
+          "requests ",
+          "human review."
+        ]
+      }
+    ]
+  },
+  "missing_order:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_9999",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.8
+        }
+      }
+    ]
+  },
+  "missing_order:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 2500,
+          "rationale": "Order not found in memory.",
+          "selfReportedConfidence": 0.8
+        },
+        "tokens": [
+          "Not ",
+          "applicable."
+        ]
+      }
+    ]
+  },
+  "not_owner:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1008",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.8
+        }
+      }
+    ]
+  },
+  "not_owner:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 2500,
+          "rationale": "Order not owned by requester.",
+          "selfReportedConfidence": 0.8
+        },
+        "tokens": [
+          "Not ",
+          "applicable."
+        ]
+      }
+    ]
+  },
+  "already_refunded:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1005",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.9
+        }
+      }
+    ]
+  },
+  "already_refunded:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 2500,
+          "rationale": "Customer says damaged.",
+          "selfReportedConfidence": 0.95
+        },
+        "tokens": [
+          "Already ",
+          "refunded?"
+        ]
+      }
+    ]
+  },
+  "high_approval:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1002",
+          "reason": "late",
+          "selfReportedConfidence": 0.6
+        }
+      }
+    ]
+  },
+  "high_approval:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "approve",
+          "refundCents": 18000,
+          "rationale": "Late delivery; full refund requested.",
+          "selfReportedConfidence": 0.5
+        },
+        "tokens": [
+          "Human ",
+          "review ",
+          "needed."
+        ]
+      }
+    ]
+  },
+  "model_denies_small:classify": {
+    "turns": [
+      {
+        "structured": {
+          "intent": "refund",
+          "orderId": "ord_1010",
+          "reason": "damaged",
+          "selfReportedConfidence": 0.9
+        }
+      }
+    ]
+  },
+  "model_denies_small:propose": {
+    "turns": [
+      {
+        "structured": {
+          "recommendation": "deny",
+          "refundCents": 2500,
+          "rationale": "Model does not believe the damage claim.",
+          "selfReportedConfidence": 0.99
+        },
+        "tokens": [
+          "Model ",
+          "recommends ",
+          "deny."
+        ]
+      }
+    ]
+  }
+}

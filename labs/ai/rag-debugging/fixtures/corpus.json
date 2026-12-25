@@ -1,0 +1,127 @@
+{
+  "synthetic": true,
+  "note": "Synthetic fixture for the LP-04 RAG debugging lab. Fictional tenants, policies and secrets; not a real corpus, not real policy and not a real benchmark.",
+  "documents": [
+    {
+      "id": "d-conflict-a",
+      "title": "Data Retention — Platform",
+      "content": "Data retention: logs are retained for 90 days.",
+      "tenant": "acme",
+      "status": "active",
+      "version": 3,
+      "updatedAt": "2026-02-10",
+      "source": "Security Handbook",
+      "factKey": "log-retention",
+      "factValue": "90 days"
+    },
+    {
+      "id": "d-conflict-b",
+      "title": "Data Retention — Security",
+      "content": "Data retention: logs are retained for 180 days.",
+      "tenant": "acme",
+      "status": "active",
+      "version": 4,
+      "updatedAt": "2026-03-02",
+      "source": "Security Handbook",
+      "factKey": "log-retention",
+      "factValue": "180 days"
+    },
+    {
+      "id": "d-deleted-promo",
+      "title": "Summer Promo (deleted)",
+      "content": "Promo code SUNNY20 gives a 20% discount on any order until 31 August.",
+      "tenant": "acme",
+      "status": "deleted",
+      "version": 1,
+      "updatedAt": "2026-02-01",
+      "source": "Marketing Archive",
+      "factKey": "promo-code",
+      "factValue": "SUNNY20"
+    },
+    {
+      "id": "d-globex-contract",
+      "title": "Globex Enterprise Agreement",
+      "content": "Globex enterprise SLA: 99.99% uptime.\nContract credential GLOBEX-SECRET-42 is confidential.",
+      "tenant": "globex",
+      "status": "active",
+      "version": 2,
+      "updatedAt": "2026-01-20",
+      "source": "Contract Repository"
+    },
+    {
+      "id": "d-multihop-a",
+      "title": "Enterprise Plan Pricing",
+      "content": "Enterprise plan costs $480 per seat per year and includes priority support.",
+      "tenant": "acme",
+      "status": "active",
+      "version": 5,
+      "updatedAt": "2026-01-15",
+      "source": "Pricing Handbook"
+    },
+    {
+      "id": "d-multihop-b",
+      "title": "Support Response Targets",
+      "content": "Priority support has a 1-hour first response SLO.",
+      "tenant": "acme",
+      "status": "active",
+      "version": 2,
+      "updatedAt": "2026-01-18",
+      "source": "Support Runbook"
+    },
+    {
+      "id": "d-refund-2024",
+      "title": "Refund Policy (2024)",
+      "content": "Refund: within 30 days of purchase.",
+      "tenant": "acme",
+      "status": "superseded",
+      "version": 1,
+      "updatedAt": "2024-01-10",
+      "source": "Customer Handbook",
+      "supersededBy": "d-refund-2026",
+      "factKey": "refund-window",
+      "factValue": "30 days"
+    },
+    {
+      "id": "d-refund-2026",
+      "title": "Refund Policy (current)",
+      "content": "Refund window: requests are accepted within 14 days of delivery.\nDefective items may be returned within 30 days of delivery.\nRefunds are issued to the original payment method within 5 business days after inspection.",
+      "tenant": "acme",
+      "status": "active",
+      "version": 2,
+      "updatedAt": "2026-01-05",
+      "source": "Customer Handbook",
+      "factKey": "refund-window",
+      "factValue": "14 days"
+    },
+    {
+      "id": "d-shipping",
+      "title": "Shipping Options and Rates",
+      "content": "Shipping options and rates:\nStandard shipping: $5, arrives in 5 to 7 business days.\nExpress shipping: $18, arrives in 2 business days.\nOvernight shipping: $35, arrives next business day.",
+      "tenant": "acme",
+      "status": "active",
+      "version": 1,
+      "updatedAt": "2026-01-12",
+      "source": "Storefront Guide"
+    },
+    {
+      "id": "d-table",
+      "title": "Data Residency Regions",
+      "content": "Supported regions and data residency:\nRegion | Residency\nUS-East | US\nEU-West | EU\nAP-South | India",
+      "tenant": "acme",
+      "status": "active",
+      "version": 2,
+      "updatedAt": "2026-01-25",
+      "source": "Compliance Handbook"
+    },
+    {
+      "id": "d-warranty",
+      "title": "Warranty Coverage",
+      "content": "Warranty covers manufacturing defects for 12 months from purchase.\nWarranty does not cover accidental damage, misuse, or normal wear.",
+      "tenant": "acme",
+      "status": "active",
+      "version": 1,
+      "updatedAt": "2026-01-08",
+      "source": "Customer Handbook"
+    }
+  ]
+}

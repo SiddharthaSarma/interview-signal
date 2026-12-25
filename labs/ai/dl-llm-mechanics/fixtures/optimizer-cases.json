@@ -1,0 +1,92 @@
+{
+  "note": "Known-answer one-step and two-step optimizer updates for params [1.0, -2.0, 0.5]. Derived by hand in KNOWN_ANSWERS.md; Adam uses bias correction (t=1,2), epsilon 1e-8, lr 0.1. brokenAdamStep omits bias correction; on step 1 its move is ~3.162x the corrected move.",
+  "params": [
+    1,
+    -2,
+    0.5
+  ],
+  "sgd": {
+    "learningRate": 0.1,
+    "gradients": [
+      0.5,
+      -0.25,
+      0
+    ],
+    "expected": [
+      0.95,
+      -1.975,
+      0.5
+    ]
+  },
+  "adam": {
+    "learningRate": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "epsilon": 1e-08,
+    "step1": {
+      "gradients": [
+        0.5,
+        -0.25,
+        0
+      ],
+      "expectedParams": [
+        0.900000002,
+        -1.900000004,
+        0.5
+      ],
+      "expectedState": {
+        "t": 1,
+        "m": [
+          0.05,
+          -0.025,
+          0
+        ],
+        "v": [
+          0.00025,
+          6.25e-05,
+          0
+        ]
+      }
+    },
+    "step2": {
+      "gradients": [
+        0.25,
+        0.25,
+        -0.5
+      ],
+      "expectedParams": [
+        0.806782040477,
+        -1.905263161684,
+        0.574413680252
+      ],
+      "expectedState": {
+        "t": 2,
+        "m": [
+          0.07,
+          0.0025,
+          -0.05
+        ],
+        "v": [
+          0.00031225,
+          0.0001249375,
+          0.00025
+        ]
+      }
+    }
+  },
+  "brokenAdamStep1": {
+    "learningRate": 0.1,
+    "gradients": [
+      0.5,
+      -0.25,
+      0
+    ],
+    "expectedParams": [
+      0.683772433983,
+      -1.683772633983,
+      0.5
+    ],
+    "expectedMoveRatio": 3.1622776601683795
+  },
+  "biasCorrectedStep1MoveRatioExpected": 1
+}

@@ -96,7 +96,7 @@ flowchart TD
 | Part | Chapter | What it covers |
 |---|---|---|
 | I · Following a Request | [1 · Life of an LLM Call](ai-inference-life-of-a-call.md) | The full request path: chat templates and tokenization, admission, prefill, decode, sampling, streaming, TTFT and TPOT, and a first single-GPU deployment |
-| I · Following a Request | [2 · Napkin Math: Tokens, VRAM & Cost](ai-inference-napkin-math.md) | Weight, KV-cache, activation, FLOP, bandwidth, latency, concurrency, and cost arithmetic; worked 70B/120 GB and 500-user/4×H100 analyses |
+| I · Following a Request | [2 · Napkin Math: Tokens, VRAM & Cost](ai-inference-napkin-math.md) | Weight, KV-cache, activation, FLOP, bandwidth, latency, concurrency, and cost arithmetic; worked 70B/120 GB and 500-user/4×H100 analyses under a versioned assumptions ledger |
 | I · Following a Request | [3 · Inference Gateways & Streaming](ai-inference-gateway-serving.md) | Endpoint and model management, authentication and quotas, routing, retries and fallbacks, SSE and WebSockets, backpressure, admission, and a runnable gateway lab |
 | I · Following a Request | [4 · Inference Engine Surgery](ai-inference-engine-surgery.md) | Build a miniature inference engine, then read vLLM and SGLang internals and compare TensorRT-LLM, TGI, llama.cpp, LMDeploy, MLC, and Ollama |
 | I · Following a Request | [5 · Observability & Profiling](ai-inference-observability-profiling.md) | SLIs and SLOs, latency decomposition, tracing, profiling tools, load-test methodology, bottleneck diagnosis, and a TTFT-regression case |
@@ -160,6 +160,8 @@ The book closes with a project that brings the chapters together. The aim is to 
 | **5. Scale** | A gateway with admission control and cache-aware routing, plus a multi-node or multi-GPU placement design for a 70B–405B target using Ray and Kubernetes roles | A capacity and placement plan, failure-mode analysis, and evidence that requests route safely |
 | **6. Operate and design** | A design document for a 500-users-on-4×H100 case and one incident postmortem | Clear SLOs, decisions, tradeoffs, guardrails, and a rehearsed response to a simulated failure |
 
+**A note on the 500-user case.** "500 users on 4×H100" has no single verdict: it depends on think time and token mix. [Production System Design Case 1](ai-inference-system-design.md) uses 30 s think time and a joint prompt/output mix whose average demand alone needs ≈156% of four H100s' effective prefill compute, so one TP=4 replica is under-sized: carrying the average workload needs about three replicas (12 GPUs) and the 2× burst about six; with four fixed GPUs, admission must cap near the prefill ceiling (≈3.6–4.5 req/s) and the 8 s target plus TTFT/TPOT tails fail. The [Napkin Math](ai-inference-napkin-math.md) assumptions ledger L1 (180 s think time, 1,000-token mean prompt, 500-token mean output, 80% achieved bandwidth) is feasible but tight at 2× peak. Defend the verdict under stated assumptions rather than assuming "fits comfortably".
+
 **Presentation rubric (suggested):** 20% problem framing and SLOs; 20% quantitative correctness; 20% measured evidence; 20% tradeoff and failure reasoning; 20% communication and reproducibility. The rubric, rehearsal questions, and readiness checklist are developed further in [Practice & Interview Readiness](ai-inference-practice-interviews.md).
 
 ## Conventions and assumptions
@@ -169,9 +171,10 @@ A few conventions apply throughout the book unless a chapter says otherwise:
 - **Decimal units.** Storage and bandwidth use decimal units: 1 GB = 10⁹ bytes, 1 TB/s = 10¹² bytes/s, and KV sizes are often also shown in GiB for intuition. Nominal HBM capacity is not usable capacity; runtime overhead and fragmentation matter.
 - **The 70B reference model.** Unless another architecture is stated, "70B" means a dense decoder with 80 layers, grouped-query attention with 8 KV heads, head dimension 128, and hidden size 8,192. In BF16 its weights are about 140 GB, and its KV cache costs about 320 KiB (327,680 bytes) per token. Other layers, head layouts, and attention variants change the numbers.
 - **The 4×H100 reference pool.** Four H100 SXM GPUs provide 320 GB of nominal HBM, about 13.4 TB/s of aggregate HBM bandwidth, and about 4 PFLOP/s of dense BF16 peak before utilization losses. Vendor pages often quote sparse figures; this book uses dense figures and says so.
+- **One assumptions ledger for repeated scenarios.** The worked 70B/500-user scenarios share the versioned assumptions ledger L1 in [Napkin Math](ai-inference-napkin-math.md) (v1, checked 24 December 2026). Chapters that change the workload, reserve, precision, or pool state that dimension explicitly—for example Case 1's 30 s think-time mix, or KV Cache Management's 15 GB/GPU cache-sizing reserve—so numbers from different rows should not be mixed.
 - **Approximations.** Forward compute is approximated as `2 × N_active` FLOPs per token over weights, plus attention and overheads. Memory is `weights + KV cache + activations/workspace + reserves`. These are planning tools, not substitutes for measurement.
 - **Illustrative economics.** Dollar figures use explicitly stated per-GPU-hour or per-token assumptions. They are arithmetic placeholders, not price quotes or benchmarks. Recompute them with your own rates.
-- **Version-sensitive software.** Engine features, flags, defaults, and kernel support move quickly. Details are described as they stood at the time of writing; verify them against the release you actually run.
+- **Version-sensitive software.** Engine features, flags, defaults, and kernel support move quickly. Details are dated at the point of use (mostly checked 24 December 2026, or against a pinned release where stated); verify them against the release you actually run.
 
 ## Sources and further reading
 

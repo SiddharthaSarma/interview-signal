@@ -37,7 +37,8 @@ Scenario-first practice for **machine learning (ML), artificial intelligence (AI
 
 Each question uses the same structure:
 
-- **Tags:** the level and themes being probed. Core means solid fundamentals; Senior and Staff indicate increasing ownership, ambiguity, and tradeoff depth.
+- **Tags:** the source level label and themes being probed. Both banks share one L1–L4 rubric: Core = L1 (solid fundamentals, same meaning in both banks), Core/Senior = L2, Senior = L2 or L3, Senior/Staff = L3 or L4, Staff = L4; format and the exact mapping rules are in `docs/ai-question-taxonomy.md`. The extractor emits the mapped `level`, `domain`, `format`, and `roles` on every question.
+- **Optional metadata fields:** `**Domain:**`, `**Format:**`, `**Roles:**`, `**Family:**`, and `**Variant of:**` sit between Tags and Scenario on questions that need explicit metadata. `Format` distinguishes explain, derive, code, trace-debug, incident, design, project-deep-dive, behavioral, and hands-on-lab delivery; `Family`/`Variant of` group progressive variants of one scenario so a mock never repeats a family. Questions without those fields derive domain/format/level/roles from their section and Tags.
 - **Scenario:** a realistic prompt. If constraints are missing in an interview, state your assumption and proceed.
 - **Model answer:** a natural 60–90-second spoken answer. Adapt it to your experience; do not recite it as a script.
 - **Go deeper:** the mechanisms, example, tradeoffs, and metrics that distinguish a complete answer. This is deliberately richer than a first response so you can go as deep as the interviewer probes.
@@ -46,6 +47,8 @@ Each question uses the same structure:
 - **Related reading:** a deeper chapter for practice, not a requirement that you memorize every detail.
 
 **A three-pass practice loop:** (1) answer closed-book aloud and record yourself; (2) compare against the model answer and write down the one missing mechanism, tradeoff, or concrete example; (3) re-answer the same question with a follow-up twist in two days. For production scenarios, move to [Production AI Interview Questions](ai-production-interview-questions.md).
+
+**Stable numbering and new coverage:** Question numbers are stable identifiers, not reading order. New questions take the next free number in their subject section; this edition adds Q46–Q55 (derivation, trace-debug, coding, evaluation statistics, and behavioral leadership) and timed design prompts Prompt 4–Prompt 7 (classical ML fraud, ranking, forecasting, and multimodal document/voice). Long timed prompts are written or whiteboard exercises; a mock round draws only short-form prompts and at most one variant per family.
 
 ### Abbreviations at a Glance
 
@@ -230,13 +233,13 @@ Each question uses the same structure:
 
 **Scenario:** "A deep network has NaNs after a few steps; another very deep model trains but early layers barely change. What is happening in each case, and what would you try?"
 
-**Model answer (about 60 seconds):** "Both come from how gradients compose through many layers or time steps. Repeated multiplication by weight matrices and Jacobians can shrink gradients exponentially—vanishing—or amplify them exponentially—exploding. Explosions show up as large gradient norms, unstable loss, or NaNs; I would first inspect gradient norms per layer and learning-rate/precision issues, then use global-norm gradient clipping, appropriate initialization, and lower learning rate if needed. Vanishing gradients appear as early layers having tiny norms and little movement. Residual connections, normalization such as Layer Normalization (LayerNorm) or Root Mean Square Layer Normalization (RMSNorm), careful initialization, and activations such as the Swish-Gated Linear Unit (SwiGLU) family with modern architectures help. For long sequences, LSTM/GRU gating or attention reduces the path length. I would confirm which failure I have rather than adding every remedy at once."
+**Model answer (about 60 seconds):** "Both come from how gradients compose through many layers or time steps: repeated multiplication by weight matrices and Jacobians can shrink gradients exponentially (vanishing) or amplify them (exploding). I would diagnose before choosing a mechanism: log per-layer gradient norms, parameter and update magnitudes, activation scales, loss scale, and non-finite counts; check the learning rate, data, and mixed-precision setup; and run a tiny-batch overfit and gradient check. Explosions show up as large gradient norms, unstable loss, or NaNs; global-norm clipping, a lower learning rate, and appropriate initialization help, though clipping can mask an unstable architecture or bad configuration. Vanishing gradients show up as tiny early-layer norms and little movement. Residual connections, normalization such as Layer Normalization (LayerNorm) or Root Mean Square Layer Normalization (RMSNorm), and careful initialization—plus LSTM/GRU gating for recurrent networks—help preserve and stabilize gradient flow. Gated feed-forward networks such as the Swish-Gated Linear Unit (SwiGLU) family are chosen for quality and compute tradeoffs, not as a targeted vanishing-gradient remedy. Attention gives shorter paths across long sequences, but it is not a guarantee of easy optimization. I would confirm the diagnosis rather than stacking remedies."
 
 **Go deeper:**
 
-- **Exploding:** clip the global gradient norm (e.g., rescale when norm exceeds threshold), use mixed-precision loss scaling where appropriate, verify data has no bad values, and check initialization. Clipping helps the explosion but may hide an unstable architecture or too-high learning rate.
-- **Vanishing:** residuals let information bypass layers, normalization stabilizes scale, orthogonality-aware initialization helps RNNs, and gating (LSTM/GRU) preserves memory across time. Transformer attention gives direct paths across tokens but still has depth/positional issues; it does not make optimization trivial.
-- **Practical diagnosis:** log per-layer gradient norms, update magnitudes, activation statistics, loss scale, and skip rates. A single tiny-batch overfit test and gradient check isolate bugs. Layer-wise adaptive optimizers or curriculum can help stability but are not substitutes for data/target sanity.
+- **Exploding:** clip the global gradient norm (e.g., rescale when norm exceeds a threshold), use mixed-precision loss scaling where appropriate, verify data has no bad values, and check initialization and the learning-rate/warmup schedule. Clipping helps the explosion but may hide an unstable architecture or too-high learning rate.
+- **Vanishing:** residuals let information bypass layers, normalization stabilizes scale, and careful initialization (variance-preserving schemes, orthogonal or gated recurrent initialization where relevant) sets a healthier starting point. In recurrent networks, gating (LSTM/GRU) preserves memory across time; Transformer attention gives direct paths across tokens but still has depth/positional issues and does not make optimization trivial. Activation choice can affect gradient flow, but gated feed-forward networks such as SwiGLU/GeGLU are primarily quality/compute architecture choices, not a standard targeted remedy for vanishing gradients.
+- **Practical diagnosis:** log per-layer gradient norms, update magnitudes, activation statistics, loss scale, and skip rates; compare gradient norms with parameter and update norms rather than reading a raw magnitude alone. A single tiny-batch overfit test and gradient check isolate bugs. Check learning rate, warmup, precision/loss scaling, masks, and data for NaN/Inf and bad labels before reaching for an architecture change. Layer-wise adaptive optimizers or curriculum can help stability but are not substitutes for data/target sanity.
 
 **Follow-up twists:**
 
@@ -244,7 +247,7 @@ Each question uses the same structure:
 2. Gradient clipping makes NaNs occur less often but not disappear. What else could cause them? (Loss scaling/overflow, bad inputs, attention masks, unstable normalization, high LR, numerical issues in custom kernels.)
 3. Why did attention largely replace RNNs for long-range dependencies? (Parallelism over sequence positions and shorter gradient paths for distant tokens, despite quadratic attention cost.)
 
-**Red flags:** "Just clip"; assuming low gradient = vanishing without checking scale; thinking residuals only improve accuracy not optimization; prescribing LayerNorm and dropout for every instability; ignoring data/label corruption.
+**Red flags:** "Just clip"; assuming low gradient = vanishing without checking scale; treating gated feed-forward networks such as SwiGLU as a targeted vanishing-gradient remedy; thinking residuals only improve accuracy not optimization; prescribing LayerNorm and dropout for every instability; ignoring data/label corruption.
 
 **Related reading:** [Deep Learning](ai-deep-learning.md), [LLM Fundamentals](ai-llm-fundamentals.md).
 
@@ -301,6 +304,46 @@ Each question uses the same structure:
 **Red flags:** "RNNs cannot remember anything" / "Transformers have infinite context"; ignoring quadratic cost and KV cache; claiming attention automatically provides reasoning or truth; confusing train-time parallelism with inference speed.
 
 **Related reading:** [Deep Learning](ai-deep-learning.md), [LLM Fundamentals](ai-llm-fundamentals.md), [Staff LLM Inference & Architecture](ai-staff-llm-inference.md).
+
+---
+
+### Q46. Derive the softmax-cross-entropy gradient—and the stable way to compute it
+
+**Tags:** Core/Senior · Softmax, cross-entropy, gradients, numerical stability · 8–10 min
+**Domain:** dl-llm-foundations
+**Format:** derive
+**Roles:** ml-engineer, ai-engineer, applied-scientist, research
+
+**Scenario:** "Derive the gradient of cross-entropy loss with respect to the logits when the model applies a softmax. Then explain where naive implementations overflow, underflow, or take `log(0)`, and how you would compute the loss and gradient safely for a large-vocabulary model."
+
+**Model answer:** "Take logits `z ∈ R^K`, softmax probabilities `p_i = exp(z_i) / Σ_j exp(z_j)`, and a target distribution `y` over the K classes with `Σ_i y_i = 1`. For one-hot labels, `y` is 1 at the correct class and 0 elsewhere; label smoothing and soft targets give a general `y`. Cross-entropy is `L = -Σ_i y_i log p_i`.
+
+The gradient is compact: `∂L/∂z_k = p_k - y_k`. To see why, write `log p_i = z_i - log Σ_j exp(z_j)`. Then `∂ log p_i / ∂z_k = 1[i = k] - p_k`. Substitute: `∂L/∂z_k = -Σ_i y_i (1[i = k] - p_k) = -y_k + p_k Σ_i y_i = p_k - y_k`. The softmax Jacobian `∂p_i/∂z_k = p_i(1[i = k] - p_k)` never needs to be materialized for training; the loss composes with the softmax into a simple difference between the predicted distribution and the target.
+
+For a one-hot target `t`, `L = -log p_t = logsumexp(z) - z_t`, which gives the same `p - y`. Each component lies in `[-1, 1]`: a confidently correct prediction has `p ≈ y` and contributes almost nothing, while a confidently wrong one produces a strong push on the target and competing logits. With a temperature `T`, applying cross-entropy to `z/T` gives `∂L/∂z_k = (p_k - y_k)/T` where `p = softmax(z/T)`.
+
+Numerical stability is about how you evaluate `exp` and `log`, not about the derivative. Do not compute `exp(z)` on raw logits and then normalize: large positive logits overflow to `inf`, very negative logits underflow to 0, and `log(p_i)` can become `-inf` or `NaN` for an unlikely target. Subtract the maximum first. Let `m = max_i z_i`, compute `e_i = exp(z_i - m)`, then `p_i = e_i / Σ_j e_j` and `log p_i = z_i - m - log Σ_j e_j`. After shifting, the largest exponent is 0, so the sum is between 1 and K and nothing overflows. Use log-softmax plus negative log-likelihood, or a fused cross-entropy kernel, rather than `log(softmax(z))`; a fused kernel also avoids materializing a K-way probability vector when the vocabulary is large.
+
+In practice I would run the loss and softmax reduction in float32 even when the rest of the model uses mixed precision, because `exp`, `log`, and reductions over a large vocabulary lose too much precision in lower formats; accumulated gradients should also be float32. Apply masks (padding, ignored prompt tokens) before normalizing, and divide by the number of contributing targets rather than the batch size. Soft targets and label smoothing use the same `p - y` with the smoothed target. I would verify the implementation with a tiny float64 finite-difference gradient check, confirm that uniform logits give loss `log K`, and test a logit that is 1000 above the rest for a finite loss and gradient."
+
+**Go deeper:**
+
+- **The two gradients are one result.** Softmax alone has Jacobian `∂p_i/∂z_k = p_i(δ_ik - p_k)`; log-softmax has Jacobian `δ_ik - p_k`; cross-entropy adds `-y_k`. Multiplying through cancels the `p_i` factor and leaves `p_k - y_k`. That cancellation is why the loss is well-conditioned and why frameworks provide a fused `cross_entropy` rather than asking you to call `log(softmax(x))`.
+- **Where instability enters.** `exp` overflows near 88 in float32 and much earlier in float16; a logit gap wider than the mantissa range underflows the smaller probabilities to 0. Subtracting the row maximum fixes overflow. `log(0)` is avoided by computing log-probabilities from the shifted logits (`z_i - m - logsumexp`) rather than taking the log of a probably-underflowed probability. If the target is very unlikely, the loss can legitimately be large, but it should remain finite unless the target probability itself is exactly zero in the chosen precision.
+- **Loss math.** For a one-hot target, `L = -z_t + log Σ_j exp(z_j)`; averaging over N contributing targets scales the gradient by `1/N`. Gradient accumulation should accumulate the unnormalized or consistently normalized sum; otherwise micro-batch sizes silently change the effective learning rate and the weight decay/gradient-clipping dynamics.
+- **Masking and padding.** Masked positions contribute zero gradient and zero to the denominator. Common bugs are masking the logits with `-inf` (which can produce `NaN` in the backward pass if all entries in a row are masked), normalizing by total tokens instead of valid targets, and applying label smoothing to ignored positions. A row where every class is masked should be dropped, not fed to softmax.
+- **Large-vocabulary and sequence-parallel realities.** With vocabulary-parallel or tensor-parallel output projections, logits may live on different devices; log-sum-exp then needs a max and sum all-reduce across shards before the per-class subtraction. Fused kernels reduce memory traffic but must still return the correct gradient and handle non-contiguous targets. Memory for logits scales with tokens × vocabulary, so long sequences often need chunked/fused loss rather than materializing all logits at once.
+- **Exact checks.** With small K, compare the analytic gradient against `(L(z + εe_k) - L(z - εe_k)) / (2ε)` in float64; use a random seed and tolerances appropriate for float32. Test one-hot targets, soft targets, all-masked rows excluded, and extreme logits.
+
+**Follow-up twists:**
+
+1. Why is the gradient so simple when the softmax itself has a dense Jacobian? (The cross-entropy log cancels the normalization factor in log-softmax, leaving `p - y`; the dense Jacobian never appears.)
+2. How does label smoothing change the loss and gradient? (Replace the one-hot target with `(1 - ε) y + ε/K`; the gradient is still `p - y_smooth`, and the loss becomes `-(1 - ε) log p_t - ε Σ_i (1/K) log p_i`.)
+3. A model reports `NaN` loss after a few steps. How do you tell a softmax/log bug from an exploding gradient or bad input? (Inspect logit ranges, per-layer gradient norms, input/target indices, mask rows, mixed-precision scale, and reproduce on a tiny batch; a fused loss that returns finite values while gradient norms explode points away from softmax.)
+
+**Red flags:** saying "the derivative is just p minus y" without defining whether y is one-hot or a distribution; computing `log(softmax(z))` and ignoring `log(0)`; subtracting the max only in the forward pass but not in a custom backward pass; masking done after normalization; ignoring masked rows in the denominator; treating numeric stability as only a speed optimization.
+
+**Related reading:** [Deep Learning](ai-deep-learning.md), [LLM Fundamentals](ai-llm-fundamentals.md), [Mathematics, Probability & Statistics for ML](ai-math-foundations.md).
 
 ---
 
@@ -419,6 +462,7 @@ Each question uses the same structure:
 ### Q13. Making structured model output reliable
 
 **Tags:** Core/Senior · Structured outputs, validation, repair loops · 5–7 min
+**Family:** structured-output-streaming
 
 **Scenario:** "Your assistant must extract invoice number, vendor, line items, tax, total, and currency into JSON for an accounts-payable pipeline. The prompt works in demos but sometimes returns prose or the wrong total. How do you make it reliable?"
 
@@ -494,6 +538,52 @@ Each question uses the same structure:
 **Red flags:** Tweaking wording based on one angry user; viewing only final output not assembled prompt; judging a prompt without versioning data/model; overfitting the golden set; "more emphatic wording" as a substitute for retrieval/tool fixes.
 
 **Related reading:** [Prompting and Tool Use](ai-prompting-tools.md), [Evaluation](ai-evaluation.md), [MLOps](ai-mlops.md).
+
+---
+
+### Q47. The structured-output stream stopped mid-JSON: debug the whole path
+
+**Tags:** Senior · Structured outputs, streaming, completion semantics, validation · 8–10 min
+**Domain:** prompting-tools
+**Format:** trace-debug
+**Roles:** ai-engineer, fullstack-ai
+**Family:** structured-output-streaming
+**Variant of:** ai-bank-q13
+
+**Scenario:** "An invoice-extraction feature streams a JSON object (`vendor`, `invoice_id`, `total`, `line_items`) to a browser, parses it only when a terminal event arrives, and saves a draft expense record. A customer reports a blank summary and an error banner. The trace for request `req_8812` shows: `14:02:11.240` gateway accepts `POST /extract` with idempotency key `inv-7741-1`; `14:02:11.412` the provider stream delivers 146 characters ending at `"total":`; `14:02:12.004` the upstream socket resets before any `done` event, and the gateway logs `transport_error` and retries the provider call once; `14:02:12.010` the second attempt starts a fresh completion and its deltas are appended to the browser's existing buffer, which now holds the end of one JSON prefix followed by the start of another; `14:02:12.371` the second attempt ends with `finish_reason: length` after `"line_items":[{"sku":"A-1"`, and the gateway forwards those deltas then closes the stream without a `done` event; `14:02:12.4` the browser's completion timer expires, shows an empty summary and error banner, and a retry button sends a new request with a new idempotency key `inv-7741-2`; the gateway creates a second draft expense record. Which failures are transport, protocol/completion semantics, validation, or rendering? What should the client, gateway, and server each do so a retry cannot produce a mangled or falsely complete record?"
+
+**Model answer:** "The socket reset at `14:02:12.004` is the trigger, not the root cause. The trace shows four distinct contracts failing after it.
+
+First, transport: the upstream connection dropped before the response completed. Retrying a read-style model call is reasonable, but the retry must be an explicit new attempt with its own buffer and attempt ID; it cannot be treated as a continuation of the first stream. The gateway retried without tagging the attempt, and the browser appended attempt two's deltas to attempt one's prefix, so the buffer is now syntactically meaningless. That is a protocol bug: chunks from different attempts were mixed.
+
+Second, completion semantics: neither side has an unambiguous terminal state. The provider's `finish_reason: length` means the model stopped at a token limit—transport-wise the stream ended normally, but the JSON is truncated and invalid. The gateway forwards the deltas and closes without a `done` event, so the browser cannot tell 'interrupted before any terminal', 'complete and valid', 'complete but truncated', or 'failed after retry'. Its timer is doing the protocol's job. A stream ending is not a completion signal.
+
+Third, validation and side effects: nothing validated the full JSON before the save path. The gateway creating a second draft under `inv-7741-2` turns an ambiguous extraction into a durable write; a retry with a fresh idempotency key is a new logical action. The extraction contract needs one idempotency key per user request, reused for retries, and the write should happen only after validation—or be reconciled from the persisted intent.
+
+Fourth, rendering: the blank summary and error banner come from the client waiting for a terminal event that never arrives and then clearing its state. That is a symptom and a UX gap, not the cause; the UI should show an explicit 'incomplete—retry' state instead of conflating it with a valid empty result.
+
+The clean design makes the gateway/server the owner of request state. On receiving a request, persist an intent keyed by the client idempotency key before calling the provider. Track each provider call as an attempt; if attempt one is interrupted, start attempt two from scratch, keep attempt IDs and raw outputs separately, and never append attempt two to attempt one's stream. Only the final attempt may produce a terminal event. If the provider ends with `finish_reason: length`, mark the result `truncated`, not complete: either retry with a larger output cap or return an explicit incomplete result. Validate the assembled JSON against the schema (and cross-field checks such as totals) before marking it complete and before creating any draft record. Then emit exactly one terminal event—for example `done` with `requestId`, `attemptId`, `finishReason`, and `validation: passed | failed | truncated`—or a terminal `error`. A second client retry with the same idempotency key returns the stored outcome (or the in-progress state); a new key is only for a new user action.
+
+On the client, buffer per attempt or reset on an explicit `attempt_started` event, parse only a complete validated object, and treat a closed connection without a terminal event as incomplete. On retry, reuse the same request key and do not mint a second draft; show partial or retry state clearly. On the server/gateway, bound retries, surface `finish_reason` and validation outcome, and align the client timer with a server-side deadline that emits a terminal timeout. Then add fault-injection tests for mid-stream disconnect, `finish_reason: length`, duplicate terminal events, and a slow provider, and alert on streams without a terminal event and on retries that create new side-effect intents."
+
+**Go deeper:**
+
+- **Layer the trace.** Label each symptom as transport (socket reset, DNS, gateway timeout), provider/protocol (`finish_reason`, usage, content-filter termination), application protocol (SSE event schema, terminal event, attempt boundaries, ordering), validation (schema, required fields, cross-field checks), side-effect semantics (idempotency key, intent, draft creation), or rendering (client state machine, timer, fallback UI). A single root cause often surfaces in the last layer.
+- **Terminal event contract.** Define one terminal event per logical request, carrying request ID, attempt ID, completion status, provider finish reason, validation result, and error class. Never derive completion from connection close or from a sentinel token in the text. Late or duplicate terminal events must be idempotent at the client.
+- **Retry boundaries.** Do not retry a truncated (`finish_reason: length`) generation with the same output cap; that is a deterministic truncation, not a transient network failure. Retry transport failures with bounded attempts and jitter; consider whether an interrupted extraction should restart from scratch (usually yes for JSON) and whether the user should see a progress state. A read-only extraction retry is cheap; a save with a side effect must be keyed by the same intent.
+- **Streaming validation.** JSON is not valid until complete, so either buffer and validate once, or use an incremental parser that tracks incomplete state and never yields a partially parsed object as final. The server should validate before committing; the client may show a clearly labelled preview but must not save it as if complete. For long structured outputs, validate schema, required fields, and internal totals/checksums rather than trusting the model's closing brace.
+- **Observability.** Log request ID, client idempotency key, attempt IDs, provider `finish_reason`, token usage, terminal status, validation failures, and whether a write occurred, with trace correlation across gateway, provider calls, and client. Metrics: terminal-event rate, incomplete rate, retry rate, duplicate-intent rate, time to terminal, and validation-failure slice. Tests should inject the failure modes above, not only happy-path mock streams.
+
+**Follow-up twists:**
+
+1. "Why not just retry the provider until a valid JSON arrives?" (Bounded retries, cost/latency, a deterministic `length` truncation will repeat, and a retry that creates a new idempotency key can duplicate a saved draft. Also a schema-invalid response may not improve with retries.)
+2. "The browser cannot use incremental JSON because the object is only 1–2 KB. When would turning off streaming for this endpoint be the right call?" (For small structured outputs, a single response with validation and a clear status may be simpler and safer; reserve streaming for long generations where perceived latency matters. The completion contract still needs a terminal status.)
+3. "What changes if extraction becomes a write-heavy workflow that charges a card?" (One intent per user action, key persisted before the side effect, downstream dedupe and reconciliation, a separate read-only preview step, and a second approval for the write; the streaming completion contract and idempotency contract are both required.)
+4. "How would you resume an interrupted extraction without another full model call?" (Usually not worth it for small JSON; for long generations you can checkpoint prompt/partial output server-side and use a provider resume feature only if it gives exact continuation, but then attempt/buffer identity and duplicate side-effect handling still apply.)
+
+**Red flags:** "Just increase the timeout"; retrying a `length` truncation unchanged; treating a closed stream as success; appending chunks from different attempts; parsing concatenated JSON and hoping; client retries that mint a new side-effect key; a UI that cannot distinguish incomplete from empty; no validation before save; no `finish_reason` or attempt IDs in logs.
+
+**Related reading:** [Prompting and Tool Use](ai-prompting-tools.md), [Constrained & Structured Decoding](ai-constrained-structured-decoding.md), [Production AI Interview Questions](ai-production-interview-questions.md), [Evaluation](ai-evaluation.md).
 
 ---
 
@@ -608,6 +698,49 @@ Each question uses the same structure:
 
 ---
 
+### Q48. A scanned-invoice answer cites the wrong total: read the multimodal trace
+
+**Tags:** Senior/Staff · Multimodal, OCR, document retrieval, rendering, trace debugging · 10–12 min
+**Domain:** retrieval-rag
+**Format:** trace-debug
+**Roles:** ai-engineer, ml-engineer, fullstack-ai
+
+**Scenario:** "An assistant answers questions over scanned supplier invoices and shows a citation beside each claim. A user asks, 'What is the total on invoice INV-7741?' and the assistant answers '9,825.00 EUR' with a citation to page 3. The trace shows: the upload is a 3-page scan; the OCR/layout pass on page 3 emits a table block with line items `A-100 4,200.00`, `B-200 3,650.00`, and `C-300 1,975.00`, plus `Subtotal 9,825.00`; a footer block with `VAT 18% 1,768.50`; and a footer block with `TOTAL 11,593.50 EUR` at OCR confidence 0.71. The field mapper reads only table rows, so the extracted `total` field is `null`; the indexer only indexes table blocks, so both footer blocks are absent from the search index; retrieval returns the page-3 table block, the page-1 invoice header, and the page-2 terms; the prompt includes those chunks but neither footer; the model answers with the subtotal and cites the page-3 table; the answer card renders the line-items table with its subtotal; and the citation stores `page_index: 2` for page 3, which the label displays as page 3 but the preview passes to a one-based page viewer, so it opens page 2 (the terms page). Which layer failed at each step—extraction, retrieval/indexing, generation, or rendering—and what would you change first?"
+
+**Model answer:** "I would separate the failures by layer because fixing only the most visible symptom would leave the others.
+
+Extraction failed even though character recognition of the total appears correct. The OCR pass recognized `TOTAL 11,593.50 EUR` and `VAT 18% 1,768.50`, but the layout step classified both as footer blocks. The field mapper only reads table rows, so it produced `total: null` and dropped the tax as well. The table's `Subtotal 9,825.00` is not the total. Two design gaps caused this: key-value totals in footers were not part of the extraction schema, and there was no cross-field reconciliation check such as `sum(line items) + tax = total`. The 0.71 confidence is a useful review signal, but raising a threshold would not fix a correct reading placed in the wrong block. I would extract footer key-values into typed fields with page/bbox provenance and confidence, group adjacent blocks when a table's total sits in the page footer, and route low-confidence or unreconciled financial fields to review instead of silently mapping them to null.
+
+Retrieval/indexing failed as a coverage problem, not mainly a ranking problem. The table block was indexed and was the right place to look for line items, but the chunker's policy excluded footer blocks, so the total and tax text never entered the index. A retrieval system cannot return evidence it never indexed. I would index all text blocks or, better, index structured document fields and table sections with their header and total rows attached; keep footer/total chunks in the candidate set and make numeric/keyword matching (for example, `INV-7741`, `TOTAL`, `VAT`) first-class. Then test recall for total/tax questions separately from answerable questions on the whole document.
+
+Generation failed to stay grounded. The context contained `Subtotal 9,825.00` and line items but no total or tax. The model promoted a subtotal to 'the total' and attached a citation that does not support the claim. Even with the same context, a careful response would say, 'I can see a subtotal of 9,825.00 EUR and line items, but I cannot see the total or tax on this page; I need the footer or a clearer scan.' I would pass extracted fields with provenance into the prompt, require each numeric claim to be supported by a cited span or field, treat a missing `total` field as a reason to abstain or ask for review, and add an arithmetic check so a computed total is labelled as computed and cites its inputs. The model must not use the answer card's 'Total' label to make a subtotal look authoritative.
+
+Rendering has an independent bug: the extractor's zero-based `page_index: 2` is correct for page 3 and the label converts it to 'page 3', but the preview passes that same 2 to a one-based page viewer and opens page 2 (the terms page). The label and viewer use different page-number conventions, so verification is misleading and this is not a model error. I would map page labels and viewer indices through one canonical page-number conversion, highlight the cited bbox/region in the preview, and show the extracted-fields panel with source and confidence so a reviewer can see that `total` is missing rather than assuming the preview is the cited evidence.
+
+The order of fixes is: stop the false answer first by adding the missing-field fallback and citation/support check; then fix extraction and index coverage so the total and tax are available; then fix the preview page mapping. I would evaluate each layer on a slice of scanned multi-page invoices with footers, tax rows, and non-US currency formats, and track field-null rate, retrieval recall for totals/tax, unsupported-claim rate, citation-page accuracy, and human review outcomes separately."
+
+**Go deeper:**
+
+- **A trace is evidence, not a verdict.** Read each stage's output as an artifact: OCR text and bbox, layout block type and reading order, field mapping, chunk membership, retrieval candidate IDs/scores, assembled prompt, output with citations, and rendered UI state. The first visibly wrong number is rarely the first broken layer.
+- **Extraction is more than OCR.** Text recognition can be correct while layout analysis, reading order, table structure, header association, or field mapping is wrong. Multi-page documents add boundary problems: a table split across pages, a total in a footer, a tax line on another page, or a scan skewed/rotated. Typed fields with provenance and confidence are more useful than raw OCR text alone.
+- **Indexing policy is a product decision.** Chunking that drops headers, footers, or captions can remove exactly the content that answers numeric questions. Structure-aware chunks should keep table headers, units/currency, effective dates, and totals with their context. Structured fields can be stored alongside chunks or in a lightweight document store and retrieved as evidence.
+- **Grounded generation needs a refusal path.** Instruct the model to answer only from supplied evidence and to say what is missing. Require claims to cite supporting spans and verify that numeric values/IDs appear in or are derivable from the cited evidence. For financial fields, prefer extracted and reconciled values, or human confirmation, over the model doing arithmetic from fragments.
+- **Rendering is part of correctness.** Citations must open the right page/region; a preview that shows the wrong page, crops the total row, or drops columns can make a wrong answer look verified. Test page-number mapping, bbox highlighting, locale-aware currency formatting, keyboard/alt-text access, and what the answer card does when a field is missing.
+- **Measure by layer and by document slice.** Separate OCR/field accuracy, retrieval recall for fact types, grounded-answer/citation support, and UI preview accuracy. Include text-layer PDFs versus scans, multi-column layouts, multi-page tables, comma-decimal locales, low-resolution images, rotated pages, and missing totals. Each failure class needs its own regression fixture.
+
+**Follow-up twists:**
+
+1. "The OCR confidence is 0.71. Would you just raise the acceptance threshold?" (Not by itself: confidence calibration varies by field and layout, and the trace's reading was correct but assigned to the wrong block. Use confidence as one routing signal, validate fields against cross-field constraints, and calibrate thresholds on labeled scans; pushing everything to review can be the wrong cost/coverage tradeoff.)
+2. "The same invoice arrives as a text-layer PDF. Which failures disappear, and which remain?" (OCR recognition and some layout noise disappear, but footer/table grouping, field mapping, index policy, grounding, and the page-preview bug can all remain. Test both paths; do not assume native PDFs need no layout handling.)
+3. "How would you catch this before a customer does?" (Reconcile line items plus tax against total, flag null/contradictory fields, require cited-span support for every numeric claim, test answer-value versus extracted-field equality, and run a canary on synthetic multi-page scans. Also test the preview page mapping and missing-field UI states.)
+4. "Could the model have computed the missing total from the line items?" (It could add 4,200 + 3,650 + 1,975 = 9,825, but that is the subtotal; tax was also absent, so computing 11,593.50 would require a tax rule not shown in the context. A computed value must be labelled as computed, cite its inputs, and not be presented as an extracted total; for financial decisions, prefer review or an authoritative field.)
+
+**Red flags:** calling it 'an OCR problem' without reading the trace; blaming the model before checking index coverage or field mapping; accepting a citation that does not contain the answer; 'raise the confidence threshold' as the whole fix; treating the page-preview bug as a model hallucination; no abstention path when a required field is missing; no slice evaluation for scanned/multi-page documents; no source/bbox/confidence shown to reviewers.
+
+**Related reading:** [Multimodal, Document & Voice AI](ai-multimodal-document-voice.md), [RAG](ai-rag.md), [Evaluation](ai-evaluation.md), [Responsible AI](ai-responsible-ai.md).
+
+---
+
 ## Agents and Workflows
 
 ### Q20. When should you use an agent instead of a deterministic workflow?
@@ -667,16 +800,17 @@ Each question uses the same structure:
 ### Q22. Making tool-using agents safe and recoverable
 
 **Tags:** Senior · Least privilege, approvals, idempotency, audit · 8–10 min
+**Family:** refund-idempotency
 
 **Scenario:** "A support agent can read customer orders, issue refunds up to policy limits, update tickets, and send emails. How do you make its tool use safe and recoverable when something goes wrong?"
 
-**Model answer (about 80 seconds):** "Assume the model can be wrong or manipulated by untrusted content such as a customer message or retrieved document, so the harness—not the prompt—owns safety. Tools are narrow, typed, allowlisted capabilities with server-side authentication and per-object authorization using the least privilege needed. Reads can run automatically within scope; consequential writes such as refunds or external emails require risk-based policy checks and exact-action human approval when the amount or impact warrants it. Credentials stay server-side, short-lived, and delegated to the user/task. I separate model proposal from execution: validate arguments, authorize, execute with a timeout, and record an audit event. For recoverability every write uses a stable idempotency key tied to the business intent, persisted before execution so a crash or ambiguous timeout can reconcile against the authoritative system instead of repeating the effect. Fallback is escalation to a human when state is unknown or irreversible. I would explicitly prohibit secrets in context, sandbox tool runtimes, limit egress, and provide kill switches and complete traces."
+**Model answer (about 80 seconds):** "Assume the model can be wrong or manipulated by untrusted content such as a customer message or retrieved document, so the harness—not the prompt—owns safety. Tools are narrow, typed, allowlisted capabilities with server-side authentication and per-object authorization using the least privilege needed. Reads can run automatically within scope; consequential writes such as refunds or external emails require risk-based policy checks and exact-action human approval when the amount or impact warrants it. Credentials stay server-side, short-lived, and delegated to the user/task. I separate model proposal from execution: validate arguments, authorize, persist a durable intent with a unique intent ID and its canonical arguments, execute the authorized call with the intent's idempotency key, and record an audit event. For recoverability, retries of the same intent reuse its key while a genuinely new action gets a new intent and key; the authoritative service deduplicates atomically, so a crash or ambiguous timeout can reconcile against it instead of repeating the effect. Fallback is escalation to a human when state is unknown or irreversible. I would explicitly prohibit secrets in context, sandbox tool runtimes, limit egress, and provide kill switches and complete traces."
 
 **Go deeper:**
 
 - **Risk tiers:** reads involving sensitive data vs bounded reversible writes vs irreversible/high-value writes/external comms. Different approval, rate, and schema controls. Two-person or scoped approval for high risk; expire approvals; approval shows exact canonical action/diff, not vague intent.
 - **Prompt injection/confused deputy:** retrieved/open content is untrusted data; tool result cannot expand permissions; model proposals cannot authorize themselves. Allowlist tools/args, least-privilege credentials, validate outputs, prevent exfiltration via tool destinations.
-- **Recovery protocol:** durable intent/outbox before call; server-side dedupe in same transaction where possible; on timeout mark `UNKNOWN` and reconcile via lookup/ledger before retry. Compensation only where defined, not assumed atomic. For non-idempotent tools without lookup, manual handling may be required.
+- **Recovery protocol:** persist one intent record per authorized business action (unique intent ID and idempotency key) before the call; retries reuse that key, and a different tool path or a timeout must not mint a new key for the same business intent; server-side dedupe in the same transaction where possible; on timeout mark `UNKNOWN` and reconcile via lookup/ledger before retry. A genuinely new action gets a new intent and key even when arguments match. Compensation only where defined, not assumed atomic. For non-idempotent tools without lookup, manual handling may be required.
 - **Audit/observe:** who approved what, exact args/version/model/prompt, tool request/response receipts, failures/retries, duplicate-effect signal. Redact secrets and personally identifiable information (PII) while preserving evidence; retention/access governed. Test with fault injection, unwanted actions, injection and approval bypass cases.
 
 **Follow-up twists:**
@@ -687,7 +821,7 @@ Each question uses the same structure:
 
 **Red flags:** "The prompt says always ask before refunds"; one admin credential for all tools/tenants; logging API keys/payment data; retrying non-idempotent writes with new IDs; treating audit log as optional; model decides approval.
 
-**Related reading:** [Agent Harness](ai-agent-harness.md), [Prompting and Tool Use](ai-prompting-tools.md), [Safety, Privacy, and Reliability](ai-safety.md).
+**Related reading:** [Agent Harness](ai-agent-harness.md), [Agents and Workflows](ai-agents-workflows.md), [Production AI Interview Questions](ai-production-interview-questions.md), [Safety, Privacy, and Reliability](ai-safety.md).
 
 ---
 
@@ -771,6 +905,111 @@ Each question uses the same structure:
 **Red flags:** Debugging from the final answer alone; single-run comparisons; changing model/prompt/tools simultaneously; "it passed on retry"; no duplicate-effect reconciliation; ignoring unsafe/latency/cost tradeoffs.
 
 **Related reading:** [Agent Harness](ai-agent-harness.md), [Agents and Workflows](ai-agents-workflows.md), [Evaluation](ai-evaluation.md).
+
+---
+
+### Q49. Implement durable intent so a crash cannot duplicate a refund
+
+**Tags:** Senior/Staff · Idempotency, durable intent, crash recovery, distributed side effects · 20–25 min
+**Domain:** agents-harness
+**Format:** code
+**Roles:** ai-engineer, ml-engineer, fullstack-ai
+**Family:** refund-idempotency
+**Variant of:** ai-bank-q22
+
+**Scenario:** "An agent proposes a refund after a human approves the exact action, and the payments API supports an idempotency key but can commit a refund and then lose the response to a timeout. Implement the persistence and recovery protocol in Python or language-neutral pseudocode. Show both sides: the harness/client writes and recovers its intent, and the payment service deduplicates the effect and returns the original outcome on replay. Include the schema constraints, the crash windows you handle, and what happens when a new authorized refund happens to have the same order and amount."
+
+**Model answer:** "The invariant is one durable intent per authorized business action, with one idempotency key that every retry reuses. The harness writes the intent before the network call; the payment service deduplicates the key and writes it atomically with its ledger/refund record. Neither side assumes that a timeout means failure, and a retry never mints a second key for the same action.
+
+The schema needs a unique idempotency key on the payment side and a durable intent row on the harness side:
+
+```sql
+CREATE TABLE intents (
+  intent_id        TEXT PRIMARY KEY,
+  idempotency_key  TEXT UNIQUE NOT NULL,
+  action           TEXT NOT NULL,
+  args_hash        TEXT NOT NULL,
+  state            TEXT NOT NULL,
+  provider_ref     TEXT,
+  result           JSONB,
+  updated_at       TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE refunds (
+  idempotency_key  TEXT PRIMARY KEY,
+  merchant_id      TEXT NOT NULL,
+  order_id         TEXT NOT NULL,
+  amount_cents     BIGINT NOT NULL,
+  refund_ref       TEXT NOT NULL,
+  status           TEXT NOT NULL
+);
+```
+
+The harness mints the intent ID once when the approved action is created, derives a stable key from it (the key must not depend on amount or timestamp), and commits the intent before sending anything:
+
+```python
+def execute_refund(intent_id, order_id, amount_cents, merchant_id):
+    intent = load_or_create_intent(intent_id, "refund", order_id, amount_cents, merchant_id)
+    if intent.state == "COMPLETED":
+        return intent.result
+    if intent.state in ("SENT", "UNKNOWN"):
+        outcome = payments.lookup(merchant_id, intent.idempotency_key)
+        if outcome is not None:
+            return record_completion(intent, outcome)
+    mark_sent(intent.intent_id)
+    try:
+        outcome = payments.refund(
+            idempotency_key=intent.idempotency_key,
+            merchant_id=merchant_id,
+            order_id=order_id,
+            amount_cents=amount_cents,
+            timeout=2.0,
+        )
+    except TimeoutError:
+        mark_unknown(intent.intent_id)
+        return reconcile_or_raise(intent)
+    return record_completion(intent, outcome)
+```
+
+On the payment side, the dedupe row and the ledger effect are committed together. A replay with the same key and same arguments returns the original outcome; the same key with different arguments is rejected as a conflict:
+
+```python
+def handle_refund(key, merchant_id, order_id, amount_cents):
+    with db.transaction():
+        existing = db.get_refund_for_key(merchant_id, key)
+        if existing is not None:
+            if existing.order_id != order_id or existing.amount_cents != amount_cents:
+                raise Conflict("idempotency key reused with different arguments")
+            return existing.result
+        refund_ref = ledger.post_once(key, merchant_id, order_id, amount_cents)
+        db.insert_refund(key, merchant_id, order_id, amount_cents, refund_ref)
+        return {"refund_ref": refund_ref, "status": "committed"}
+```
+
+That works across both sides of the commit. If the provider commits and the response is lost, the harness state is `SENT`/`UNKNOWN`; its retry calls the same key, the provider finds the existing refund and returns the original reference, and the harness records completion. If the provider never received the request, the same key creates exactly one refund. If the harness crashes before marking `SENT`, recovery can send with the same key; if it crashes after `COMPLETED` is written, it returns the stored result. Two concurrent workers retrying the same intent both present the same key; the provider's unique constraint lets one commit and returns the same outcome to both, and the harness completion update must be idempotent. If a downstream rail call is also external, the service persists a `PENDING` refund row and uses the same key with the rail, reconciling before marking it committed; it does not assume atomicity across independent systems.
+
+A new authorized refund for the same order and amount is a different business action: it gets a new intent ID and therefore a new idempotency key. That is deliberate—two legitimate partial refunds of the same amount must both happen—while a retry of the first action reuses the first key. If the provider has no idempotency or lookup capability, I would not pretend the protocol works: use a provider or ledger with those primitives, or mark ambiguous outcomes `UNKNOWN` and route them to reconciliation/manual review with at-most-once behavior."
+
+**Go deeper:**
+
+- **Key lifecycle.** An intent ID and key are minted once per approved action, persisted with the approval and canonical arguments, and never regenerated on retry. A client retry after a dropped response reuses the same intent ID; a fresh user action gets a fresh one. If an approved action is edited, invalidate the approval and create a new intent/approval—do not reuse the old key with new arguments.
+- **State machine.** `PENDING` (intent persisted, not yet marked sent) → `SENT` (durable marker written before the call) → `UNKNOWN` (timeout/connection loss after a possible send) → `COMPLETED` or `FAILED`; `FAILED` only for a definite non-commit outcome. Recovery must reconcile ambiguous states by key/lookup before retrying or deciding; `PENDING` recovery can safely send the same key, while `SENT`/`UNKNOWN` should look up first when lookup exists.
+- **Both sides must be correct.** Harness-side intent alone cannot prevent a duplicate if the payment service accepts the same key twice; payment-side dedupe alone cannot help if the harness mints a new key for each retry. The protocol's guarantee is effectively-once business outcome: at-least-once attempts plus dedupe and reconciliation. Exactly-once over an unreliable network is not achievable without assumptions.
+- **Server dedupe details.** The key must be unique within the merchant/account scope and stored in the same transaction as the ledger entry; otherwise a crash between them can leave a committed effect without a dedupe row. Replay with same key and arguments returns the stored result (including status/refund reference); same key with different arguments is a 409/422 conflict. If the request is still in flight, return `202`/`409` with retry-after and keep same-key retries idempotent.
+- **Concurrency and leases.** Two workers may claim the same intent; use a conditional state transition or lease (compare-and-set) so both do not write conflicting local state. Even then, the provider key is the last line of defense. If an execution lease expires, a recovered worker must reconcile before launching another call.
+- **Lost responses and lookups.** If the provider offers a lookup by key, use it; if it offers only idempotent retries, retry the same key within a bounded budget; if it offers neither, you can only avoid duplicates with a single-writer ledger or manual settlement reconciliation. Record every attempt with key, attempt ID, request hash, and response, and expose `UNKNOWN` count/settlement mismatches as an operational metric.
+- **Testing.** Inject crashes at each boundary: before intent commit, after intent commit before send, after provider commit before ack, after local completion before client response, and between ledger write and dedupe-row write. Run duplicate/concurrent retries and same-key-different-args cases; assert one refund/ledger entry, one completion, and correct conflict handling. Test reconciliation and what the agent returns to the user for each state.
+
+**Follow-up twists:**
+
+1. "Why not derive the key as `hash(order_id, amount)`?" (Two legitimate refunds for the same order and amount would collide and the second would be treated as a replay. Keys belong to authorized intents, not to argument values; an args hash only detects key reuse with different arguments.)
+2. "The payment provider supports neither idempotency keys nor lookup. Can you still guarantee this?" (No—not with automatic retries over an unreliable network. You can use a single-writer local ledger/outbox with at-most-once semantics, route ambiguous outcomes to manual reconciliation against settlement files, or switch providers. State the limitation honestly; do not label it exactly-once.)
+3. "The agent adds a second tool path that also refunds. What is missing?" (Intent-level dedupe: both tool paths must be bound to the same business intent/key, and the policy layer must reject a second action for an already-completed or ambiguous intent. Per-tool dedupe alone is insufficient.)
+4. "Where does human approval fit in the crash windows?" (Approval is bound to the canonical arguments and intent; persist it with the intent. On recovery, revalidate that the approval is still valid and unchanged; if the approval was revoked or the arguments changed, do not execute—create a new intent/approval.)
+
+**Red flags:** minting a fresh key on timeout or retry; deriving the key only from amount/order; assuming a timeout means the refund failed; deduplicating only on the client or only in application memory; writing the dedupe row separately from the ledger effect; relying on 'the agent will not retry'; no lookup/reconciliation for `UNKNOWN`; ignoring concurrent workers; reusing an approval after editing its arguments; claiming exactly-once over the network.
+
+**Related reading:** [Agent Harness](ai-agent-harness.md), [Agents and Workflows](ai-agents-workflows.md), [Production AI Interview Questions](ai-production-interview-questions.md), [Safety, Privacy, and Reliability](ai-safety.md).
 
 ---
 
@@ -972,6 +1211,7 @@ Each question uses the same structure:
 ### Q33. When LLM-as-a-judge helps—and how it misleads
 
 **Tags:** Senior · Automated evaluation, judge bias, calibration · 7–9 min
+**Family:** llm-judge-calibration
 
 **Scenario:** "Your team wants to replace human review with an LLM judge to evaluate support responses for correctness, groundedness, and helpfulness. When is that useful, and what would you do to trust the judge?"
 
@@ -1050,9 +1290,53 @@ Each question uses the same structure:
 
 ---
 
+### Q50. Confidence intervals for independent, paired, and tenant-clustered evals
+
+**Tags:** Senior/Staff · Evaluation statistics, paired tests, clustering, release gates · 10–12 min
+**Domain:** evaluation-experiments
+**Format:** derive
+**Roles:** applied-scientist, ml-engineer, ai-engineer, research
+**Family:** llm-judge-calibration
+**Variant of:** ai-bank-q33
+
+**Scenario:** "You are evaluating a model or judge upgrade on a 400-item offline set. Explain when to use an independent two-proportion confidence interval, when a paired analysis is more appropriate, and how a tenant-clustered sample changes the variance. Work through a small numerical example, then describe how you would set a release gate for a 4-point improvement. State your assumptions explicitly."
+
+**Model answer:** "The analysis unit follows the design, not the spreadsheet row. I would first decide whether the two systems were scored on the same items, whether items are nested inside independent tenants, and what the release decision needs to control.
+
+For two independent samples of n₁ and n₂ binary-scored items, the estimated difference is `p̂₂ − p̂₁` with standard error `sqrt(p̂₁(1 − p̂₁)/n₁ + p̂₂(1 − p̂₂)/n₂)`, and an approximate 95% interval is the difference ± 1.96 SE. Use Wilson or exact intervals for a single arm when n is small or the pass rate is near 0 or 1; the normal interval is fine only when counts are comfortable. For a hypothetical old system at 288/400 = 72% and a new system at 304/400 = 76%, the independent SE is `sqrt(0.72·0.28/400 + 0.76·0.24/400) ≈ 0.031`, so the 4-point difference has a 95% interval of roughly −2.1 to +10.1 points (z ≈ 1.29). That design cannot distinguish a 4-point improvement from noise at this sample size.
+
+Pairing changes the variance because the same prompts, tenants, or judge outputs are compared within item. If both systems scored the same 400 prompts, only the discordant pairs carry information about the difference: `b` = old passes and new fails, `c` = old fails and new passes. The estimate is `(c − b)/n`, with large-sample SE `sqrt((b + c) − (b − c)²/n) / n`. Continuing the example, suppose old passes = 288 and new passes = 304 with b = 20 and c = 36 (so both pass on 268 items). Then the difference is (36 − 20)/400 = 4 points; SE = `sqrt(56 − 16²/400)/400 = 7.44/400 ≈ 0.0186`; the 95% interval is about +0.35 to +7.65 points. McNemar's test gives `(c − b)²/(b + c) = 4.57` with 1 degree of freedom, p ≈ 0.033; the exact two-sided binomial test over 56 discordant pairs gives p ≈ 0.044. The point estimate is the same, but pairing removes the between-prompt variance and makes the test far more sensitive. The cost is that you must score both systems on the same items; pairing is not available if the two evaluations used different prompts.
+
+Clustering changes the variance again. Suppose the 400 prompts come from 40 tenants, 10 prompts each, and outcomes within a tenant are correlated. The naive binomial SE treats all 400 prompts as independent and understates uncertainty. With an intra-cluster correlation ρ, a rough design effect for a single-arm proportion is `1 + (m − 1)ρ`. With m = 10 and ρ = 0.2, that is 2.8, so the effective sample size is roughly 400/2.8 ≈ 143; for a 75% pass rate the single-arm SE becomes about 0.036 instead of the naive 0.022. For a difference, use a cluster-robust sandwich variance or a cluster bootstrap that resamples tenants (keeping all prompts within a resampled tenant together). For a paired clustered design, resample tenants while preserving each item's paired old/new outcomes; for metrics like average tenant pass rate, aggregate at the tenant level and account for unequal prompt counts. Do not simply multiply the paired SE by the design effect: pairing reduces within-item variance while clustering adds between-tenant covariance, so estimate the combined variance from the data.
+
+For a release gate I would pre-register the primary metric, the comparison (paired old vs new on the same items), a minimum practically meaningful effect, guardrail slices, and the analysis unit before looking at results. Power the sample for the smallest effect you care about under the paired/clustered variance, not the naive one. Require the primary difference's interval to clear the practical threshold (for example, the 95% lower bound above 0 when any improvement is acceptable, or above a cost/latency-adjusted bar), while guardrails—safety failures, critical-tenant slices, over-refusal—must not regress beyond their tolerance. Report the effect with its interval, not just a p-value; statistical significance at 400 prompts is not the same as a meaningful product improvement. If you evaluate multiple slices or metrics, pre-specify primary versus exploratory outcomes and control multiplicity (Holm/Bonferroni for a small family, hierarchical/partial-pooling estimates for many slices). Do not peek and stop on the first significant day; use a fixed horizon or alpha-spending. And validate the judge or labels against human anchors on a sample, because a more precise interval around a biased judge is still the wrong number."
+
+**Go deeper:**
+
+- **Match the estimand to the decision.** A single-arm confidence interval answers "what is the pass rate?"; a difference interval answers "is new better than old?"; a release gate usually needs the difference plus guardrail rates. For cost or latency, use paired differences or ratios and bootstrap the paired/cluster structure; two-proportion formulas no longer apply.
+- **Why paired tests work.** In the paired example, the independent analysis treats 400 old and 400 new items as if all were unrelated; the paired analysis conditions on the item, so prompt difficulty cancels. Report the discordant counts (b, c) and the number of items; a paired result with very few discordances is fragile even if its p-value looks small. When items are paired but judges are statistically dependent or noisy, repeat judging or use a hierarchical model for judge variance.
+- **Cluster-robust inference.** With G tenants, the sandwich estimator uses between-tenant score variation; with few clusters (say G < 30–40), use small-sample corrections or a t-distribution with G − 1 degrees of freedom, and prefer hierarchical/partial-pooling or Bayesian models when some tenants have tiny samples. Cluster bootstrap must resample clusters, not rows; the number of bootstrap replicates and the clustering unit should be stated. If the intervention was assigned per tenant rather than per prompt, pair/cluster at the assignment level and avoid pretending prompts are independent.
+- **Uncertainty beyond sampling.** Labels and judges have their own error; repeated stochastic evaluations and human inter-rater disagreement add variance. Measure and report these components (e.g., repeat runs on a subset, human-anchor accuracy); contamination between train and eval, temporal drift, and slice definitions can dominate sampling error.
+- **Multiplicity and peeking.** Testing six slices at α = 0.05 gives a high chance that at least one looks significant by luck; post-hoc slice wins need corroboration and are exploratory. Sequential tests and optional stopping inflate type I error; fix sample size/horizon or use alpha-spending. Multiple metrics need either a pre-registered primary or adjusted intervals; report all planned outcomes, not only the winner.
+- **Judges and paired comparisons.** Pairwise judge preferences are naturally paired but suffer position bias; swap order and aggregate. A judge upgrade evaluated on old saved outputs is paired by item; re-score the same outputs with old and new judge to separate judge drift from system change. If judge outputs are nondeterministic, repeat and model the run-level variance; a single judge run is a sample, not ground truth.
+- **Decision framing.** A confidence interval is an input to a decision with asymmetric costs: a small improvement that increases unsafe actions may be a regression; a wide interval may argue for a larger paired evaluation or a canary rather than a launch. Write down the rule before the data arrives so the gate is not chosen after the result.
+
+**Follow-up twists:**
+
+1. "The sample has only 12 tenants, 30 prompts each. Is the cluster bootstrap reliable?" (Not if it resamples only 12 clusters; coverage can be poor. Use a small-sample cluster-robust correction, a hierarchical model with partial pooling, or collect more tenants; report tenant-level variation and avoid overconfident intervals.)
+2. "You evaluate 6 tenant cohorts and 4 metrics. How do you avoid a lucky slice?" (Pre-register primary metric/gate and guardrails; treat extra slices as exploratory; adjust multiplicity or use hierarchical shrinkage; confirm any promising slice on crisp/new data or a targeted follow-up.)
+3. "You ran the paired test and got a 0.5-point improvement with p < 0.05. Should you ship?" (Check practical significance, cost/latency, guardrails, and sample design; a tiny effect with a narrow interval may be real but not worth the change, while a biased judge or contaminated set can make it spurious. Use the pre-registered decision rule.)
+4. "How would you analyze a continuous metric like nDCG or cost per success?" (Use paired differences and paired/block bootstrap at the item or tenant level, report the difference distribution, and avoid two-proportion formulas; check skew/tails and report both mean and relevant quantiles.)
+
+**Red flags:** treating 400 prompts from 40 tenants as 400 independent observations; using an independent two-proportion interval for paired data; quoting a p-value without effect size or interval; ignoring judge nondeterminism; peeking and stopping on the first significant result; cherry-picking slices or metrics; confusing statistical and practical significance; claiming "significant" from a single run; not pre-registering the release gate.
+
+**Related reading:** [Evaluation](ai-evaluation.md), [Experimentation & Causal Inference](ai-experimentation-causal-inference.md), [Quality-Aware Cascades & Benchmark Uncertainty](ai-quality-cascades.md), [Mathematics, Probability & Statistics for ML](ai-math-foundations.md).
+
+---
+
 ## AI System Design
 
-Use this order aloud: **requirements and risk → baseline → data/model/retrieval flow → evaluation → operations and safety → tradeoffs**. State assumptions and quantify when the interviewer does not supply numbers. For GPUs, KV cache, parallelism, and serving internals, see [Staff LLM Inference & Architecture](ai-staff-llm-inference.md). For constrained senior scenarios and staff platform rounds, see [Production AI Interview Questions](ai-production-interview-questions.md).
+Use this order aloud: **requirements and risk → baseline → data/model/retrieval flow → evaluation → operations and safety → tradeoffs**. State assumptions and quantify when the interviewer does not supply numbers. Prompts 1–3 cover LLM application and agent designs; Prompts 4–7 add classical ML (fraud, ranking/recommendation, demand forecasting) and multimodal document/voice designs, all as 35–40 minute timed exercises. For GPUs, KV cache, parallelism, and serving internals, see [Staff LLM Inference & Architecture](ai-staff-llm-inference.md). For constrained senior scenarios and staff platform rounds, see [Production AI Interview Questions](ai-production-interview-questions.md).
 
 ### Prompt 1: Design permission-aware enterprise document Q&A
 
@@ -1097,6 +1381,8 @@ Strict abstention raises trust but may lower coverage; larger K/context raises r
 ### Prompt 2: Design a customer-support agent that can check orders and issue refunds
 
 **Tags:** Senior · 35–40 min · Bounded agents, tool safety, idempotency, approvals, evaluation
+**Family:** refund-idempotency
+**Variant of:** ai-bank-q22
 
 **Interviewer prompt:** "Design an assistant that can answer policy questions, look up orders, update tickets, and issue refunds. It should reduce support handle time without making unauthorized or duplicate financial changes. It may need to escalate to a human."
 
@@ -1106,13 +1392,13 @@ Strict abstention raises trust but may lower coverage; larger K/context raises r
 
 **Model answer (whiteboard walkthrough):**
 
-"I'd keep the high-volume support flow mostly deterministic and add model judgment only where it adds measured value. A customer message hits an authenticated API, where tenant and user identity, account binding, and rate limits are established. A router/classifier identifies intent—policy question, order lookup, refund request, ticket update, or unclear. Policy answers go through scoped retrieval with citations and abstain when evidence is missing. Order lookup uses a narrow read tool authorized against the authenticated customer's orders. A refund request is not executed by the model directly: an explicit workflow checks eligibility and limits, computes the exact action, and pauses for human approval according to risk/amount/policy. Before any write, the harness persists a durable intent with a stable idempotency key, validates the exact arguments and authorization, then calls the refund service, which deduplicates atomically with its ledger write. If the call times out, we don't assume failure or retry as new: we reconcile by key or ledger before deciding. The model can summarize and draft ticket notes within schema, but deterministic code owns policy, totals, auth, approvals, and side effects. Every step is traced and budgeted; unknown or policy-exception cases escalate to a human with context. I'd measure verified resolution, handle time, escalation and override rates, unsafe or duplicate side effects, completion reliability across repeated trials, latency and cost per resolved case."
+"I'd keep the high-volume support flow mostly deterministic and add model judgment only where it adds measured value. A customer message hits an authenticated API, where tenant and user identity, account binding, and rate limits are established. A router/classifier identifies intent—policy question, order lookup, refund request, ticket update, or unclear. Policy answers go through scoped retrieval with citations and abstain when evidence is missing. Order lookup uses a narrow read tool authorized against the authenticated customer's orders. A refund request is not executed by the model directly: an explicit workflow checks eligibility and limits, computes the exact action, and pauses for human approval according to risk/amount/policy. Before any write, the harness persists a durable intent with a unique intent ID and a stable idempotency key, validates the exact arguments and authorization, then calls the refund service, which deduplicates atomically with its ledger write. If the call times out, we don't assume failure or retry as new: we reconcile by key or ledger before deciding. A second authorized refund gets its own intent and key rather than reusing the first. The model can summarize and draft ticket notes within schema, but deterministic code owns policy, totals, auth, approvals, and side effects. Every step is traced and budgeted; unknown or policy-exception cases escalate to a human with context. I'd measure verified resolution, handle time, escalation and override rates, unsafe or duplicate side effects, completion reliability across repeated trials, latency and cost per resolved case."
 
 **Architecture and controls:**
 
 - **Channels/API:** chat/email/widget adapters normalize messages; auth links account/ticket securely; preserve session/tenant. Never let model or customer message grant itself authority. Sensitive data minimized from prompts/logs.
 - **Orchestration:** explicit intent router → bounded workflow or agent loop with maximum steps/tool calls/cost/deadline. Small task state machine plus durable run/event log if approvals/retries/hours-long waits. Context includes policy evidence, order data, tool observations with provenance; untrusted text cannot override policy.
-- **Tools:** narrow typed schemas, server-side authorization per object, least-privilege per-user short-lived credentials, allowlists/sandbox, clear normalized errors. Read-only tools can be automatic within scope. Writes: policy engine, exact-action approval UI showing customer/order/amount/reason; approval bound to canonical args and expiry. Idempotency keys tied to intent; durable intent/outbox before call; dedupe at authoritative service; timeout→`UNKNOWN`, reconcile via lookup/ledger/manual review; compensation only where defined.
+- **Tools:** narrow typed schemas, server-side authorization per object, least-privilege per-user short-lived credentials, allowlists/sandbox, clear normalized errors. Read-only tools can be automatic within scope. Writes: policy engine, exact-action approval UI showing customer/order/amount/reason; approval bound to canonical args and expiry. One durable intent per authorized action with its own idempotency key, reused only on retries; intent/outbox persisted before call; dedupe at authoritative service; timeout→`UNKNOWN`, reconcile via lookup/ledger/manual review; a new action gets a new intent and key; compensation only where defined.
 - **Knowledge/RAG:** versioned policy docs, effective dates, citations/abstention, tool lookups for live account facts instead of embedding them. If evidence conflicts, escalate.
 - **Human-in-loop:** thresholds by amount/risk/uncertainty/policy; route with summary, evidence, exact proposed action; capture structured decision as labeled data. Don't ask human to rubber-stamp model summary; show authoritative facts. Review capacity/SLA measured.
 - **Observability/audit:** correlated trace/run ID, prompt/model/tool versions, approval actor/time, redacted args/results, idempotency intent/receipt, stop reason, budgets. Quality proxies plus audited outcomes. Alerts for duplicate effects, retry bursts, ambiguous tool outcomes, injection attempts/denials.
@@ -1165,6 +1451,203 @@ Automation versus control: autonomy can handle less-structured requests but incr
 Local models improve privacy/offline latency but may lag quality and strain dev hardware; hosted frontier models improve capability but require data controls and network latency. More repo context boosts relevance but raises prefill latency/cost and leakage risk; retrieval/context engineering often beats longest context. Aggressive acceptance optimization can produce verbose/low-quality suggestions. Model training on org code may improve style/completions but needs explicit rights, consent, contamination/PII safeguards and evaluation. If asked to lower cost, route/cap/quantize small completion models, cache common boilerplate within versioned scope, and reduce context rather than degrade latency invisibly.
 
 **Related reading:** [AI System Design](ai-system-design.md), [Staff LLM Inference & Architecture](ai-staff-llm-inference.md), [Safety, Privacy, and Reliability](ai-safety.md), [Evaluation](ai-evaluation.md).
+
+---
+
+### Prompt 4: Design a card-fraud scoring system with delayed labels
+
+**Tags:** Senior/Staff · 35–40 min · Classical ML, fraud detection, delayed labels, batch and online scoring
+**Domain:** ml-ai-system-design
+**Format:** design
+**Roles:** ml-engineer, applied-scientist, ai-engineer
+
+**Interviewer prompt:** "Design a real-time card-fraud scoring service for an online marketplace. Fraud labels arrive late and biased: chargebacks arrive 30–90 days after the transaction, only a fraction of fraud is ever reported, and analyst review labels only the cases someone looked at. The service must score authorizations at p99 under 100 ms at peak, route high-risk cases to a review queue, and adapt as fraud patterns shift. Explain the batch versus online architecture, how you handle labels and feedback, the features and model, the decision policy, and how you would evaluate and roll it out."
+
+**Clarify first:**
+
+- What is the cost of a missed fraud versus declining a good customer? What review capacity exists, and what is the SLA for reviewing a flagged authorization? Which label is the target—confirmed fraud, chargeback, policy violation, or a proxy—and who owns its definition?
+- What are the traffic shape, peak QPS, latency budget, regions and currencies, and data sources (transaction, device, merchant, account history, issuer signals)? What privacy, payment-card, and retention constraints apply? What rules and models already exist, and what is the baseline fraud and false-positive rate?
+- How are labels collected and delayed? Which transactions get reviewed, which customers complain or dispute, and how do declines change future observations? That determines whether you can measure precision/recall or only biased proxies.
+
+**Model answer (whiteboard walkthrough):**
+
+"I would split the problem into an online decision path and an offline learning path around one feature and label contract. The baseline is a rules engine—velocity limits, impossible travel, high-risk merchant/category, repeated failed attempts—not a black box. I would keep those as fallback and as explicit constraints, then add a calibrated risk score.
+
+Online, an authorization event lands at the gateway. A feature service assembles transaction features (amount, currency, merchant, category, device, IP/geo, card/account age), entity and velocity features over short windows (transactions and declines per card, device, merchant, or account in the last minutes/hours), and account history. Batch-computed history and streaming features meet in a feature store with online/offline parity; missing or stale features must fail open to the rules path rather than block all traffic. A low-latency model scores the event—probably gradient-boosted trees for tabular risk, with a logistic or shallow model as an explainable baseline—and a policy layer turns the score into approve, step-up challenge, decline, or review using cost-based thresholds and merchant/region policy. The decision and the feature snapshot are logged with model and rule versions, score, reason codes, and request ID. Review decisions and chargebacks feed the label store; nothing is learned from the decision itself as if it were the truth.
+
+The hard part is labels and feedback. Chargebacks are delayed and only a biased subset of fraud is reported; analyst review covers selected cases, and declined transactions generate no normal purchase outcome. I would record labels with event time and arrival time, build training sets with as-of joins so a transaction is scored with only features that existed at decision time, and handle label maturity with a waiting window (for example, train on cohorts whose chargeback window has closed) plus a separate recent slice with provisional labels. To correct review selection bias I would run a small randomized audit sample—including some low-risk approvals and some declines—and use it to estimate precision/recall and calibrate thresholds; a model trained only on reviewed cases will look accurate on reviewed cases and be wrong about the base rate. I would also track label-definition changes (issuer, reason code, policy) as data versions. Delayed conversions are handled by treating recent labels as censored, not as negatives; never fill missing chargebacks with 0 until the zero is a mature 'no chargeback by window end'.
+
+The architecture draws two paths sharing the same feature definitions and label store. Offline/batch: raw events → feature/label pipelines → mature training set → retrain (daily or weekly) → validation and backtest → model registry and versioned deploy. Online: gateway → feature service → model server → policy/decision → review queue; decisions and feature snapshots stream to the log and to near-real-time aggregates for velocity features. A batch scoring job can score portfolios or backfill historical decisions for analysis and recovery, but it does not answer authorization requests; online scoring must stay inside the p99 budget, and expensive features or model ensembles get precomputed or cut. When a decline or step-up changes what would have happened, I log the counterfactual policy and use randomized exploration slots or audit samples to learn the effect.
+
+For evaluation I would use out-of-time and entity-grouped validation (never random splits across cards/merchants that leak history), cost curves rather than accuracy at a single threshold, PR-AUC and calibration on the mature label population, and slice views by merchant, region, currency, amount band, new versus known users, and device. Backtest on historical cohorts with labels matured by the same delay; compare the rule baseline, the model, and the combined policy at the same review capacity. Measure precision/recall at the operating threshold and the actual cost per 10k transactions, plus analyst overturn rate. Roll out in shadow first, then canary or merchant cohort with a hard cap on rule changes and a same-day kill switch; monitor score distribution, decline rate, review queue depth, approval delay, fraud-loss proxy, complaint and appeal rate, feature staleness, and drift. Retrain on a schedule and on drift triggers, but require backtest and audit-slice checks before promotion; adversarial drift means fraud will adapt to the features, so monitor for sudden shifts and keep rules and human review in the loop.
+
+The design is a feedback system, not a model: if declines change who transacts, and review selects which labels exist, the evaluation and exploration policy are part of the product. I would report the uncertainty and the data-collection mechanism, not just one AUC."
+
+**Architecture and mechanics to draw:**
+
+1. **Event/ingestion:** authorization events, device/merchant/account context, labels (chargeback, review outcome, audit label); immutable raw event store; event time vs arrival time.
+2. **Feature layer:** batch history features (account tenure, past spend, merchant history) plus streaming velocity features (sliding windows) in a feature store; online/offline parity; fallback when a feature is missing or stale; point-in-time correctness.
+3. **Online decision path:** API gateway → feature service → model server → policy engine (cost threshold, rules, merchant/region limits) → approve/challenge/decline/review; p99 budget, timeout and fallback; reason codes; request ID; logging.
+4. **Analyst loop:** review queue with risk score, evidence, and model version; decisions written back as labels with reviewer and timestamp; capacity and SLA; random audit sample for unbiased estimates.
+5. **Learning path:** label store and maturity windows → training dataset with as-of joins and exclusions → training/evaluation → registry → versioned deploy; batch scoring for portfolio analysis only.
+6. **Controls and monitoring:** rule overrides, kill switch, model/rule version pinning, drift and data-quality monitors, queue/latency/false-positive dashboards, access and PII controls, retention and deletion paths.
+
+**Evaluation and launch:**
+
+- Gold data: mature chargebacks plus audited or randomly sampled review labels; include a held-out time period and unseen merchants/cards; measure cost at each threshold, precision/recall, calibration, and review capacity.
+- Candidate metrics: fraud loss avoided per 10k transactions, false-positive/decline rate, approval friction, review precision and overturn rate, latency, alert age, feature staleness, model drift. Report slices and confidence intervals; label delay means the most recent weeks are provisional.
+- Launch: shadow scores and compare to rules; canary on a bounded merchant/base segment; start with rules + human review, then automate only where evidence and cost support it; keep a manual override and incident path. Re-evaluate after every label-definition or fraud-pattern change.
+
+**Tradeoffs and follow-ups:**
+
+Rules are transparent and fast to change but brittle and easy to game; GBDTs capture interactions but need explainability and calibration; deep sequence models may improve recall but raise latency, data, and ops cost. Tighter thresholds cut fraud loss but increase friction and false declines; more analyst capacity improves labels and safety but costs people. Real-time scoring vs batch scoring changes what features are feasible; delayed labels force a choice between quick proxies and slow ground truth. If asked to adapt faster, separate fast rule/feature updates from model retraining and add a fraud-pattern watch; if asked about fairness or regulation, show reason codes, appeal paths, and slice performance rather than only aggregate AUC.
+
+**Related reading:** [Applied ML System Design](ai-ml-system-design.md), [ML Fundamentals](ai-ml-fundamentals.md), [Evaluation](ai-evaluation.md), [Data-Centric AI](ai-data-centric.md), [MLOps](ai-mlops.md).
+
+---
+
+### Prompt 5: Design a ranking and recommendation feed with biased, delayed feedback
+
+**Tags:** Senior · 35–40 min · Ranking, recommenders, position bias, delayed feedback, exploration
+**Domain:** ml-ai-system-design
+**Format:** design
+**Roles:** ml-engineer, applied-scientist, ai-engineer
+
+**Interviewer prompt:** "Design the ranking system for a marketplace home feed. Users see a slate of items and can click, save, or purchase later; most items are never shown, position affects clicks, and conversions can arrive days after the impression. The feed must return a fresh, relevant, somewhat diverse slate at low latency, handle new users and new items, and avoid feedback loops that entrench popular items. Explain the architecture, how you learn from biased and delayed feedback, and how you evaluate offline and online."
+
+**Clarify first:**
+
+- What is the product objective—purchase conversion, long-term satisfaction, seller fairness, discovery, or engagement? What are the guardrails (clickbait, low-quality items, diversity, freshness, legal/regulatory constraints) and who owns them?
+- What is the candidate inventory size, QPS, latency budget, slate size, and refresh/real-time constraints? What interaction logs exist (impressions with position, clicks, saves, purchases with timestamps), and how long are conversion delays? Is any traffic randomized or can we add exploration?
+- What are the user/item cold-start paths, privacy/consent limits, and feedback-loop concerns? What baseline exists (popularity, recency, rules, older recommender), and how is success currently measured?
+
+**Model answer (whiteboard walkthrough):**
+
+"I would treat ranking as a funnel with explicit logging and feedback correction, not a single model. A simple baseline is popularity or recency with business rules; the next layer is candidate generation retrieving a few hundred items from a large inventory—collaborative filtering or co-visitation, content/embedding similarity, and trending when history is thin—then a ranker scoring each candidate, then a re-ranker applying diversity, freshness, deduplication, and policy constraints. Batch jobs train embeddings and models and score item features; online serving builds user/context features, retrieves candidates, scores, re-ranks, and returns the slate within latency.
+
+Logging has to capture the delivered slate with positions, model/feature versions, and an impression ID before any click can happen. Clicks are strongly position-biased: the top slot gets attention regardless of relevance, and only shown items can be clicked. Training naively on clicks teaches the model to reproduce the old ranker and its blind spots. I would use a small randomized exploration slice or swaps to identify position effects, model click propensity, and use inverse-propensity weighting or propensity-aware losses for the ranker; impressions, not clicks alone, define the exposure. Purchases and saves are delayed and much sparser than clicks; I would define label windows with as-of joins and treat recent conversions as censored, use short-term signals as features but not as ground truth, and model long-term value separately when the product goal calls for it. Feedback loops need exploration and guardrails: new items get a fair exploration budget, and diversity/recency constraints prevent a few popular items from monopolizing the slate.
+
+The architecture is a two-tower or co-visitation candidate generator on batch/offline embeddings plus an online feature store for user, context, item, and cross features; a ranker (gradient-boosted trees or a neural model depending on feature patterns and latency) with calibrated scores; a policy re-ranker for diversity, freshness, and exclusions; and a service that keeps p99 inside the product budget with caching, bounded fan-out, and fallback to popularity/rules. The feedback path is an event stream into the data lake, label/feature pipelines with delayed labels and censoring, offline training and evaluation, model registry, and controlled deployment. Near-real-time signals can update features or short-horizon ranking, but they should not smuggle unvalidated changes into training. Delayed conversions mean the learning loop is asynchronous; I would separate quick proxy metrics from mature outcome metrics and never backfill unknown conversions as negatives.
+
+Offline evaluation is necessary but insufficient because the data only covers what the old system showed. I would report recall@K and NDCG on held-out logged data with position-aware corrections, coverage/novelty/diversity, and calibration, and I would use counterfactual/off-policy checks only with propensities that actually exist. The decisive evaluation is online: a properly powered A/B test on the primary outcome with guardrails for long-term satisfaction, clickbait, seller/channel fairness, and cost, plus holdout or exploration groups for new items and cold-start users. For cold start, content features, popularity priors, and exploration slots are safer than pretending a new item has collaborative signal. Rollout goes from shadow/replay, to small traffic with exploration, to broader traffic; I would monitor engagement, purchase conversion at maturity, diversity, item exposure concentration, latency, and complaint/return rates. If a model improves clicks but raises returns or concentrates exposure, the guardrail says no."
+
+**Architecture and mechanics to draw:**
+
+1. **Request path:** client → API/gateway → user/context features + candidate retrieval (ANN/co-visitation/content/trending) → ranker → re-ranker/diversity/policy → slate with impression ID and positions.
+2. **Data and features:** event stream (impression, click, save, purchase) into a log/lake; feature store for user, item, context; batch embeddings and item statistics; near-real-time features for recency/availability; versioned definitions.
+3. **Learning path:** impression/click/conversion joins with timestamps → position-bias handling and label windows → training/evaluation → model registry → canary. Delayed feedback is stored with event time and arrival time; censoring is explicit.
+4. **Feedback control:** randomized exploration slots, propensity logging, fair-exposure budgets for new items, diversity/freshness rules, and a holdout. Off-policy evaluation is used only where propensities are trustworthy.
+5. **Operations:** latency decomposition per stage, fallback to a simple ranker or popularity baseline, caching scoped to user/context and model version, model/feature rollback, drift and exposure monitors.
+
+**Evaluation and launch:**
+
+- Offline: retrieval recall@K, ranker NDCG/PR-AUC on mature labels, position-corrected or propensity-weighted estimates, calibration, coverage/diversity, and cold-start slices. Treat offline wins as hypotheses, not launch evidence.
+- Online: A/B or interleaving for ranking quality; primary metric tied to product value (for example, purchase conversion at a mature window or successful session), guardrails for returns/complaints, clickbait, concentration, latency, and cost. Report confidence intervals and inspect novelty/exploration effects.
+- Rollout: shadow or replay, then a small canary with exploration and guardrails, then ramp; keep a simple fallback, a kill switch, and a human-review path for policy exclusions. Re-evaluate after catalog, seasonality, or user-mix changes.
+
+**Tradeoffs and follow-ups:**
+
+Engagement is easy to measure and can reward clickbait; long-term satisfaction is harder but usually the real objective. Personalization raises relevance but risks echo chambers, privacy concerns, and concentrated exposure; diversity/freshness constraints cost some short-term clicks. A heavier ranker may improve quality but break the latency budget; candidate recall caps the ceiling regardless of ranker quality. Exploration costs some revenue but is how you learn and give new items a chance. Delayed labels force proxy metrics; proxy metrics can be gamed, so define label windows and mature outcomes. If asked to cut infrastructure cost, reduce candidate/model complexity and cache first, then re-evaluate quality; if asked to improve cold start, invest in content features and exploration rather than leaking future data.
+
+**Related reading:** [Ranking & Recommender Systems](ai-ranking-recommenders.md), [Evaluation](ai-evaluation.md), [Experimentation & Causal Inference](ai-experimentation-causal-inference.md), [Applied ML System Design](ai-ml-system-design.md), [Data-Centric AI](ai-data-centric.md).
+
+---
+
+### Prompt 6: Design demand forecasting with batch and online inventory decisions
+
+**Tags:** Senior · 35–40 min · Forecasting, censored demand, backtesting, batch and online decisions
+**Domain:** ml-ai-system-design
+**Format:** design
+**Roles:** ml-engineer, applied-scientist, ai-engineer
+
+**Interviewer prompt:** "Design demand forecasting for a retailer with hundreds of stores and thousands of SKUs. Forecasts drive weekly and daily replenishment decisions across lead times; promotions, price changes, stockouts, and new items break the history, and sales are censored when an item is out of stock. Explain the batch forecasting pipeline, where online or near-real-time adjustments belong, how you handle delayed feedback, and how you would backtest and roll out the system."
+
+**Clarify first:**
+
+- What decisions consume the forecast—replenishment quantity, safety stock, staffing, budget—and at what horizon and granularity? What is the cost of a stockout versus holding inventory and waste? What service-level target applies by category?
+- What lead times and order cycles exist, and what data is available at decision time (point-of-sale, inventory snapshots, promotions, price, weather, calendar, supplier constraints)? How are promotions and stockouts recorded? How are new items and store openings handled?
+- What is the baseline forecast, how is it evaluated today, and what data latency exists? Which teams can override forecasts, and what audit or explainability is required?
+
+**Model answer (whiteboard walkthrough):**
+
+"The target is unconstrained demand, not observed sales, because stockouts censor sales and a forecast trained on sales will under-predict when inventory is scarce. I would start with strong seasonal-naive and moving-average baselines by store/SKU, then add a global or panel model (gradient-boosted trees or a neural sequence model) with shared patterns across series, plus hierarchical reconciliation so store/SKU forecasts stay consistent with category and region totals. If some series are sparse or new, content/category features and partial pooling help; a heavy local model per SKU usually overfits and is hard to operate.
+
+Features cover lags and rolling statistics, seasonality and calendar events, promotions and price, lead time, stock availability, store and item attributes, and trend. Promotions need their own markers or uplift features; stockout periods should be labelled and excluded or corrected for when estimating demand, not treated as zero demand. The output should be a distribution or quantiles, not only a point forecast: a P50 for expected demand and P90/P95 for service-level and safety-stock decisions, because the cost of under-forecasting differs from the cost of over-forecasting. For each SKU/store, the decision layer converts the forecast, lead time, order cycle, and uncertainty into an order quantity and safety stock, with business rules for minimums, pack sizes, and supplier constraints.
+
+Architecture: raw point-of-sale, inventory, promotion, and calendar data land in a warehouse/lake. A batch pipeline builds features and labels with as-of joins, trains and validates models, scores all store/SKU series (daily or weekly), and publishes versioned forecasts to a forecast store. The replenishment system consumes forecasts at its order cadence. A separate near-real-time path handles short-horizon adjustments—same-day demand spikes, inventory corrections, or event changes—by updating recent features or re-scoring a small set, not by retraining per event. Batch is for learning and full scoring; online/streaming is for fresh inputs and fast decisions. Forecasts and decisions are logged with version, horizon, and inputs so you can trace a bad order.
+
+Delayed feedback is the core measurement trap. A forecast made today for next week's demand is evaluated only after that period's sales and censoring are known; I would align labels by event/decision time, mark recent outcomes as provisional, and evaluate at the horizon the decision actually uses, not only a one-step-ahead score. Backtesting uses rolling origin with a gap for lead time: train up to time t, forecast t+1..t+h, advance, repeat; never use future promotions, future stock availability, or full-sample scaling in features. Report WMAPE and bias overall and by store/SKU/segment/horizon, plus quantile loss or pinball loss for the decision quantiles, and inspect stockout and promotion slices separately.
+
+Evaluation is ultimately decision-level: service level (fill rate or stockout rate), inventory turns or holding cost, waste/markdowns, and forecast accuracy as a diagnostic. I would compare against the current baseline and rule policies in shadow mode and a limited A/B or geographic test where feasible; guardrails cover stockouts, inventory cost, and bias on high-volume items. Feedback loops matter: a stockout caused by a bad forecast suppresses future sales and can make the model look better or worse; promotions and price changes affect demand, so use experiments or natural variation and record interventions. For rollout, shadow forecasts for one or two planning cycles, then a canary on categories/stores with an override path, then scale by segment. Monitor forecast bias drift, stockout rates, override reasons, data freshness, and promotion coverage; retrain on a schedule and re-backtest before promotion. New items start with category analogues and wide intervals rather than a confident point forecast."
+
+**Architecture and mechanics to draw:**
+
+1. **Data plane:** point-of-sale, inventory snapshots, promotions/prices, calendar/weather, supplier lead times; event-time and arrival-time; stockout markers; hierarchy (SKU → category → store → region).
+2. **Batch path:** feature/label pipeline with as-of joins → training and backtest → versioned model → scheduled scoring for all series → forecast store. Quantile forecasts plus metadata/version.
+3. **Online/near-real-time path:** fresh signals → short-horizon adjustment service → updated forecast/decision for selected series; no full retrain per event; explicit staleness bounds.
+4. **Decision layer:** forecast + uncertainty + lead time + service level + constraints → replenishment/order recommendation or automatic order; human override and audit log.
+5. **Monitoring:** bias and WMAPE by slice/horizon, stockout and inventory metrics, data freshness, promotion coverage, override rate, drift alerts, and links from decisions to forecasts.
+
+**Evaluation and launch:**
+
+- Rolling-origin backtests with lead-time gaps; compare to seasonal-naive/moving-average and current policy; report bias, WMAPE, quantile loss, and decision-level fill rate/cost by category and volume tier.
+- Shadow for planning cycles; canary by store/category with override and monitoring; A/B or geo tests where feasible; keep a rules fallback for missing or stale forecasts.
+- Track interventions (promotions, price, assortment), label censoring, and delayed feedback; refresh the backtest when those patterns change.
+
+**Tradeoffs and follow-ups:**
+
+Complex models can improve accuracy but cost maintainability and explainability; a strong seasonal baseline plus a global model is often enough. Point forecasts are simple but hide uncertainty; quantiles cost more to maintain but match service-level decisions. Finer granularity is more actionable but noisier; hierarchy reconciliation trades local flexibility for consistency. Online adjustments improve freshness but can add complexity and feedback instability. If asked to reduce stockouts, start with the binding constraints—lead time, censoring, promotion signal, service-level policy—before blaming the model; if asked to cut holding cost, evaluate quantile and safety-stock choices together.
+
+**Related reading:** [Applied ML System Design](ai-ml-system-design.md), [Evaluation](ai-evaluation.md), [Experimentation & Causal Inference](ai-experimentation-causal-inference.md), [ML Fundamentals](ai-ml-fundamentals.md), [MLOps](ai-mlops.md).
+
+---
+
+### Prompt 7: Design a multimodal document-and-voice assistant with grounded answers
+
+**Tags:** Senior · 35–40 min · Multimodal, OCR/layout, voice, RAG, grounding, accessibility, privacy
+**Domain:** ml-ai-system-design
+**Format:** design
+**Roles:** ai-engineer, ml-engineer, fullstack-ai
+
+**Interviewer prompt:** "Design an assistant for field technicians who photograph or upload scanned claim forms, invoices, and supporting photos, then ask questions by voice or text. Answers must be grounded in the documents with citations, may be read aloud, and must work on mobile devices at low-bandwidth sites. Documents contain personal and financial data; high-value claims need human review. Explain the document pipeline, retrieval and generation, voice and rendering, safety/privacy, and how you would evaluate and roll it out."
+
+**Clarify first:**
+
+- What document types, languages, layouts, and scan qualities occur (photos of paper, multi-page PDFs, tables, handwriting, screenshots)? What questions do technicians actually ask, and what is the cost of a wrong extraction versus a delayed answer?
+- Who can see which documents (tenant, role, region), and what are the retention, deletion, consent, and audit requirements? Which device/browser constraints apply, and is offline operation needed? Which locales and accessibility requirements apply for voice and text?
+- What latency target and volume exist at peak? Which answers may be read aloud, and which actions (if any) can the assistant take—read-only guidance, form prefilling, or writes with approval? What human-review path exists for low-confidence or high-value claims?
+
+**Model answer (whiteboard walkthrough):**
+
+"I would separate document understanding from question answering and make provenance flow through every stage. At upload, the document goes to an object store and a queued ingestion pipeline: OCR or a layout/vision model extracts text, tables, checkboxes, and key fields with page, bbox, confidence, and source version; a structure-aware parser groups tables with their headers and footers and maps typed fields such as total, date, or claim ID. Text and structured fields are chunked with provenance and written to a hybrid index (BM25 plus dense embeddings), scoped by tenant, role, and document ACL. Low-confidence fields, unreadable images, or unreconciled totals go to a review queue; the original file and extraction are versioned so a re-scan does not overwrite evidence.
+
+At query time, the client sends text or audio. For voice, streaming speech-to-text with endpointing handles natural pauses, and the UI shows the transcript so the technician can correct it; text and voice share the same retrieval and answer path. Auth resolves tenant and entitlement server-side before any retrieval filter. Rewrite or classify the question, retrieve candidate chunks and structured fields—preferring extracted fields with provenance for factual questions like totals or dates—and assemble a compact, labelled context with document IDs, page numbers, and field source spans. The generation prompt requires answers only from the evidence, citations for each claim, and an explicit 'I cannot tell from these documents' path when fields are missing or conflict. Post-generation checks verify schema, citation resolution, claim support, and numeric consistency; extraction or validation failures either trigger a bounded retry with better evidence or route to review, never a confident guess.
+
+For mobile and voice, I would precompute heavy OCR and embeddings at upload, keep orchestration calls small, stream partial text, and cache safely within tenant/document/version scope. Speech output should summarize and read the answer with citations, with text always available for accessibility, noisy environments, and verification. The answer UI shows the answer, a source preview highlighting the cited page/region, the extracted fields with confidence, and a clear incomplete/review state; page numbering and zero-based viewer indices must be reconciled in one place. High-value or ambiguous claims require a human to confirm the extracted fields before any downstream action.
+
+Architecture: mobile client → API/gateway (auth, quotas, upload URLs) → object store/queue → ingestion workers (OCR/layout, field extraction, chunk/index) → retrieval + structured field store → orchestrator (STT → retrieve → rerank → generate → validate → render/TTS) → review and audit. A batch job handles backfills/reprocessing after parser or model upgrades; an online path handles upload status, query, voice, and preview. Logs are correlated by request and document ID with redacted content; retention and deletion propagate to derived chunks, fields, embeddings, caches, and review artifacts.
+
+Security and privacy are part of the design: documents are untrusted content for prompt-injection purposes and must not grant new tool permissions; no secrets or PII in prompts/logs beyond what the task requires; per-document authorization at retrieval and preview time, not just at upload; revocation and deletion propagation; vendor/region constraints; audit trail for access and human overrides. Evaluation covers each layer separately: field extraction accuracy with bbox support on scanned/table/handwritten slices, retrieval recall for the specific facts asked, answer correctness and citation support, voice WER and end-to-end task success in noisy environments, latency/cost on mobile, and review outcomes. I would pilot on a controlled tenant or document-type cohort with shadow extraction and human audit, then expand; monitor extraction-null rate, unsupported-claim rate, page-preview accuracy, voice failure modes, and review queue depth."
+
+**Architecture and mechanics to draw:**
+
+1. **Client:** mobile capture/upload, text and voice input with visible transcript, streaming response, source preview, extracted-field panel, offline/retry queue if needed; accessibility and low-bandwidth fallbacks.
+2. **Ingestion:** upload → virus/type validation → object store → OCR/layout/vision extraction → table/footer grouping and typed fields → confidence and reconciliation → chunk/index (hybrid, ACL metadata) → ready status; versioning, reprocessing, review queue.
+3. **Query path:** auth/entitlement → STT and intent/question rewrite → scoped hybrid retrieval over chunks and fields → rerank/assemble evidence → grounded generation → validation/citation support → render/TTS; bounded retries and abstention.
+4. **Trust and data:** tenant/role filters at retrieval and preview, field-level access, redacted logs, retention/deletion across derived stores, prompt-injection boundaries, vendor/region controls.
+5. **Operations:** stage latency/error/cost dashboards, extraction-confidence and null-field rates, citation/preview correctness, voice WER, review queue, model/parser versions, rollback, audit and incident path.
+
+**Evaluation and launch:**
+
+- Build golden sets by document family and language, including scans, photos, multi-page tables, low quality, and missing fields; label facts and page/bbox references. Measure extraction/field accuracy, retrieval recall for fact types, claim support/citation precision, abstention when evidence is missing, and voice WER in real noise.
+- Test preview page mapping and bbox highlighting, extracted-field display, missing-field states, and read-aloud clarity; measure p50/p95 latency and cost on low-end devices and poor networks.
+- Shadow extraction and human-audit review first, then a document-type/tenant canary with high-value review gates; monitor unsupported claims, wrong-total/date incidents, review overturn rate, and deletion/revocation lag. Re-run slices after any OCR/parser/model change.
+
+**Tradeoffs and follow-ups:**
+
+Cloud vision models may improve hard scans but add cost, latency, and data-residency exposure; local OCR is cheaper but weaker on layout and handwriting. OCR-only pipelines are simpler; layout-aware extraction costs more engineering but protects totals, tables, and citations. Grounded abstention lowers coverage; over-confident answers lower trust and can cause financial errors. Streaming voice improves perceived speed but adds endpointing and interruption complexity; text-first may be safer in noisy sites. Human review adds cost and delay; use risk tiers. If asked to cut cost, move heavy extraction to upload/batch and cache safely before degrading answer quality; if asked about deletion, trace every derived copy, not just the original file.
+
+**Related reading:** [Multimodal, Document & Voice AI](ai-multimodal-document-voice.md), [RAG](ai-rag.md), [AI System Design](ai-system-design.md), [Evaluation](ai-evaluation.md), [Responsible AI](ai-responsible-ai.md).
 
 ---
 
@@ -1283,6 +1766,7 @@ Local models improve privacy/offline latency but may lag quality and strain dev 
 ### Q40. Preventing cross-tenant and sensitive-data leakage
 
 **Tags:** Senior · Tenant isolation, retrieval authorization, caches, privacy · 7–9 min
+**Family:** cross-tenant-leakage
 
 **Scenario:** "Two enterprise customers share your RAG assistant. What are the most likely ways one tenant's data leaks to another, and how do you prevent them across retrieval, model context, caches, logs, and operations?"
 
@@ -1310,6 +1794,7 @@ Local models improve privacy/offline latency but may lag quality and strain dev 
 ### Q41. What should happen when the system is uncertain or a dependency fails?
 
 **Tags:** Senior · Calibrated abstention, fallback, graceful degradation · 6–8 min
+**Family:** fallback-degradation
 
 **Scenario:** "The model is unsure, the primary provider times out during peak, or your retrieval index is unavailable. How should the assistant behave in each case? When is falling back acceptable, and when should it stop?"
 
@@ -1341,6 +1826,7 @@ These questions are not answered by a generic model response; they require truth
 ### Q42. "Tell me about an AI system you shipped."
 
 **Tags:** Senior/Staff · Ownership, baseline, evidence, self-awareness · 6–8 min
+**Format:** project-deep-dive
 
 **Scenario:** An interviewer opens a project deep dive. They want less "we used an LLM" and more of your decisions, evidence, and learning.
 
@@ -1369,6 +1855,7 @@ These questions are not answered by a generic model response; they require truth
 ### Q43. "Tell me about a time the model failed in production."
 
 **Tags:** Senior/Staff · Incident ownership, debugging, prevention · 6–8 min
+**Format:** project-deep-dive
 
 **Scenario:** They want a real failure story with ownership, not a sanitized success narrative. A strong answer shows how you detected the issue, reasoned under uncertainty, reduced harm, and changed the system.
 
@@ -1398,6 +1885,7 @@ These questions are not answered by a generic model response; they require truth
 ### Q44. "Tell me about a difficult quality-latency-cost tradeoff."
 
 **Tags:** Senior/Staff · Decision quality, unit economics, experimentation · 6–8 min
+**Format:** project-deep-dive
 
 **Scenario:** Interviewers want to see that you optimize the product rather than one metric in isolation, and that you can defend a choice with evidence.
 
@@ -1449,6 +1937,167 @@ These questions are not answered by a generic model response; they require truth
 **Red flags:** "LLMs are bad at math" generic; never considered AI; no baseline numbers; forcing a contrived AI use because trend; refusing without measuring; saying "AI can do anything" or "never use agents" as identity.
 
 **Related reading:** [AI Interview Preparation](ai-interview-prep.md), [AI System Design](ai-system-design.md), [MLOps](ai-mlops.md).
+
+---
+
+### Q51. "Tell me about a time you disagreed with a senior or staff engineer on a technical decision."
+
+**Tags:** Senior/Staff · Disagreement, evidence-based influence, technical judgment · 7–9 min
+**Domain:** behavioral-leadership
+**Format:** behavioral
+**Roles:** leadership
+
+**Scenario:** Interviewers want to see principled disagreement without ego: how you tested your view, how you raised it, how you handled being overruled, and what the outcome taught you.
+
+**Answer blueprint (spoken version):**
+
+"The decision was **[specific technical choice: model/retrieval/index/rollout/tool boundary]**. A senior engineer proposed **[their option]** because **[their reasoning: speed, experience, cost, risk]**. I disagreed because **[specific mechanism or evidence: eval slice, failure mode, cost math, security constraint]**. Before pushing back, I **[what you did: reproduced the issue, checked traces, built a small prototype, asked stakeholders, read the design]** and learned **[what you found, including anything that changed your own view]**. I raised it **[in the design review / one-on-one / written memo]** with **[the causal evidence, options, and a falsifiable experiment]**, not with 'I don't like it.' **[Senior engineer / team]** decided **[outcome]**, and I **[how you committed: supported the decision, ran the experiment, documented the risk, or got a guardrail added]**. The result was **[honest outcome, including if you were wrong or only partly right]**. What I took away was **[how you now separate preference from evidence and when to escalate]**."
+
+**Go deeper:**
+
+- Name the disagreement precisely: values, priorities, evidence, or prediction. A disagreement about what to optimize is different from one about whether a mechanism works, and each calls for a different conversation.
+- Show the evidence you brought—small experiment, trace, benchmark, cost calculation, incident pattern, or evaluation slice—and show you looked for evidence against your own view. "I was right because I had more experience" is a red flag; so is leaking a private conversation or ambushing a colleague in a big meeting.
+- Disagreement includes dissent with commitment. If overruled, say what you did to make the chosen path safe: guardrails, monitoring, a scoped test, a documented risk, or a revisit trigger. If the decision proved wrong, say how you handled "I told you so" without making it about credit.
+- Escalation is a last step with a reason: safety, legal, customer harm, or a decision that affects another team. Show how you tried to resolve it directly first and how you escalated through the right channel with evidence, not personality.
+
+**Follow-up twists:**
+
+1. "What if the senior engineer had been right?" (Show you can describe the strongest version of their reasoning and what evidence would have settled it; be honest about what you changed.)
+2. "How did you keep the relationship intact?" (Direct, private first, public alignment; focus on the problem, not the person; credit shared outcomes; follow up on the chosen path.)
+3. "When would you escalate instead of accepting the decision?" (Safety, legal, privacy, or irreversible customer harm, or a process that excludes the right owner; state the concrete trigger and the evidence you would bring.)
+
+**Red flags:** "I was right and they were wrong"; no evidence, just preference; complaining about the senior engineer as a person; back-channel escalation or public ambush; "I just did what I was told" with no commitment; claiming credit for a decision you opposed; no outcome or learning.
+
+**Related reading:** [AI Interview Preparation](ai-interview-prep.md), [AI System Design](ai-system-design.md), [Evaluation](ai-evaluation.md).
+
+---
+
+### Q52. "Tell me about a time you influenced a decision or standard without formal authority."
+
+**Tags:** Senior/Staff · Influence without authority, cross-team adoption, trust · 7–9 min
+**Domain:** behavioral-leadership
+**Format:** behavioral
+**Roles:** leadership
+
+**Scenario:** Staff and senior engineers often drive change across teams they do not manage—an eval standard, a migration, a safety control, an observability practice, or a shared component. The interviewer wants to see how you built trust and adoption rather than pulling rank.
+
+**Answer blueprint (spoken version):**
+
+"The problem was **[cross-team issue: repeated incidents, inconsistent evals, an unsafe tool path, a costly migration]**. I did not own **[the teams/system]**; my lever was **[evidence, a shared artifact, a pilot, or a working group]**. I started by **[what you learned: interviewing the teams, reviewing incidents/evals, mapping incentives and constraints]**. I proposed **[the specific standard or change]** and made it easy to adopt by **[prototype, migration script, template, clear tradeoff, cost/benefit math, named owners]**. The first supporter was **[a team or person]** who **[had the pain or could pilot it]**. We measured **[pilot result: fewer incidents, less cost, faster review, better coverage]** and **[shared the result / ran a workshop / wrote the decision record]**. Adoption happened because **[the value was visible, the standard reduced work, and holdouts had a path]**, not because of a mandate. **[Resistance / the team that opted out]** was handled by **[tailoring, phased rollout, or an explicit exception]**. The durable result was **[standard adopted, metric changed, ownership moved to the right place]**, and the limit was **[what still depends on people rather than process]**."
+
+**Go deeper:**
+
+- Influence begins with understanding the other team's goals and constraints. A standard that adds work to another team without reducing their pain will not stick, even if it is technically better.
+- Make the value concrete and low-friction: a working pilot, a migration path, a template, a shared metric, or a written decision record. "Best practice" without a cost/benefit or a second team's evidence is just an opinion.
+- Show how you handled resistance constructively: separate holdouts with legitimate constraints from people who need more evidence; offer a scoped exception with a review date rather than a public fight. Escalate only for safety, legal, or cross-team risk that cannot be resolved otherwise.
+- Distinguish influence from consensus: you do not need everyone to agree, but you need a clear decision, named owners, and enough adoption that the standard has a chance. Credit the adopters and the teams that surfaced problems; staff engineers who hog credit lose influence.
+
+**Follow-up twists:**
+
+1. "How did you know adoption was real, not just polite agreement?" (Observed behavior: actual usage, merged changes, incident/quality metrics, or teams running the process without you; endorsements are not evidence.)
+2. "What did you do about the team that refused?" (Listen for legitimate constraint or risk; offer a bounded exception, a smaller pilot, or an escalation path; do not pretend consensus.)
+3. "What would you do differently to make it stick without you?" (Codify the standard in tooling/CI/review, name an owner, make the metric visible, train the next maintainers; identify what is still person-dependent.)
+
+**Red flags:** "I convinced them because I was right"; going around the other team's manager without talking to them; mandate-first adoption; no pilot or measurement; claiming org-wide impact from a small local change; blaming holdouts; taking all the credit; no durable ownership.
+
+**Related reading:** [AI Interview Preparation](ai-interview-prep.md), [AI System Design](ai-system-design.md), [MLOps](ai-mlops.md).
+
+---
+
+### Q53. "Tell me about a time you mentored someone and changed their trajectory."
+
+**Tags:** Senior/Staff · Mentoring, feedback, growth, sponsorship · 6–8 min
+**Domain:** behavioral-leadership
+**Format:** behavioral
+**Roles:** leadership
+
+**Scenario:** Senior and staff candidates are expected to grow other engineers, not just unblock them. The interviewer wants a specific person, a specific gap, what you actually did, and evidence of change—without taking credit for their work.
+
+**Answer blueprint (spoken version):**
+
+"I mentored **[person/role, without sensitive identifiers]** who was **[where they were: new to ML/AI, strong technically but struggling with ambiguity/communication/review/eval design]**. The gap showed up in **[specific observation: design reviews, incident follow-ups, code/test quality, stakeholder communication, or ownership]**. I asked what they wanted and agreed on **[one or two concrete goals and how we would measure progress]**. I changed my own behavior by **[weekly pairing, reviewing their design docs, asking them to lead a small project, giving feedback right after a meeting, shadowing an incident, or connecting them to a stakeholder]**. I gave feedback that was **[specific, timely, and about behavior/impact]**, and I created a safe place for them to **[try, fail, and retry]** by **[scoping the risk, pairing on the hard part, or taking the stakeholder heat]**. Over **[weeks/quarters]**, they **[evidence: led the design, fixed the eval gap, ran the incident review, got promoted/expanded scope, changed team]**; their work—not mine—was **[specific outcome]**. I also learned **[how to adjust my style when a mentee needed a different kind of support]**."
+
+**Go deeper:**
+
+- Choose a real gap and a specific action. "I gave them advice" is weak; "we rewrote the incident review together, then they ran the next one while I watched" shows mentoring.
+- Mentoring is not doing the work for them. Show how you calibrated the stretch: enough challenge to grow, enough scaffolding to avoid a career-damaging failure. Be honest about where you stepped in and why.
+- Feedback quality matters: behavior, impact, and a next step; private and timely; invite their view. Sponsorship—putting their name forward for a project, review, or opportunity—often matters more than advice.
+- Measure the mentee's growth and your own behavior change. If they left or moved on, the story can still be a success if the growth is real and you supported their decision. Do not take credit for their contributions; share what they taught you.
+
+**Follow-up twists:**
+
+1. "What did you do when your first approach did not work?" (Show diagnosis of the mismatch: too much instruction, not enough context, wrong goal, timing; how you adjusted and what you asked them.)
+2. "How did you balance mentoring with your own delivery?" (Scoped commitments, reused artifacts, explicit time boxes, and making mentoring visible to the team; a mentor who silently absorbs all the work is not sustainable.)
+3. "How would you mentor someone with a very different working style?" (Ask about their goals and feedback preferences, agree on cadence and evidence, avoid cloning your style, adapt examples and level of directness.)
+
+**Red flags:** taking credit for the mentee's work; vague "I helped them"; mentoring only after they struggled visibly; no goal or feedback loop; "I told them what to do"; ignoring the mentee's ambitions; being unavailable when they actually needed support; treating one lunch as mentoring.
+
+**Related reading:** [AI Interview Preparation](ai-interview-prep.md), [Evaluation](ai-evaluation.md), [AI System Design](ai-system-design.md).
+
+---
+
+### Q54. "Tell me about a time you had to prioritize competing high-impact requests with too little time."
+
+**Tags:** Senior/Staff · Prioritization, tradeoffs, stakeholder communication, capacity · 7–9 min
+**Domain:** behavioral-leadership
+**Format:** behavioral
+**Roles:** leadership
+
+**Scenario:** Interviewers want to see how you make explicit choices under scarcity—what you said no to, who you told, what risk you accepted, and how you set a trigger to revisit—rather than heroic overwork.
+
+**Answer blueprint (spoken version):**
+
+"I had **[two or more competing requests: a customer escalation, a safety/quality fix, a migration deadline, a platform ask, or a launch]** with only **[time/people/budget constraint]**. The stakes were **[what would break or who would be blocked]** for each. I made the tradeoff explicit by **[listing options, effort, impact, reversibility, and the cost of delay]**, including **[the request I chose not to do or to delay]**. I set a decision criterion: **[customer harm/safety/regulatory first, then irreversible commitments, then reversible work]**, and I checked the assumptions with **[the affected team/stakeholder/lead]**. I chose to **[what you prioritized]** because **[evidence]**, and I **[what you did about the other asks: negotiated scope, delayed with a date, delegated, put behind a flag, or accepted a documented risk]**. I communicated the plan and the no—**[to whom, in what form, with what date and alternative]**—so no one was surprised. As a result, **[outcome on the prioritized work and what happened to the deferred item]**. The process left **[a reusable prioritization artifact, a risk register entry, or a clearer escalation path]**, and I would change **[one thing: e.g., negotiate earlier, cut scope sooner, or make the cost of delay visible sooner]**."
+
+**Go deeper:**
+
+- Show a real tradeoff, not "I worked nights." The interviewer wants to hear what you deliberately did not do, why, who accepted the risk, and how you kept the deferred ask visible rather than dropping it silently.
+- Use a simple, defensible framework: safety/legal/customer harm, irreversible commitments and deadlines, reversibility, dependencies, and the cost of delay. Numbers help—hours, revenue at risk, customer count, incident likelihood—but label assumptions and do not invent precision.
+- Prioritization is a communication job. Explain the plan, the no, and the revisit date to the people affected. If a stakeholder overrules you, document the residual risk and the guardrail you put in place; do not pretend you agreed.
+- Watch for false urgency and team load. A healthy prioritization protects people from heroics, preserves review/on-call capacity, and avoids trading a visible deadline for a hidden quality/security regression. If everything is P0, that is a leadership/process failure to name.
+
+**Follow-up twists:**
+
+1. "What if the thing you deprioritized went wrong?" (Show how you bounded risk, set a trigger, and owned the outcome; what you would do differently and how you would tell the stakeholder.)
+2. "How did you decide when new information changed the priority?" (Pre-agreed triggers, a fast re-plan, transparent communication; not silent thrashing.)
+3. "What did your team learn about prioritization?" (A durable artifact, a clearer escalation path, better intake, explicit capacity buffers; avoid blaming the team for a leadership capacity problem.)
+
+**Red flags:** "We just worked nights and weekends"; no request was actually deprioritized; hiding the tradeoff from stakeholders; making commitments without checking capacity; treating every request as urgent; ignoring safety/quality to hit a date; dropping work silently; taking all decisions alone; no outcome or learning.
+
+**Related reading:** [AI Interview Preparation](ai-interview-prep.md), [MLOps](ai-mlops.md), [Production AI Interview Questions](ai-production-interview-questions.md).
+
+---
+
+### Q55. "Tell me about a time you escalated an ethical, safety, or integrity concern—and what happened."
+
+**Tags:** Senior/Staff · Ethical escalation, safety, integrity, speaking up · 7–9 min
+**Domain:** behavioral-leadership
+**Format:** behavioral
+**Roles:** leadership
+
+**Scenario:** Staff and senior engineers are expected to speak up when a launch, metric, or data practice crosses a line. The interviewer is looking for a concrete concern, the evidence you gathered, how you escalated through the right channel, and how you protected people and customers while the issue was open.
+
+**Answer blueprint (spoken version):**
+
+"The concern was **[specific: an eval result was hidden or misrepresented, a safety/guardrail was being bypassed, a model/data use exceeded consent or policy, a launch skipped required review, or a metric was gamed]**. It mattered because **[who could be harmed, what obligation or promise was at stake]** and the pressure was **[deadline, revenue, partner, or leadership]**. I first **[verified the facts: reproduced the issue, checked the policy/contract, reviewed the eval/logs, and separated a genuine violation from a process disagreement]**. I raised it **[directly with the owner/manager]**, with **[evidence and a proposed safe alternative]**, and when that did not resolve it I **[escalated to the right function: safety, legal, privacy, compliance, or an executive sponsor]**. I kept **[the people affected and the work moving]**: I **[paused the risky action / added a guardrail / documented the risk / protected the reporting engineer from retaliation]**. The decision was **[what leadership decided and why]**, and the result was **[launch delayed or changed, control added, disclosure/correction made, or the concern documented as accepted risk]**. I learned **[how to raise a concern earlier and with better evidence]**, and I would do **[one thing differently]**."
+
+**Go deeper:**
+
+- A strong escalation story has a concrete harm mechanism, not a vague unease. Name the policy/contract/commitment, the affected population, and the evidence. If it turned out not to be a violation, say so and show how you closed the loop.
+- Escalate through the right channel and in proportion to risk: direct owner first when safe, then the accountable function. Safety/legal/privacy concerns can justify going around a manager who is part of the problem. Do not leak confidential information broadly or turn a private concern into a public accusation.
+- Protect the work: pause the risky step, add a guardrail, preserve evidence, and keep customers/stakeholders honestly informed. If you were overruled, document the risk, the decision-maker, and the mitigation; do not quietly sabotage the launch or wash your hands of it.
+- Integrity includes owning your own mistakes: correcting a misleading metric, disclosing an eval limitation, or flagging data that was used beyond its consent. The story can be one where you were wrong initially and fixed it; that still requires courage.
+- Check retaliation and power. If you are the senior person, ask who else could be at risk for speaking up, and how you would support them. "I escalated and nothing happened" is an honest outcome if you show what you tried, what residual risk remains, and why you did or did not stay.
+
+**Follow-up twists:**
+
+1. "What if you had been overruled and the launch went ahead?" (Documented risk and mitigation, informed consent/notification where applicable, a revisit trigger, an external/independent channel if safety/legal required; not silent compliance or sabotage.)
+2. "How did you know it was genuinely a violation and not just a policy you disliked?" (Checked the written policy/contract/law, reproduced the evidence, consulted the accountable function, distinguished personal preference from obligation.)
+3. "What would you do if you saw a peer do something similar next week?" (Raise it directly with evidence, escalate if unresolved, use the established channel, support the person while holding the line; act earlier rather than waiting for a launch crisis.)
+
+**Red flags:** "I just did what leadership said"; a vague story with no harm or evidence; going straight to a public accusation or leaking; claiming you "fixed" a systemic issue alone; no escalation channel or outcome; ignoring retaliation risk; mistaking a team disagreement for an ethics violation; hiding your own mistake; no follow-up.
+
+**Related reading:** [Responsible AI](ai-responsible-ai.md), [Safety, Privacy, and Reliability](ai-safety.md), [AI Interview Preparation](ai-interview-prep.md).
 
 ---
 

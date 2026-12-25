@@ -1,0 +1,27 @@
+dl-llm-mechanics | SYNTHETIC known-answer reference | no network, GPU, or dependencies
+
+softmax: 8 fixture cases; [1000,1001] -> [0.268941, 0.731059] (finite; naive exp overflows to NaN)
+attention: hand d=1 row 1 output=[17.3105857863]; KV reuse matches full attention: true (keyCounts 2 -> 3 -> 4); causal row0 stable under future perturbation: true; non-causal leaks: true; masked key value ignored: true
+gradient check: hand loss=0.728 maxAbs=1.7e-11 passed=true; batch loss=1.053 maxAbs=9e-12 maxRel=4.362e-9 passed=true
+broken gradient (missing 1/N): passed=false maxAbs=0.921 maxRel=0.750
+XOR training (300 SGD steps, lr 0.5): loss 0.731 -> 0.009; predictions [0, 1, 1, 0] vs labels [0, 1, 1, 0]
+optimizer: SGD [0.95,-1.975,0.5]; Adam step1 [0.900000002,-1.900000004,0.5]; Adam step2 [0.806782040477,-1.905263161684,0.574413680252]; broken Adam step1 [0.683772433983,-1.683772633983,0.5] (move ratio 3.162)
+
+memory arithmetic (HYPOTHETICAL configs; formula evaluation, not hardware measurement):
+  tiny config params: 328 (embedding 32 + layers 288 + final norm 8 + head 0)
+  illustrative config params: 6705127424 (~6.71B); per layer attention 67108864, MLP 134217728, norms 16384
+  training footprint (Adam, fp16 weights+grads, fp32 master + fp32 m/v; no activations): 107.28 GB / 99.91 GiB
+  illustrative 80 GB decimal budget: exceeds=true by 27.282 GB (utilization 1.341x)
+  KV cache, illustrative 32 layers / 32 kv heads / headDim 128 / fp16: batch1 seq4096 2.15 GB / 2.00 GiB; batch8 seq4096 17.18 GB / 16.00 GiB; GQA kvHeads=8 batch1 0.54 GB / 0.50 GiB; batch8 4.29 GB / 4.00 GiB
+  materialized attention scores per layer (fp16): batch1 seq4096 1.07 GB / 1.00 GiB; batch8 seq4096 8.59 GB / 8.00 GiB
+
+tokenizer: vocab=270 (12 merges); low=[264]; lower=[265]; lowers=[265,115]; "low lower lowest new newer newest"=[264,32,265,32,266,32,267,32,268,32,269]
+  round-trips: 13/13 exact; specials: [256,264,257] -> "low"; invalid UTF-8: replacement/fatal behavior per fixtures
+
+decoding (greedy / topK / topP / temperature / seeded): greedy-tie-lowest-id=id1; greedy-masked-middle=id0; greedy-ignores-sampling-options=id2; sample-uniform-seed7=id0; sample-topk2-seed11=id3; sample-topp0.8-seed13=id0; sample-topp0.5-tie-seed3=id0; sample-topp1-no-filter-seed5=id2; sample-topk-clamped-seed5=id2; sample-temp0.5-sharpens-seed17=id1; sample-temp2-flattens-seed17=id1; sample-topk-tie-seed2=id1
+  all 12 cases match fixtures: true
+
+broken implementations for diagnosis (5): naiveSoftmax, nonCausalAttention, brokenGradients, brokenAdamStep, naiveDecodeUtf8
+  see tests/broken.test.mjs; broken code must never be cited as reference results
+
+Reminder: all values are synthetic fixtures/arithmetic; see README and KNOWN_ANSWERS.md for hand derivations.

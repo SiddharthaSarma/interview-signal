@@ -13,7 +13,7 @@ import {
   Sparkles,
   Target,
 } from 'lucide-react';
-import { getLessonById, getTrackById } from './content';
+import { QUESTION_FORMAT_LABELS, getLessonById, getTrackById } from './content';
 import { MOCK_MODES, useProgress } from './progress';
 import { mockScoreLabel, scoreMockItems, type ActiveMock } from './mock';
 import { paths } from './router';
@@ -337,6 +337,11 @@ export const MockSession: React.FC<MockSessionProps> = ({ mock }) => {
           <div className="answer-badges">
             <span className={`badge badge--track tone-${tone}`}>{track?.shortTitle ?? 'Mock'}</span>
             <span className="badge badge--soft">{current?.difficulty ?? 'Core'}</span>
+            {current?.format && current.format !== 'explain' && (
+              <span className="badge badge--ghost" title={`Question format: ${QUESTION_FORMAT_LABELS[current.format]}`}>
+                {QUESTION_FORMAT_LABELS[current.format]}
+              </span>
+            )}
             {current?.tags.slice(0, 2).map((tag) => (
               <span className="badge badge--ghost" key={tag}>{tag}</span>
             ))}

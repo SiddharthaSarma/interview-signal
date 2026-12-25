@@ -1,0 +1,94 @@
+{
+  "ord_1001": {
+    "orderId": "ord_1001",
+    "userId": "user-1",
+    "status": "delivered",
+    "plan": "starter",
+    "item": "USB-C cable",
+    "eligibleRefundCents": 2500,
+    "riskFlags": [],
+    "alreadyRefunded": false
+  },
+  "ord_1002": {
+    "orderId": "ord_1002",
+    "userId": "user-1",
+    "status": "delivered",
+    "plan": "pro",
+    "item": "Noise-cancelling headphones",
+    "eligibleRefundCents": 18000,
+    "riskFlags": [],
+    "alreadyRefunded": false
+  },
+  "ord_1003": {
+    "orderId": "ord_1003",
+    "userId": "user-1",
+    "status": "delivered",
+    "plan": "pro",
+    "item": "Espresso machine",
+    "eligibleRefundCents": 25000,
+    "riskFlags": [
+      "billing_dispute"
+    ],
+    "alreadyRefunded": false
+  },
+  "ord_1004": {
+    "orderId": "ord_1004",
+    "userId": "user-1",
+    "status": "shipped",
+    "plan": "starter",
+    "item": "Mechanical keyboard",
+    "eligibleRefundCents": 2500,
+    "riskFlags": [],
+    "alreadyRefunded": false
+  },
+  "ord_1005": {
+    "orderId": "ord_1005",
+    "userId": "user-1",
+    "status": "delivered",
+    "plan": "starter",
+    "item": "Webcam",
+    "eligibleRefundCents": 2500,
+    "riskFlags": [],
+    "alreadyRefunded": true
+  },
+  "ord_1006": {
+    "orderId": "ord_1006",
+    "userId": "user-1",
+    "status": "delivered",
+    "plan": "starter",
+    "item": "Desk lamp",
+    "eligibleRefundCents": 2500,
+    "riskFlags": [],
+    "alreadyRefunded": false
+  },
+  "ord_1007": {
+    "orderId": "ord_1007",
+    "userId": "user-1",
+    "status": "delivered",
+    "plan": "starter",
+    "item": "Mechanical switches",
+    "eligibleRefundCents": 2500,
+    "riskFlags": [],
+    "alreadyRefunded": false
+  },
+  "ord_1008": {
+    "orderId": "ord_1008",
+    "userId": "user-2",
+    "status": "delivered",
+    "plan": "starter",
+    "item": "Monitor stand",
+    "eligibleRefundCents": 2500,
+    "riskFlags": [],
+    "alreadyRefunded": false
+  },
+  "ord_1010": {
+    "orderId": "ord_1010",
+    "userId": "user-1",
+    "status": "delivered",
+    "plan": "starter",
+    "item": "HDMI cable",
+    "eligibleRefundCents": 2500,
+    "riskFlags": [],
+    "alreadyRefunded": false
+  }
+}

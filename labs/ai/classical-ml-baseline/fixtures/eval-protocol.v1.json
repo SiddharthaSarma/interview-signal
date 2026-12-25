@@ -1,0 +1,108 @@
+{
+  "protocol": "frozen-eval-v1",
+  "synthetic": true,
+  "description": "Frozen evaluation protocol for the synthetic escalation-triage dataset. Pre-registered before looking at test results; do not tune thresholds, model selection, or preprocessing on the test split. All data are synthetic and this protocol is a teaching artifact, not a production benchmark.",
+  "splits": {
+    "train": {
+      "day_start": 0,
+      "day_end": 27
+    },
+    "validation": {
+      "day_start": 28,
+      "day_end": 34
+    },
+    "test": {
+      "day_start": 35,
+      "day_end": 41
+    }
+  },
+  "splitRule": "Assign each row to exactly one split by its received_day window. Every account_id and every near_dup_cluster must occur in exactly one split; an account or cluster crossing windows is a protocol error (not silently dropped).",
+  "excludedAsFeatures": {
+    "record_id": "row identifier; no predictive meaning",
+    "account_id": "group identifier; using it directly or via full-data target encoding leaks label/group information, especially under a random split",
+    "received_day": "time coordinate; used for the frozen split, not as a feature (raw day extrapolates outside the training range and is confounded with drift)",
+    "near_dup_cluster": "synthetic provenance field used for duplicate-integrity audits; unknown at inference and a leakage shortcut if used",
+    "escalation": "label / target"
+  },
+  "decisionPolicy": {
+    "positiveClass": 1,
+    "scoreRule": "predict positive iff score >= threshold",
+    "capacityRate": 0.1,
+    "capacityScope": "fraction of tickets in an evaluation window that reviewers can inspect; capacity count = max(1, floor(capacityRate * n))",
+    "reviewCostUsd": 6,
+    "missedEscalationCostUsd": 45,
+    "costFormula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+    "expectedCostFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows): a flagged row costs one review; an unflagged row costs missedEscalationCostUsd with probability equal to its score",
+    "costOptimalProbability": "reviewCostUsd / missedEscalationCostUsd = 6 / 45 = 0.133333... before capacity; flagging a row with predicted probability p is expected-cost reducing iff p > 0.1333",
+    "thresholdRule": "Choose the operating threshold from SCORES ONLY (no labels) by minimizing expected cost under the model's own scores subject to flagged count <= capacity (capacity = max(1, floor(capacityRate * n))). Ties prefer the higher threshold (fewer reviews). The expected-cost optimum without the capacity cap is reported for capacity analysis. Model selection uses validation PR-AUC; threshold selection uses expected cost and capacity only.",
+    "servingRule": "The frozen policy is a capacity-controlled review queue: apply the expected-cost cutoff and cap at the reviewer capacity in force for the window. The validation split gives the pre-registered reference cutoff. Test evidence reports (a) the capacity-controlled operating point, re-derived from the unlabeled test scores using the frozen rule (no labels), and (b) the fixed validation cutoff applied to test as a drift diagnostic. If the fixed cutoff flags more than test capacity, it is not deployable as-is; that over-run is a drift finding, not permission to tune on test labels.",
+    "rationale": "Reviewer capacity is a hard staffing constraint; expected cost models the tradeoff between review time and missed escalations. Review cost is per reviewed ticket and missed-escalation cost is per missed positive, so with calibrated probabilities the expected-cost cutoff is reviewCost/missedCost = 13.33%; capacity limits how many high-probability tickets can be reviewed. Re-deriving the capacity cap from unlabeled window scores prevents drift from silently over-running the queue."
+  },
+  "modelSelection": {
+    "candidates": [
+      "logistic-regression",
+      "gbdt-lite"
+    ],
+    "rule": "Select the candidate with the highest validation PR-AUC (average precision). Ties prefer the simpler model (logistic-regression). The test split is not consulted for selection or thresholding."
+  },
+  "baselines": {
+    "trivial-constant": {
+      "description": "No-skill ranker: every row receives the training prevalence as its score. Flagging costs $6 while the expected avoided missed-escalation cost is $45*p; for p\u22480.084-0.15, p < 13.33%, so the expected-cost rule chooses the no-review threshold (flags 0). PR-AUC equals prevalence."
+    },
+    "trivial-random-ranking": {
+      "seed": 20261260,
+      "description": "No-skill ranker with deterministic uniform pseudo-random priorities in [0,1). Because random priorities are not calibrated probabilities, the expected-cost rule treats them as high-risk scores and flags every row; the capacity cap then selects the top capacity-sized slice. Test precision should be near prevalence and recall near capacity; cost should be close to never-review."
+    },
+    "logistic-regression": {
+      "hyperparameters": {
+        "l2": 0.05,
+        "learningRate": 0.5,
+        "maxIterations": 5000,
+        "tolerance": 1e-07
+      },
+      "description": "L2-regularized logistic regression on the leakage-safe encoded features; full-batch gradient descent, zero init, deterministic."
+    },
+    "gbdt-lite": {
+      "hyperparameters": {
+        "rounds": 60,
+        "learningRate": 0.08,
+        "maxDepth": 2,
+        "minChildSamples": 8,
+        "l2Leaf": 2.0,
+        "minGain": 1e-09
+      },
+      "description": "Small gradient-boosted regression trees on logistic loss, depth 2; deterministic exhaustive threshold search; pre-registered hyperparameters not tuned on validation or test."
+    }
+  },
+  "bootstrap": {
+    "method": "cluster bootstrap by account_id: resample test accounts with replacement (keeping all rows of each resampled account), refit nothing, reuse the frozen threshold",
+    "resamples": 500,
+    "seed": 20261259,
+    "ci": "95% percentile interval (linear interpolation between order statistics)",
+    "note": "Resampling accounts rather than rows respects within-account correlation; with ~42 test accounts the intervals are wide, and a degenerate resample with no positives is handled by the zero-denominator rules."
+  },
+  "calibration": {
+    "bins": 10,
+    "binning": "equal-width over [0, 1]; bin i covers [i/10, (i+1)/10) except the last bin also includes 1.0",
+    "ece": "count-weighted mean |observed - mean predicted| over non-empty bins",
+    "brier": "mean squared error of predicted probabilities"
+  },
+  "prAucDefinition": "Step-wise average precision: group tied scores, add (recall_i - recall_{i-1}) * precision_i whenever recall increases; a constant score yields prevalence; zero positives yields 0.",
+  "rocAucDefinition": "Rank-based Mann-Whitney AUC with average ranks for ties; null when a split/resample has only one class.",
+  "drift": {
+    "psiBins": 5,
+    "psiRule": "PSI uses train-derived equal-frequency bins (quintiles) for numeric features and train category frequencies for categoricals; zero proportions are smoothed with 1e-6. Heuristic labels only: PSI >= 0.10 moderate, >= 0.25 significant. PSI is not a hypothesis test.",
+    "scoreBaseline": "validation score distribution (out-of-sample, used for threshold selection); test is compared against it. Train scores are in-sample and not used as the drift baseline."
+  },
+  "nearDuplicateRule": "The frozen split keeps every near_dup_cluster in exactly one split. Random row-level splits violate this and are diagnosed as leakage, not used for reporting.",
+  "leakyDiagnostics": {
+    "note": "Deliberately broken/leaky variants exist only in src/broken.mjs and run-leaky.mjs; their outputs are labeled invalid evidence and are never the ship decision's metrics. The leaky row split is paired against an honest counterfactual on the SAME test rows: train/validation exclude every row from a test account or test near-duplicate cluster, so test rows/prevalence are identical and only training leakage differs (the honest counterfactual has less training data, which if anything makes the leaky estimate look better).",
+    "randomSplit": {
+      "train": 0.7,
+      "validation": 0.15,
+      "test": 0.15,
+      "seed": 20261259
+    },
+    "targetEncodingSmoothing": 1
+  }
+}

@@ -1,0 +1,149 @@
+{
+  "_note": "Toy JSON-Schema subset fixtures for labs/ai/structured-output. Valid schemas are finite and small; invalid schemas must be rejected at compile time with the documented error codes. See src/grammar.mjs for the supported subset.",
+  "valid": {
+    "status_ok": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "retry"] }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "status3": {
+      "type": "object",
+      "properties": {
+        "status": { "type": "string", "enum": ["ok", "retry", "fail"] }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "range": {
+      "type": "object",
+      "properties": {
+        "amount": { "type": "integer", "minimum": 0, "maximum": 25 },
+        "approved": { "type": "boolean" }
+      },
+      "required": ["amount", "approved"],
+      "additionalProperties": false
+    },
+    "nested": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["t1", "t2", "t3"] },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "sku": { "type": "string", "enum": ["A", "B"] },
+              "qty": { "type": "integer", "minimum": 1, "maximum": 2 }
+            },
+            "required": ["sku", "qty"],
+            "additionalProperties": false
+          },
+          "minItems": 1,
+          "maxItems": 2
+        }
+      },
+      "required": ["id", "items"],
+      "additionalProperties": false
+    },
+    "large_enum": {
+      "type": "object",
+      "properties": {
+        "region": {
+          "type": "string",
+          "enum": [
+            "us-east", "us-west", "eu-west", "eu-central",
+            "ap-south", "ap-northeast", "sa-east", "ca-central",
+            "af-south", "me-south", "us-gov", "eu-north"
+          ]
+        }
+      },
+      "required": ["region"],
+      "additionalProperties": false
+    },
+    "ticket": {
+      "type": "object",
+      "properties": {
+        "ticket": { "type": "string", "pattern": "^(ok|retry)-[0-9]$" },
+        "priority": { "type": "string", "enum": ["normal", "urgent"] },
+        "attempts": { "type": "integer", "minimum": 0, "maximum": 3 }
+      },
+      "required": ["ticket", "priority", "attempts"],
+      "additionalProperties": false
+    }
+  },
+  "invalid": {
+    "unsupported_oneof": {
+      "type": "object",
+      "properties": {
+        "x": { "oneOf": [{ "type": "string" }, { "type": "integer" }] }
+      },
+      "required": ["x"],
+      "additionalProperties": false
+    },
+    "unsupported_format": {
+      "type": "object",
+      "properties": {
+        "when": { "type": "string", "format": "date-time" }
+      },
+      "required": ["when"],
+      "additionalProperties": false
+    },
+    "unsupported_pattern": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "pattern": "^[a-z]*$" }
+      },
+      "required": ["code"],
+      "additionalProperties": false
+    },
+    "oversized": {
+      "type": "object",
+      "properties": {
+        "values": {
+          "type": "array",
+          "items": { "type": "string", "enum": ["v0", "v1", "v2", "v3", "v4", "v5", "v6", "v7", "v8", "v9"] },
+          "minItems": 1,
+          "maxItems": 5
+        }
+      },
+      "required": ["values"],
+      "additionalProperties": false
+    },
+    "unbounded_string": {
+      "type": "object",
+      "properties": {
+        "note": { "type": "string" }
+      },
+      "required": ["note"],
+      "additionalProperties": false
+    },
+    "unbounded_object": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "enum": ["a"] }
+      },
+      "required": ["id"],
+      "additionalProperties": true
+    },
+    "bad_minimum": {
+      "type": "object",
+      "properties": {
+        "n": { "type": "integer", "minimum": "low", "maximum": 5 }
+      },
+      "required": ["n"],
+      "additionalProperties": false
+    }
+  },
+  "malformed": {
+    "malformed_json": "{\"type\":\"object\",\"properties\":{\"status\":",
+    "missing_required_property": {
+      "type": "object",
+      "properties": { "a": { "type": "boolean" } },
+      "required": ["b"],
+      "additionalProperties": false
+    }
+  }
+}

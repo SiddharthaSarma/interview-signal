@@ -1,0 +1,475 @@
+{
+  "description": "Fixtures for src/retrieval.mjs. Scores are rounded to 12 decimals; tests compare with 1e-9 tolerance (identical directions can evaluate to 0.9999999999999998). Non-finite input cases (NaN/Infinity) are tested inline in tests/retrieval.test.mjs because JSON cannot represent them.",
+  "cosine": [
+    {
+      "name": "identical unit vectors",
+      "a": [
+        1,
+        0
+      ],
+      "b": [
+        1,
+        0
+      ],
+      "expected": 1
+    },
+    {
+      "name": "orthogonal vectors",
+      "a": [
+        1,
+        0
+      ],
+      "b": [
+        0,
+        1
+      ],
+      "expected": 0
+    },
+    {
+      "name": "opposite vectors",
+      "a": [
+        -1,
+        0
+      ],
+      "b": [
+        1,
+        0
+      ],
+      "expected": -1
+    },
+    {
+      "name": "non-unit vectors (direction only)",
+      "a": [
+        1,
+        2
+      ],
+      "b": [
+        3,
+        4
+      ],
+      "expected": 0.9838699101
+    },
+    {
+      "name": "three dimensions",
+      "a": [
+        1,
+        2,
+        3
+      ],
+      "b": [
+        4,
+        5,
+        6
+      ],
+      "expected": 0.974631846197
+    },
+    {
+      "name": "scaled identical direction",
+      "a": [
+        2,
+        0
+      ],
+      "b": [
+        3,
+        0
+      ],
+      "expected": 1
+    }
+  ],
+  "topK": [
+    {
+      "name": "basic ranking with negative tail",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "k": 3,
+      "expected": [
+        {
+          "index": 0,
+          "score": 1
+        },
+        {
+          "index": 2,
+          "score": 0.707106781187
+        },
+        {
+          "index": 1,
+          "score": 0
+        }
+      ]
+    },
+    {
+      "name": "k equals document count",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "k": 4,
+      "expected": [
+        {
+          "index": 0,
+          "score": 1
+        },
+        {
+          "index": 2,
+          "score": 0.707106781187
+        },
+        {
+          "index": 1,
+          "score": 0
+        },
+        {
+          "index": 3,
+          "score": -1
+        }
+      ]
+    },
+    {
+      "name": "tie breaks by ascending index",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "k": 3,
+      "expected": [
+        {
+          "index": 0,
+          "score": 1
+        },
+        {
+          "index": 2,
+          "score": 1
+        },
+        {
+          "index": 1,
+          "score": 0
+        }
+      ]
+    },
+    {
+      "name": "tie at the cut-off, lower index wins",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          2,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          3,
+          0
+        ]
+      ],
+      "k": 2,
+      "expected": [
+        {
+          "index": 0,
+          "score": 1
+        },
+        {
+          "index": 2,
+          "score": 1
+        }
+      ]
+    },
+    {
+      "name": "orthogonal and negative scores",
+      "query": [
+        0,
+        1
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          -1,
+          0
+        ]
+      ],
+      "k": 3,
+      "expected": [
+        {
+          "index": 1,
+          "score": 1
+        },
+        {
+          "index": 0,
+          "score": 0
+        },
+        {
+          "index": 2,
+          "score": 0
+        }
+      ]
+    },
+    {
+      "name": "k=1",
+      "query": [
+        1,
+        2
+      ],
+      "docs": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          4
+        ],
+        [
+          -1,
+          -2
+        ]
+      ],
+      "k": 1,
+      "expected": [
+        {
+          "index": 0,
+          "score": 1
+        }
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "fn": "cosine",
+      "name": "zero first vector",
+      "a": [
+        0,
+        0
+      ],
+      "b": [
+        1,
+        1
+      ],
+      "expectedError": "zero vectors"
+    },
+    {
+      "fn": "cosine",
+      "name": "zero second vector",
+      "a": [
+        1,
+        1
+      ],
+      "b": [
+        0,
+        0
+      ],
+      "expectedError": "zero vectors"
+    },
+    {
+      "fn": "cosine",
+      "name": "dimension mismatch",
+      "a": [
+        1,
+        0
+      ],
+      "b": [
+        1,
+        0,
+        0
+      ],
+      "expectedError": "same dimension"
+    },
+    {
+      "fn": "cosine",
+      "name": "empty vectors",
+      "a": [],
+      "b": [],
+      "expectedError": "non-empty"
+    },
+    {
+      "fn": "topK",
+      "name": "zero query",
+      "query": [
+        0,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ]
+      ],
+      "k": 1,
+      "expectedError": "zero vectors"
+    },
+    {
+      "fn": "topK",
+      "name": "zero document",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          0
+        ]
+      ],
+      "k": 1,
+      "expectedError": "zero vectors"
+    },
+    {
+      "fn": "topK",
+      "name": "document dimension mismatch",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "k": 1,
+      "expectedError": "same dimension"
+    },
+    {
+      "fn": "topK",
+      "name": "empty documents",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [],
+      "k": 1,
+      "expectedError": "non-empty"
+    },
+    {
+      "fn": "topK",
+      "name": "empty query",
+      "query": [],
+      "docs": [
+        [
+          1,
+          0
+        ]
+      ],
+      "k": 1,
+      "expectedError": "non-empty"
+    },
+    {
+      "fn": "topK",
+      "name": "k zero",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ]
+      ],
+      "k": 0,
+      "expectedError": "k must be an integer"
+    },
+    {
+      "fn": "topK",
+      "name": "k greater than document count",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ]
+      ],
+      "k": 2,
+      "expectedError": "k must be an integer"
+    },
+    {
+      "fn": "topK",
+      "name": "fractional k",
+      "query": [
+        1,
+        0
+      ],
+      "docs": [
+        [
+          1,
+          0
+        ]
+      ],
+      "k": 1.5,
+      "expectedError": "k must be an integer"
+    }
+  ]
+}

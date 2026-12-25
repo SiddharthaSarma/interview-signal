@@ -8,7 +8,7 @@
  *   - the HLD overview's `Design Question Index` and study-path buckets;
  *   - the AI inference overview's book table and reading plan;
  *   - the LLD hub's `Worked Problems` table;
- *   - the 108 notes' 500+ internal markdown links.
+ *   - the 125 notes' 500+ internal markdown links.
  *
  * This script re-derives those signals and compares them with the map. It is
  * diagnostic only: `scripts/validate-curriculum.mjs` is the gate. Run it when
@@ -34,8 +34,8 @@ for (const match of topicsSource.matchAll(
 )) {
   catalog.set(match[1], { category: match[2], path: match[3] });
 }
-if (catalog.size !== 108) {
-  console.error(`Could not parse the catalog cleanly: ${catalog.size} topics (expected 108).`);
+if (catalog.size !== 125) {
+  console.error(`Could not parse the catalog cleanly: ${catalog.size} topics (expected 125).`);
   process.exit(1);
 }
 

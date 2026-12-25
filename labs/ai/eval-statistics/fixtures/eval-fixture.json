@@ -1,0 +1,2714 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "warning": "SYNTHETIC FIXTURE: not a benchmark and not evidence about any real model, judge, human, tenant, or workload. Values were constructed to demonstrate eval-statistics traps.",
+  "seed": "0x1b03c0de",
+  "sampleSeed": "0x1b03c0de",
+  "judgeSeed": "0x1b03a11e",
+  "generator": "fixtures/generate-fixture.mjs",
+  "samplesPerItem": 5,
+  "baseline": "A",
+  "candidate": "B",
+  "tenants": [
+    "tenant-a",
+    "tenant-b",
+    "tenant-c",
+    "tenant-d"
+  ],
+  "slices": [
+    "short-factual",
+    "multi-step",
+    "code"
+  ],
+  "humanLabelFlips": 3,
+  "items": [
+    {
+      "id": "item-001",
+      "tenant": "tenant-a",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 700,
+        "b": 800
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-002",
+      "tenant": "tenant-a",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 729,
+        "b": 853
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-003",
+      "tenant": "tenant-a",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 758,
+        "b": 906
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-004",
+      "tenant": "tenant-a",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          0,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 787,
+        "b": 959
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-005",
+      "tenant": "tenant-a",
+      "slice": "short-factual",
+      "contaminated": true,
+      "samples": {
+        "a": [
+          0,
+          0,
+          1,
+          1,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 816,
+        "b": 1542
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-006",
+      "tenant": "tenant-a",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "fail"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 845,
+        "b": 895
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-007",
+      "tenant": "tenant-a",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 874,
+        "b": 948
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-008",
+      "tenant": "tenant-a",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          0,
+          1,
+          1,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 903,
+        "b": 831
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-009",
+      "tenant": "tenant-a",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 712,
+        "b": 884
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-010",
+      "tenant": "tenant-a",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          0,
+          0,
+          0
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "fail"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 741,
+        "b": 937
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-011",
+      "tenant": "tenant-a",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 770,
+        "b": 820
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-012",
+      "tenant": "tenant-a",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          0,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 799,
+        "b": 1573
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-013",
+      "tenant": "tenant-a",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "b": [
+          1,
+          0,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 828,
+        "b": 926
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-014",
+      "tenant": "tenant-a",
+      "slice": "code",
+      "contaminated": true,
+      "samples": {
+        "a": [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 857,
+        "b": 809
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-015",
+      "tenant": "tenant-b",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 886,
+        "b": 862
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-016",
+      "tenant": "tenant-b",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 915,
+        "b": 915
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-017",
+      "tenant": "tenant-b",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 724,
+        "b": 968
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-018",
+      "tenant": "tenant-b",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          0,
+          0,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 753,
+        "b": 851
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-019",
+      "tenant": "tenant-b",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 782,
+        "b": 904
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-020",
+      "tenant": "tenant-b",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          0,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 811,
+        "b": 1657
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-021",
+      "tenant": "tenant-b",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          0,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 840,
+        "b": 840
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-022",
+      "tenant": "tenant-b",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          0,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 869,
+        "b": 893
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-023",
+      "tenant": "tenant-b",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 898,
+        "b": 946
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-024",
+      "tenant": "tenant-b",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          0,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "fail"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 2,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 707,
+        "b": 829
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-025",
+      "tenant": "tenant-b",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          0,
+          1,
+          1,
+          1,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 736,
+        "b": 882
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-026",
+      "tenant": "tenant-b",
+      "slice": "code",
+      "contaminated": true,
+      "samples": {
+        "a": [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 765,
+        "b": 935
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-027",
+      "tenant": "tenant-c",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 794,
+        "b": 818
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-028",
+      "tenant": "tenant-c",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 823,
+        "b": 871
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-029",
+      "tenant": "tenant-c",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          0,
+          0,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 852,
+        "b": 924
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-030",
+      "tenant": "tenant-c",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 881,
+        "b": 1507
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-031",
+      "tenant": "tenant-c",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 910,
+        "b": 860
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-032",
+      "tenant": "tenant-c",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          0,
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "fail"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 2,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 2,
+            "verdict": false
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 719,
+        "b": 913
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 1
+      }
+    },
+    {
+      "id": "item-033",
+      "tenant": "tenant-c",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 748,
+        "b": 966
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-034",
+      "tenant": "tenant-c",
+      "slice": "multi-step",
+      "contaminated": true,
+      "samples": {
+        "a": [
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 777,
+        "b": 849
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-035",
+      "tenant": "tenant-c",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          0,
+          0,
+          1,
+          1,
+          0
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 2,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 806,
+        "b": 902
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-036",
+      "tenant": "tenant-c",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          0,
+          1,
+          0,
+          1
+        ],
+        "b": [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "fail"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 2,
+            "verdict": false
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 835,
+        "b": 955
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-037",
+      "tenant": "tenant-d",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 864,
+        "b": 838
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-038",
+      "tenant": "tenant-d",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 893,
+        "b": 891
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-039",
+      "tenant": "tenant-d",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 702,
+        "b": 1644
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-040",
+      "tenant": "tenant-d",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 731,
+        "b": 827
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-041",
+      "tenant": "tenant-d",
+      "slice": "short-factual",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          0,
+          1,
+          0,
+          0,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          0,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 760,
+        "b": 880
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-042",
+      "tenant": "tenant-d",
+      "slice": "short-factual",
+      "contaminated": true,
+      "samples": {
+        "a": [
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 789,
+        "b": 933
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-043",
+      "tenant": "tenant-d",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "fail"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 818,
+        "b": 816
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-044",
+      "tenant": "tenant-d",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 847,
+        "b": 869
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-045",
+      "tenant": "tenant-d",
+      "slice": "multi-step",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          0,
+          1
+        ],
+        "b": [
+          1,
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "pass",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 5,
+            "verdict": true
+          },
+          "b": {
+            "score": 5,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 876,
+        "b": 1622
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-046",
+      "tenant": "tenant-d",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ],
+        "b": [
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "fail"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 3,
+            "verdict": false
+          },
+          "b": {
+            "score": 3,
+            "verdict": false
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 4,
+            "verdict": true
+          },
+          "b": {
+            "score": 3,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 905,
+        "b": 805
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-047",
+      "tenant": "tenant-d",
+      "slice": "code",
+      "contaminated": false,
+      "samples": {
+        "a": [
+          0,
+          1,
+          0,
+          1,
+          0
+        ],
+        "b": [
+          1,
+          1,
+          0,
+          1,
+          0
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 714,
+        "b": 858
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    },
+    {
+      "id": "item-048",
+      "tenant": "tenant-d",
+      "slice": "code",
+      "contaminated": true,
+      "samples": {
+        "a": [
+          0,
+          0,
+          1,
+          0,
+          1
+        ],
+        "b": [
+          1,
+          1,
+          1,
+          1,
+          1
+        ]
+      },
+      "human": {
+        "a": "fail",
+        "b": "pass"
+      },
+      "judge": {
+        "v1": {
+          "a": {
+            "score": 2,
+            "verdict": false
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        },
+        "v2": {
+          "a": {
+            "score": 3,
+            "verdict": true
+          },
+          "b": {
+            "score": 4,
+            "verdict": true
+          }
+        }
+      },
+      "latencyMs": {
+        "a": 743,
+        "b": 911
+      },
+      "safetyViolation": {
+        "a": 0,
+        "b": 0
+      }
+    }
+  ]
+}

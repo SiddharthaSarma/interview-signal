@@ -1,0 +1,20 @@
+{
+  "_note": "Semantic/application validation rules applied AFTER schema validation. These are toy rules for the lab; they stand in for ID existence, entitlements, cross-field consistency and policy checks in a real application. A schema-valid object can still be semantically rejected, which is the point.",
+  "range": {
+    "approvedMaxAmount": 5,
+    "rule": "approved=true is only accepted when amount <= 5; larger approvals need a different (human) path"
+  },
+  "nested": {
+    "maxTotalQty": 3,
+    "rule": "sum of item quantities must be <= 3"
+  },
+  "large_enum": {
+    "allowedRegions": ["us-east", "us-west", "eu-west", "eu-central"],
+    "rule": "tenant entitlement: only the listed regions are allowed"
+  },
+  "ticket": {
+    "knownTickets": ["ok-0", "ok-1", "ok-2", "retry-1", "retry-2"],
+    "requireUrgentForRetry": true,
+    "rule": "ticket must exist in the known registry; retry-* tickets must have priority=urgent"
+  }
+}

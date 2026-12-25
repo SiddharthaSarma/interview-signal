@@ -185,7 +185,7 @@ Batching amortizes the 16 GB weight read, so aggregate throughput rises even as 
 This quickstart serves a tiny model such as Phi-3-mini or TinyLlama on a single consumer GPU in about 15 minutes. It assumes Linux or WSL2 with one NVIDIA GPU visible to `nvidia-smi`. vLLM's [Quickstart](https://docs.vllm.ai/en/stable/getting_started/quickstart/) lists Linux and Python 3.11–3.14 and points macOS users to vLLM-Metal. First install and model download dominate wall-clock time; a warm environment needs only a few minutes.
 
 1. **Check the GPU.** `nvidia-smi` should show the card and driver. An 8 GB card suffices for TinyLlama in BF16; 16 GB is comfortable for either model below.
-2. **Create an environment and install vLLM** (the docs currently recommend `uv`):
+2. **Create an environment and install vLLM** (the docs recommended `uv` as of 24 December 2026):
    ```bash
    uv venv --python 3.12 .venv && source .venv/bin/activate
    uv pip install vllm --torch-backend=auto

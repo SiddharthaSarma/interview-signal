@@ -1,0 +1,97 @@
+{
+  "note": "JSON has no -Infinity; masked logits are encoded as null and decoded by tests. Expected values rounded to 12 decimals; tests compare with 1e-9 tolerance and against an independent reference within 1e-12.",
+  "cases": [
+    {
+      "name": "unit",
+      "input": [
+        0,
+        0
+      ],
+      "expected": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "increasing",
+      "input": [
+        1,
+        2,
+        3
+      ],
+      "expected": [
+        0.09003057317,
+        0.244728471055,
+        0.665240955775
+      ]
+    },
+    {
+      "name": "large-shift",
+      "input": [
+        1000,
+        1001
+      ],
+      "expected": [
+        0.26894142137,
+        0.73105857863
+      ]
+    },
+    {
+      "name": "negative-large",
+      "input": [
+        -1000,
+        -1001
+      ],
+      "expected": [
+        0.73105857863,
+        0.26894142137
+      ]
+    },
+    {
+      "name": "masked-middle",
+      "input": [
+        0,
+        null,
+        0
+      ],
+      "expected": [
+        0.5,
+        0,
+        0.5
+      ]
+    },
+    {
+      "name": "dominant-low",
+      "input": [
+        0,
+        -1000
+      ],
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "equal-large",
+      "input": [
+        1000,
+        1000
+      ],
+      "expected": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "tiny-difference",
+      "input": [
+        -1000000,
+        -999999
+      ],
+      "expected": [
+        0.26894142137,
+        0.73105857863
+      ]
+    }
+  ]
+}

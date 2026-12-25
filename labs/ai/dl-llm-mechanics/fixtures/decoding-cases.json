@@ -1,0 +1,343 @@
+{
+  "note": "Logits encode -Infinity as null. Greedy ties pick the smallest token id; greedy ignores sampling options. Sampling uses a fresh mulberry32(seed) stream for the single rng draw; kept tokens are walked in ascending token-id order. Probabilities rounded to 12 decimals and compared with 1e-9. Hand-worked top-p example is in KNOWN_ANSWERS.md.",
+  "cases": [
+    {
+      "name": "greedy-tie-lowest-id",
+      "logits": [
+        0.2,
+        0.9,
+        0.9,
+        0.1
+      ],
+      "options": {
+        "strategy": "greedy"
+      },
+      "expected": {
+        "tokenId": 1,
+        "probability": 1,
+        "kept": [
+          {
+            "id": 1,
+            "probability": 1
+          }
+        ],
+        "rngDraw": null
+      }
+    },
+    {
+      "name": "greedy-masked-middle",
+      "logits": [
+        0.8,
+        null,
+        0.8
+      ],
+      "options": {
+        "strategy": "greedy"
+      },
+      "expected": {
+        "tokenId": 0,
+        "probability": 1,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 1
+          }
+        ],
+        "rngDraw": null
+      }
+    },
+    {
+      "name": "greedy-ignores-sampling-options",
+      "logits": [
+        0,
+        1,
+        2
+      ],
+      "options": {
+        "strategy": "greedy",
+        "temperature": 0.5,
+        "topK": 1,
+        "topP": 0.1
+      },
+      "expected": {
+        "tokenId": 2,
+        "probability": 1,
+        "kept": [
+          {
+            "id": 2,
+            "probability": 1
+          }
+        ],
+        "rngDraw": null
+      }
+    },
+    {
+      "name": "sample-uniform-seed7",
+      "logits": [
+        0,
+        0,
+        0
+      ],
+      "options": {
+        "strategy": "sample",
+        "temperature": 1,
+        "seed": 7
+      },
+      "expected": {
+        "tokenId": 0,
+        "probability": 0.333333333333,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 0.3333333333333333
+          },
+          {
+            "id": 1,
+            "probability": 0.3333333333333333
+          },
+          {
+            "id": 2,
+            "probability": 0.3333333333333333
+          }
+        ],
+        "rngDraw": 0.011704753153
+      }
+    },
+    {
+      "name": "sample-topk2-seed11",
+      "logits": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "options": {
+        "strategy": "sample",
+        "topK": 2,
+        "seed": 11
+      },
+      "expected": {
+        "tokenId": 3,
+        "probability": 0.73105857863,
+        "kept": [
+          {
+            "id": 2,
+            "probability": 0.2689414213699951
+          },
+          {
+            "id": 3,
+            "probability": 0.7310585786300049
+          }
+        ],
+        "rngDraw": 0.511587048648
+      }
+    },
+    {
+      "name": "sample-topp0.8-seed13",
+      "logits": [
+        2,
+        1,
+        0
+      ],
+      "options": {
+        "strategy": "sample",
+        "topP": 0.8,
+        "seed": 13
+      },
+      "expected": {
+        "tokenId": 0,
+        "probability": 0.73105857863,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 0.7310585786300048
+          },
+          {
+            "id": 1,
+            "probability": 0.26894142136999516
+          }
+        ],
+        "rngDraw": 0.566322649363
+      }
+    },
+    {
+      "name": "sample-topp0.5-tie-seed3",
+      "logits": [
+        0,
+        0
+      ],
+      "options": {
+        "strategy": "sample",
+        "topP": 0.5,
+        "seed": 3
+      },
+      "expected": {
+        "tokenId": 0,
+        "probability": 1,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 1
+          }
+        ],
+        "rngDraw": 0.720226783771
+      }
+    },
+    {
+      "name": "sample-topp1-no-filter-seed5",
+      "logits": [
+        0,
+        0,
+        0
+      ],
+      "options": {
+        "strategy": "sample",
+        "topP": 1,
+        "seed": 5
+      },
+      "expected": {
+        "tokenId": 2,
+        "probability": 0.333333333333,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 0.3333333333333333
+          },
+          {
+            "id": 1,
+            "probability": 0.3333333333333333
+          },
+          {
+            "id": 2,
+            "probability": 0.3333333333333333
+          }
+        ],
+        "rngDraw": 0.689774910919
+      }
+    },
+    {
+      "name": "sample-topk-clamped-seed5",
+      "logits": [
+        0,
+        0,
+        0
+      ],
+      "options": {
+        "strategy": "sample",
+        "topK": 99,
+        "seed": 5
+      },
+      "expected": {
+        "tokenId": 2,
+        "probability": 0.333333333333,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 0.3333333333333333
+          },
+          {
+            "id": 1,
+            "probability": 0.3333333333333333
+          },
+          {
+            "id": 2,
+            "probability": 0.3333333333333333
+          }
+        ],
+        "rngDraw": 0.689774910919
+      }
+    },
+    {
+      "name": "sample-temp0.5-sharpens-seed17",
+      "logits": [
+        0,
+        2,
+        0
+      ],
+      "options": {
+        "strategy": "sample",
+        "temperature": 0.5,
+        "seed": 17
+      },
+      "expected": {
+        "tokenId": 1,
+        "probability": 0.964663155972,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 0.01766842201404805
+          },
+          {
+            "id": 1,
+            "probability": 0.9646631559719039
+          },
+          {
+            "id": 2,
+            "probability": 0.01766842201404805
+          }
+        ],
+        "rngDraw": 0.677150296047
+      }
+    },
+    {
+      "name": "sample-temp2-flattens-seed17",
+      "logits": [
+        0,
+        2,
+        0
+      ],
+      "options": {
+        "strategy": "sample",
+        "temperature": 2,
+        "seed": 17
+      },
+      "expected": {
+        "tokenId": 1,
+        "probability": 0.576116884766,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 0.21194155761708544
+          },
+          {
+            "id": 1,
+            "probability": 0.5761168847658291
+          },
+          {
+            "id": 2,
+            "probability": 0.21194155761708544
+          }
+        ],
+        "rngDraw": 0.677150296047
+      }
+    },
+    {
+      "name": "sample-topk-tie-seed2",
+      "logits": [
+        0,
+        0,
+        0
+      ],
+      "options": {
+        "strategy": "sample",
+        "topK": 2,
+        "seed": 2
+      },
+      "expected": {
+        "tokenId": 1,
+        "probability": 0.5,
+        "kept": [
+          {
+            "id": 0,
+            "probability": 0.5
+          },
+          {
+            "id": 1,
+            "probability": 0.5
+          }
+        ],
+        "rngDraw": 0.734250944341
+      }
+    }
+  ]
+}

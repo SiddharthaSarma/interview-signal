@@ -4,6 +4,8 @@ A practical review of the mechanics interviewers actually probe: tensor shapes, 
 
 > **Interview reality:** You rarely need to derive every gradient on a whiteboard. You do need to explain what each component does, predict common failure modes, and debug training systematically instead of randomly changing knobs.
 
+> **Read alongside:** [Mathematics, Probability & Statistics for ML](ai-math-foundations.md) covers the Jacobians, covariance/SVD, and numerical-stability derivations behind backprop and attention; [Pretraining, Scaling & Distributed Training](ai-pretraining-distributed-training.md) extends the GPU-memory and batch-size basics into full training runs.
+
 ---
 
 ## Table of Contents
@@ -59,7 +61,7 @@ The training loop has four distinct jobs:
 3. **Backward pass:** apply the chain rule in reverse to compute `∂loss/∂parameter` for every trainable parameter.
 4. **Optimizer step:** update parameters using those gradients.
 
-**Backpropagation does not update weights.** It only computes gradients; the optimizer updates weights. This separation matters for gradient accumulation and clipping.
+**Backpropagation does not update weights.** It only computes gradients; the optimizer updates weights. This separation matters for gradient accumulation and clipping. For the Jacobian/chain-rule view and a hand-checkable logistic update, see [Mathematics, Probability & Statistics for ML](ai-math-foundations.md).
 
 Canonical PyTorch-style loop:
 
@@ -231,6 +233,8 @@ Key distinctions:
 
 Attention lets each position pull information from other positions instead of relying on one fixed summary of the input. For each token, the model weighs the relevance of other tokens and averages their information—so in "the cat sat on the mat because it was soft," "it" can draw heavily on "mat."
 
+Attention and the Transformer block below are the canonical mechanics reference for this library; [LLM Fundamentals](ai-llm-fundamentals.md) keeps only a decoder-specific recap and adds tokenization, training, decoding, and evaluation.
+
 Attention computes a weighted average of value vectors, where weights depend on query-key similarity:
 
 `Attention(Q, K, V) = softmax(QKᵀ / √d_k) V`
@@ -238,7 +242,7 @@ Attention computes a weighted average of value vectors, where weights depend on 
 - **Query:** what this position is looking for.
 - **Key:** what each position offers for matching.
 - **Value:** the information passed along if attended to.
-- **Scaling by `√d_k`:** dot products grow with dimension; scaling keeps softmax out of saturated regions with tiny gradients.
+- **Scaling by `√d_k`:** dot products grow with dimension; scaling keeps softmax out of saturated regions with tiny gradients. The variance argument (dot-product variance grows with `d_k`, so `1/√d_k` restores unit variance) and a saturated-softmax numeric example are in [Mathematics, Probability & Statistics for ML](ai-math-foundations.md).
 
 ```python
 # Conceptual scaled dot-product attention (PyTorch-style)
@@ -299,7 +303,7 @@ Practical recipe:
 
 ## GPU Memory and Batch Size Basics
 
-GPU memory is the finite workspace that holds model weights, gradients, optimizer state, and intermediate activations. If a batch does not fit, training fails even when the GPU is fast; that is why batch size, sequence length, and model size are memory decisions as much as accuracy decisions.
+GPU memory is the finite workspace that holds model weights, gradients, optimizer state, and intermediate activations. If a batch does not fit, training fails even when the GPU is fast; that is why batch size, sequence length, and model size are memory decisions as much as accuracy decisions. For full training memory, parallelism, checkpointing, and measured throughput, see [Pretraining, Scaling & Distributed Training](ai-pretraining-distributed-training.md).
 
 GPUs accelerate large parallel tensor operations. They help least when work is dominated by tiny operations, Python overhead, or host-to-device transfers.
 
@@ -384,3 +388,4 @@ Follow a disciplined order instead of random hyperparameter search:
 - [ ] I can list what consumes GPU memory and trade batch size, accumulation, precision, and checkpointing.
 - [ ] I can diagnose vanishing/exploding gradients and use clipping, normalization, residuals, and initialization.
 - [ ] I always overfit one small batch first, inspect decoded data, and read train/validation curves before tuning.
+- [ ] I can explain the `1/√d_k` variance argument and derive the softmax-cross-entropy gradient as `p − y` ([Mathematics, Probability & Statistics for ML](ai-math-foundations.md)).

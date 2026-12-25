@@ -1,0 +1,15 @@
+{
+  "simulated": true,
+  "note": "Report definitions and simulated step timings for build_report. The clock is simulated and only advances when a tool step advances it.",
+  "reports": {
+    "RPT-1": {
+      "report_id": "RPT-1",
+      "title": "Open tickets by priority",
+      "steps": [
+        { "advanceMs": 40, "progress": 1, "total": 3, "message": "loading tickets" },
+        { "advanceMs": 40, "progress": 2, "total": 3, "message": "grouping by priority" },
+        { "advanceMs": 40, "progress": 3, "total": 3, "message": "rendering rows" }
+      ]
+    }
+  }
+}

@@ -4,14 +4,24 @@
  * AI interview markdown notes. No external dependencies.
  *
  * Sources (curated raw notes kept under scripts/sources/):
- *   1. scripts/sources/ai-interview-questions.md            -> 45 Qs + 3 design prompts
- *   2. scripts/sources/ai-production-interview-questions.md -> 25 constrained scenarios
+ *   1. scripts/sources/ai-interview-questions.md            -> 55 Qs + 7 design prompts
+ *   2. scripts/sources/ai-production-interview-questions.md -> 28 constrained scenarios
+ *
+ * Taxonomy (RP-02): every extracted question carries a domain, format, L1-L4
+ * rubric level and role list. New raw-bank questions declare these with the
+ * optional **Domain:** / **Format:** / **Roles:** / **Family:** / **Variant of:**
+ * fields; legacy questions derive the same metadata from their section and
+ * Tags label. The shared rubric and mapping rules live in
+ * docs/ai-question-taxonomy.md and are enforced here and in validate-content.mjs.
  *
  * The primary bank's "How to Use", "Abbreviations", "Questions to Ask the
  * Interviewer", "Red-Flag Answers", and "Final Checklist" sections are not
  * questions and are intentionally skipped. The production bank's two design
  * rounds, rubric, checklist, and reading list are also not in the per-question
  * shape and are skipped (they are reference/design material, not Q+A records).
+ * Track 6 of the production bank adds timed staff scenario records (Q26-Q28);
+ * the two reference design rounds remain prose and are intentionally not
+ * extracted.
  *
  * Usage: node scripts/extract-questions.mjs
  * Output: src/content/questions.generated.json -> { "questions": [Question, ...] }
@@ -31,7 +41,7 @@ const SOURCES = [
     sourceTopicId: 'ai-interview-questions',
     idPrefix: 'ai-bank',
     style: 'primary',
-    expectedQuestions: 48, // Q1-Q45 plus Prompt 1-Prompt 3
+    expectedQuestions: 62, // Q1-Q55 plus Prompt 1-Prompt 7
   },
   {
     key: 'production',
@@ -40,11 +50,116 @@ const SOURCES = [
     sourceTopicId: 'ai-production-questions', // matching topic id in src/data/topics.ts
     idPrefix: 'ai-production',
     style: 'production',
-    expectedQuestions: 25, // Q1-Q25
+    expectedQuestions: 28, // Q1-Q25 plus Track 6 staff scenarios Q26-Q28
   },
 ];
 
 const DIFFICULTIES = new Set(['Core', 'Senior', 'Staff']);
+
+// Shared four-axis taxonomy (keep in step with src/studio/types.ts,
+// src/studio/content.ts, scripts/validate-content.mjs and
+// docs/ai-question-taxonomy.md).
+const DOMAINS = new Set([
+  'ml-data-stats',
+  'dl-llm-foundations',
+  'prompting-tools',
+  'retrieval-rag',
+  'agents-harness',
+  'evaluation-experiments',
+  'production-security-cost',
+  'ml-ai-system-design',
+  'inference',
+  'behavioral-leadership',
+]);
+const FORMATS = new Set([
+  'explain',
+  'derive',
+  'code',
+  'trace-debug',
+  'incident',
+  'design',
+  'hands-on-lab',
+  'project-deep-dive',
+  'behavioral',
+]);
+const LEVELS = new Set(['L1', 'L2', 'L3', 'L4']);
+const ROLES = new Set([
+  'ml-engineer',
+  'ai-engineer',
+  'applied-scientist',
+  'fullstack-ai',
+  'inference-platform',
+  'leadership',
+  'research',
+]);
+
+// Sections/tracks that existed before RP-02 carry no **Domain:** field; their
+// domain is derived from where the question lives in the raw bank. New sections
+// (e.g. production Track 6) must declare **Domain:** explicitly.
+const SECTION_DOMAINS = {
+  'ML Fundamentals': 'ml-data-stats',
+  'Deep Learning': 'dl-llm-foundations',
+  'LLM Fundamentals': 'dl-llm-foundations',
+  'Prompting and Tool Use': 'prompting-tools',
+  RAG: 'retrieval-rag',
+  'Agents and Workflows': 'agents-harness',
+  'Agent Harness': 'agents-harness',
+  'LangChain and LangGraph': 'agents-harness',
+  'Fine-Tuning': 'dl-llm-foundations',
+  Evaluation: 'evaluation-experiments',
+  'AI System Design': 'ml-ai-system-design',
+  'MLOps and Production': 'production-security-cost',
+  'Safety, Privacy, and Reliability': 'production-security-cost',
+  'Behavioral and Project Deep Dives': 'behavioral-leadership',
+  'Track 1: Reliability, Latency, and Scale': 'production-security-cost',
+  'Track 2: Cost, Capacity, and Inference Economics': 'inference',
+  'Track 3: Deployment, Upgrades, and Rollback': 'production-security-cost',
+  'Track 4: Observability and Incident Response': 'production-security-cost',
+  'Track 5: Security, Privacy, and Governance': 'production-security-cost',
+};
+
+// Default role lists per domain for legacy questions that carry no **Roles:**.
+const DOMAIN_ROLES = {
+  'ml-data-stats': ['ml-engineer', 'applied-scientist'],
+  'dl-llm-foundations': ['ml-engineer', 'ai-engineer', 'applied-scientist'],
+  'prompting-tools': ['ai-engineer', 'fullstack-ai'],
+  'retrieval-rag': ['ai-engineer', 'fullstack-ai', 'ml-engineer'],
+  'agents-harness': ['ai-engineer', 'fullstack-ai'],
+  'evaluation-experiments': ['applied-scientist', 'ml-engineer', 'ai-engineer'],
+  'production-security-cost': ['ai-engineer', 'ml-engineer', 'fullstack-ai', 'inference-platform'],
+  'ml-ai-system-design': ['ai-engineer', 'ml-engineer', 'fullstack-ai'],
+  inference: ['inference-platform', 'ml-engineer', 'ai-engineer'],
+  'behavioral-leadership': ['leadership'],
+};
+
+// Formats whose Senior prompts demonstrate independent ownership (L3) rather
+// than bounded implementation/diagnosis (L2), and whose Senior/Staff prompts
+// demonstrate cross-team leadership (L4) rather than the L3 bridge.
+const SENIOR_L3_FORMATS = new Set(['design', 'incident', 'project-deep-dive', 'hands-on-lab', 'behavioral']);
+const SENIOR_STAFF_L4_FORMATS = new Set(['design', 'behavioral', 'project-deep-dive', 'hands-on-lab']);
+
+/**
+ * Shared L1-L4 rubric mapping. The same rules are applied to both banks and
+ * validated again in scripts/validate-content.mjs:
+ *   Core            -> L1 (fundamentals, identical meaning in both banks)
+ *   Core/Senior     -> L2 (bridge: fundamentals with production exposure)
+ *   Senior          -> L2 (explain/derive/code/trace-debug) or L3 (owns a
+ *                      scenario, incident, design, behavioral or project story)
+ *   Senior/Staff    -> L3 (implementation/diagnosis bridge) or L4 (design,
+ *                      behavioral or project story evidence at staff scope)
+ *   Staff           -> L4 (leads across teams)
+ * The legacy `difficulty` value remains the highest label named; the mapped
+ * rubric level is emitted separately as `level`.
+ */
+function deriveLevel(levelLabel, format, ctx = 'question') {
+  if (!LEVEL_LABEL_RE.test(levelLabel)) fail(`${ctx}: cannot map level label "${levelLabel}"`);
+  if (levelLabel === 'Core') return 'L1';
+  if (levelLabel === 'Core/Senior') return 'L2';
+  if (levelLabel === 'Senior') return SENIOR_L3_FORMATS.has(format) ? 'L3' : 'L2';
+  if (levelLabel === 'Senior/Staff') return SENIOR_STAFF_L4_FORMATS.has(format) ? 'L4' : 'L3';
+  if (levelLabel === 'Staff') return 'L4';
+  fail(`${ctx}: cannot map level label "${levelLabel}"`);
+}
 
 function fail(message) {
   throw new Error(message);
@@ -72,12 +187,50 @@ function unescapeMarkdown(text) {
   return text.replace(/\\([!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~])/g, '$1');
 }
 
-/** Text of a labeled field joined from its inline remainder and continuation lines. */
+/**
+ * Text of a labeled field joined from its inline remainder and continuation
+ * lines. Prose lines become paragraphs separated by a blank line; fenced code
+ * blocks (for coding questions in `Model answer`) keep their raw line breaks and
+ * indentation so the code stays runnable-looking when rendered by marked.
+ */
 function fieldText(field) {
-  return [field.inline, ...field.lines]
-    .map((part) => part.trim())
-    .filter(Boolean)
-    .join('\n\n');
+  const parts = [field.inline, ...field.lines];
+  const chunks = [];
+  let prose = [];
+  let code = [];
+  let inCode = false;
+
+  const flushProse = () => {
+    if (prose.length > 0) chunks.push(prose.join('\n\n'));
+    prose = [];
+  };
+  const flushCode = () => {
+    if (code.length > 0) chunks.push(code.join('\n'));
+    code = [];
+  };
+
+  for (const raw of parts) {
+    const trimmed = raw.trim();
+    if (!inCode) {
+      if (trimmed.startsWith('```')) {
+        flushProse();
+        inCode = true;
+        code.push(raw);
+        continue;
+      }
+      if (trimmed) prose.push(trimmed);
+      continue;
+    }
+    code.push(raw);
+    if (trimmed.startsWith('```')) {
+      flushCode();
+      inCode = false;
+    }
+  }
+  if (inCode) fail(`unbalanced code fence in field "**${field.label}:**"`);
+  flushProse();
+  flushCode();
+  return chunks.join('\n\n');
 }
 
 /** Normalize prose: unwrap outer quotes and remove markdown escapes. */
@@ -129,6 +282,10 @@ const TEXT_SUPPORT_LABELS = new Set([
 
 const TESTING_LABELS = new Set(['What they are testing', 'What you are testing']);
 
+// Optional RP-02 taxonomy fields. They live in the raw bank (source of truth)
+// next to **Tags:**; absent fields are derived by the rules above.
+const META_LABELS = new Set(['Domain', 'Format', 'Roles', 'Family', 'Variant of']);
+
 const ALLOWED_LABELS = new Set([
   'Tags',
   'Scenario',
@@ -143,6 +300,7 @@ const ALLOWED_LABELS = new Set([
   ...LIST_SUPPORT_LABELS,
   ...TEXT_SUPPORT_LABELS,
   ...TESTING_LABELS,
+  ...META_LABELS,
 ]);
 
 /**
@@ -185,6 +343,72 @@ function requireField(byBase, base, ctx) {
   const field = byBase.get(base);
   if (!field) fail(`${ctx}: missing required field "**${base}:**"`);
   return field;
+}
+
+// ---------------------------------------------------------------------------
+// Taxonomy metadata parsing (RP-02)
+// ---------------------------------------------------------------------------
+
+const KEBAB_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const LEVEL_LABEL_RE = /^(?:Core|Senior|Staff)(?:\/(?:Core|Senior|Staff))?$/;
+
+/** Read the optional explicit taxonomy fields; typoed values fail loudly. */
+function parseMetadata(byBase, ctx) {
+  const meta = {};
+
+  const single = (base, allowed, key) => {
+    const field = byBase.get(base);
+    if (!field) return;
+    const value = oneLine(fieldText(field));
+    if (!value) fail(`${ctx}: "**${base}:**" must not be empty`);
+    if (allowed && !allowed(value)) fail(`${ctx}: invalid ${key} "${value}"`);
+    meta[key] = value;
+  };
+
+  single('Domain', (value) => DOMAINS.has(value), 'domain');
+  single('Format', (value) => FORMATS.has(value), 'format');
+  single('Family', (value) => KEBAB_RE.test(value), 'familyId');
+  single('Variant of', (value) => KEBAB_RE.test(value), 'variantOf');
+
+  const rolesField = byBase.get('Roles');
+  if (rolesField) {
+    const parts = oneLine(fieldText(rolesField))
+      .split(/\s*,\s*/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length === 0) fail(`${ctx}: "**Roles:**" must list at least one role`);
+    for (const role of parts) {
+      if (!ROLES.has(role)) fail(`${ctx}: unknown role "${role}" in "**Roles:**"`);
+    }
+    if (new Set(parts).size !== parts.length) fail(`${ctx}: duplicate role in "**Roles:**"`);
+    meta.roles = parts;
+  }
+
+  if (meta.variantOf && !meta.familyId) {
+    fail(`${ctx}: "**Variant of:**" requires a "**Family:**" field`);
+  }
+  return meta;
+}
+
+function deriveDomain(meta, section, ctx) {
+  if (meta.domain) return meta.domain;
+  const domain = SECTION_DOMAINS[section];
+  if (!domain) {
+    fail(`${ctx}: no "**Domain:**" field and section "${section}" has no default domain`);
+  }
+  return domain;
+}
+
+function deriveFormat(meta, kind, section) {
+  if (meta.format) return meta.format;
+  if (kind === 'prompt') return 'design';
+  if (section === 'AI System Design') return 'design';
+  if (section === 'Behavioral and Project Deep Dives') return 'behavioral';
+  return 'explain';
+}
+
+function deriveRoles(meta, domain) {
+  return meta.roles ?? [...DOMAIN_ROLES[domain]];
 }
 
 // ---------------------------------------------------------------------------
@@ -340,7 +564,26 @@ function parseRelatedReading(raw, ctx) {
 
 const BASE_KEYS = ['Tags', 'Related reading'];
 
-function toQuestion({ id, title, source, section, meta, prompt, answer, deeper, followUps, redFlags, relatedReading }) {
+function toQuestion({
+  id,
+  title,
+  source,
+  section,
+  kind,
+  ctx,
+  meta,
+  metaOverrides,
+  prompt,
+  answer,
+  deeper,
+  followUps,
+  redFlags,
+  relatedReading,
+}) {
+  const format = deriveFormat(metaOverrides, kind, section);
+  const domain = deriveDomain(metaOverrides, section, ctx);
+  const level = deriveLevel(meta.difficultyLabel, format, ctx);
+  const roles = deriveRoles(metaOverrides, domain);
   const question = {
     id,
     title,
@@ -351,6 +594,9 @@ function toQuestion({ id, title, source, section, meta, prompt, answer, deeper, 
     minutesLabel: meta.minutesLabel,
   };
   if (meta.difficultyLabel !== meta.difficulty) question.difficultyLabel = meta.difficultyLabel;
+  Object.assign(question, { domain, format, level, roles });
+  if (metaOverrides.familyId) question.familyId = metaOverrides.familyId;
+  if (metaOverrides.variantOf) question.variantOf = metaOverrides.variantOf;
   Object.assign(question, {
     source: source.source,
     sourceTopicId: source.sourceTopicId,
@@ -379,6 +625,7 @@ function buildPrimary(block, parsed, ctx, source, id) {
   const title = cleanProse(parsed.rawTitle);
   const meta = parseTags(fieldText(requireField(byBase, 'Tags', ctx)), ctx);
   const relatedReading = parseRelatedReading(fieldText(requireField(byBase, 'Related reading', ctx)), ctx);
+  const metaOverrides = parseMetadata(byBase, ctx);
 
   let prompt;
   let answer;
@@ -386,6 +633,7 @@ function buildPrimary(block, parsed, ctx, source, id) {
   let redFlags = [];
   const deeper = [];
   const consumed = new Set(BASE_KEYS);
+  for (const base of META_LABELS) if (byBase.has(base)) consumed.add(base);
 
   const interviewer = byBase.get('Interviewer prompt');
   const blueprint = byBase.get('Answer blueprint');
@@ -459,7 +707,22 @@ function buildPrimary(block, parsed, ctx, source, id) {
     if (!consumed.has(field.base)) fail(`${ctx}: field "**${field.label}:**" was not mapped into the output`);
   }
 
-  return toQuestion({ id, title, source, section: block.h2, meta, prompt, answer, deeper, followUps, redFlags, relatedReading });
+  return toQuestion({
+    id,
+    title,
+    source,
+    section: block.h2,
+    kind: parsed.kind,
+    ctx,
+    meta,
+    metaOverrides,
+    prompt,
+    answer,
+    deeper,
+    followUps,
+    redFlags,
+    relatedReading,
+  });
 }
 
 /**
@@ -475,7 +738,8 @@ function buildProduction(block, parsed, ctx, source, id) {
   const title = cleanProse(parsed.rawTitle);
   const meta = parseTags(fieldText(requireField(byBase, 'Tags', ctx)), ctx);
   const relatedReading = parseRelatedReading(fieldText(requireField(byBase, 'Related reading', ctx)), ctx);
-  const consumed = new Set([...BASE_KEYS, 'Scenario', 'Strong answer', 'Follow-up twists', 'Red flags']);
+  const metaOverrides = parseMetadata(byBase, ctx);
+  const consumed = new Set([...BASE_KEYS, 'Scenario', 'Strong answer', 'Follow-up twists', 'Red flags', ...META_LABELS]);
 
   const prompt = cleanProse(fieldText(requireField(byBase, 'Scenario', ctx)));
   const strongAnswer = collectList(requireField(byBase, 'Strong answer', ctx), `${ctx} [Strong answer]`);
@@ -494,7 +758,22 @@ function buildProduction(block, parsed, ctx, source, id) {
     if (!consumed.has(field.base)) fail(`${ctx}: field "**${field.label}:**" was not mapped into the output`);
   }
 
-  return toQuestion({ id, title, source, section: block.h2, meta, prompt, answer, deeper, followUps, redFlags, relatedReading });
+  return toQuestion({
+    id,
+    title,
+    source,
+    section: block.h2,
+    kind: parsed.kind,
+    ctx,
+    meta,
+    metaOverrides,
+    prompt,
+    answer,
+    deeper,
+    followUps,
+    redFlags,
+    relatedReading,
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -576,12 +855,33 @@ function checkQuestion(q) {
   assert(!LABEL_RESIDUE_RE.test(q.answer), `${where}: answer contains a leftover field label`);
   assert(!/^\*\*Tags:\*\*/.test(q.answer), `${where}: answer contains a leftover Tags label`);
   assert(!HEADING_RESIDUE_RE.test(q.prompt) && !HEADING_RESIDUE_RE.test(q.answer), `${where}: heading markup in prompt/answer`);
+  const fences = (q.answer.match(/^```/gm) ?? []).length;
+  assert(fences % 2 === 0, `${where}: unbalanced code fence in answer`);
 
   assert(Array.isArray(q.tags) && q.tags.length > 0, `${where}: tags must be a non-empty array`);
   assert(q.tags.every((tag) => typeof tag === 'string' && tag.trim().length > 0), `${where}: tags must be non-empty strings`);
   assert(DIFFICULTIES.has(q.difficulty), `${where}: difficulty must be Core | Senior | Staff, got ${q.difficulty}`);
   if (q.difficultyLabel !== undefined) {
     assert(/^(?:Core|Senior|Staff)(?:\/(?:Core|Senior|Staff))?$/.test(q.difficultyLabel), `${where}: bad difficultyLabel`);
+  }
+  assert(DOMAINS.has(q.domain), `${where}: domain must be one of ${[...DOMAINS].join(', ')}, got ${q.domain}`);
+  assert(FORMATS.has(q.format), `${where}: format must be one of ${[...FORMATS].join(', ')}, got ${q.format}`);
+  assert(Array.isArray(q.roles) && q.roles.length > 0, `${where}: roles must be a non-empty array`);
+  assert(
+    q.roles.every((role) => typeof role === 'string' && ROLES.has(role)),
+    `${where}: roles must be known role ids (${[...ROLES].join(', ')})`,
+  );
+  assert(new Set(q.roles).size === q.roles.length, `${where}: roles must not repeat`);
+  const expectedLevel = deriveLevel(q.difficultyLabel ?? q.difficulty, q.format, where);
+  assert(q.level === expectedLevel, `${where}: level ${q.level} does not match the shared rubric mapping (expected ${expectedLevel})`);
+  assert(LEVELS.has(q.level), `${where}: level must be L1 | L2 | L3 | L4`);
+  if (q.familyId !== undefined) {
+    assert(typeof q.familyId === 'string' && KEBAB_RE.test(q.familyId), `${where}: familyId must be kebab-case`);
+  }
+  if (q.variantOf !== undefined) {
+    assert(typeof q.variantOf === 'string' && KEBAB_RE.test(q.variantOf), `${where}: variantOf must be a question id`);
+    assert(q.familyId !== undefined, `${where}: variantOf requires familyId`);
+    assert(q.variantOf !== q.id, `${where}: variantOf must not point at itself`);
   }
   assert(Number.isInteger(q.minutes) && q.minutes > 0, `${where}: minutes must be a positive integer`);
   if (q.minutesLabel !== undefined) {
@@ -620,7 +920,13 @@ function summarize(questions, source) {
   for (const q of questions) sections.set(q.section, (sections.get(q.section) ?? 0) + 1);
   const levels = new Map();
   for (const q of questions) levels.set(q.difficultyLabel ?? q.difficulty, (levels.get(q.difficultyLabel ?? q.difficulty) ?? 0) + 1);
-  return { sections, levels };
+  const rubric = new Map();
+  for (const q of questions) rubric.set(q.level, (rubric.get(q.level) ?? 0) + 1);
+  const formats = new Map();
+  for (const q of questions) formats.set(q.format, (formats.get(q.format) ?? 0) + 1);
+  const domains = new Map();
+  for (const q of questions) domains.set(q.domain, (domains.get(q.domain) ?? 0) + 1);
+  return { sections, levels, rubric, formats, domains };
 }
 
 // ---------------------------------------------------------------------------
@@ -644,6 +950,38 @@ function main() {
     checkQuestion(q);
   }
 
+  // Family invariants: every family has exactly one canonical question (no
+  // variantOf); every variant points at that canonical question in the same
+  // family. A familyId with no variant is allowed (it is simply a singleton).
+  const questionById = new Map(questions.map((q) => [q.id, q]));
+  const canonicals = new Map();
+  for (const q of questions) {
+    if (q.familyId === undefined) continue;
+    if (q.variantOf === undefined) {
+      canonicals.set(q.familyId, [...(canonicals.get(q.familyId) ?? []), q.id]);
+      continue;
+    }
+    const base = questionById.get(q.variantOf);
+    if (!base) fail(`question ${q.id}: variantOf "${q.variantOf}" does not name a question in the bank`);
+    if (base.familyId !== q.familyId) {
+      fail(`question ${q.id}: family "${q.familyId}" does not match variantOf "${q.variantOf}" (family "${base.familyId}")`);
+    }
+    if (base.variantOf !== undefined) {
+      fail(`question ${q.id}: variantOf "${q.variantOf}" is itself a variant; point at the family's canonical question`);
+    }
+  }
+  for (const [familyId, ids] of canonicals) {
+    if (ids.length !== 1) {
+      fail(`family "${familyId}": expected exactly one canonical question (without **Variant of:**), found ${ids.length}: ${ids.join(', ')}`);
+    }
+  }
+  for (const [familyId, ids] of canonicals) {
+    if (ids.length === 1 && !questions.some((q) => q.familyId === familyId && q.variantOf !== undefined)) {
+      // Singleton families are legal but should be intentional; surface them in the summary.
+      console.log(`Note: family "${familyId}" currently has only its canonical question ${ids[0]}.`);
+    }
+  }
+
   const doc = { questions };
   mkdirSync(dirname(OUTPUT), { recursive: true });
   writeFileSync(OUTPUT, `${JSON.stringify(doc, null, 2)}\n`, 'utf8');
@@ -654,7 +992,15 @@ function main() {
     for (const [section, count] of summary.sections) console.log(`  ${String(count).padStart(2)}  ${section}`);
     const levels = [...summary.levels.entries()].map(([level, count]) => `${level} ${count}`).join(', ');
     console.log(`  levels: ${levels}`);
+    const rubric = [...summary.rubric.entries()].map(([level, count]) => `${level} ${count}`).join(', ');
+    console.log(`  rubric: ${rubric}`);
+    const formats = [...summary.formats.entries()].map(([format, count]) => `${format} ${count}`).join(', ');
+    console.log(`  formats: ${formats}`);
+    const domains = [...summary.domains.entries()].map(([domain, count]) => `${domain} ${count}`).join(', ');
+    console.log(`  domains: ${domains}`);
   }
+  const familyIds = new Set(questions.map((q) => q.familyId).filter(Boolean));
+  console.log(`\nFamilies: ${familyIds.size} (${[...familyIds].sort().join(', ')})`);
 }
 
 try {

@@ -15,11 +15,12 @@ It extends the request-to-token view from [Life of an LLM Call](ai-inference-lif
 7. [Prefill and decode behave differently](#prefill-and-decode-behave-differently)
 8. [Worked example 70B dense versus a 400B-class MoE](#worked-example-70b-dense-versus-a-400b-class-moe)
 9. [Dense versus MoE quality and total cost of ownership](#dense-versus-moe-quality-and-total-cost-of-ownership)
-10. [Serving frameworks and benchmark guardrails](#serving-frameworks-and-benchmark-guardrails)
+10. [Benchmark guardrails](#benchmark-guardrails)
 11. [Failure modes and anti-patterns](#failure-modes-and-anti-patterns)
 12. [Lab and diagnostic checklist](#lab-and-diagnostic-checklist)
 13. [Practice questions](#practice-questions)
-14. [Sources and further reading](#sources-and-further-reading)
+14. [Optional appendix: Serving-framework support (snapshot checked 24 December 2026)](#optional-appendix-serving-framework-support-snapshot-checked-24-december-2026)
+15. [Sources and further reading](#sources-and-further-reading)
 
 ---
 
@@ -80,13 +81,13 @@ Routing is learned and dynamic: each token's hidden state is scored, the top-*k*
 
 At serving time the learned router and bias are fixed; balance losses are not running. Skew comes from traffic and batches: domain-specialized prompts (code, math, legal, multilingual) favor different experts, shared prefixes or retrieved documents pull batches toward particular experts, and few tokens per batch raise variance. A hot expert's GPU becomes the straggler; with fixed capacity it may also drop tokens. Tail latency is harder to control than average throughput.
 
-Engines respond with **expert-parallel load balancers (EPLB) and redundant experts**. vLLM's documentation at the time of writing describes an EPLB that collects load statistics every forward pass and periodically rebalances experts, with redundant replicas supported. SGLang's docs describe integrating DeepSeek's EPLB: it analyzes activation statistics and places or replicates experts to reduce GPU-utilization variance, recommending larger batches and periodic rebalancing (their example cites every 1000 requests). DeepSeek-V3 reports duplicating high-load experts and adjusting periodically: 32 redundant experts for prefill, and at decode 64 of 320 GPUs host redundant and shared experts. DeepEP exposes primitives for dynamic redundant experts. These cost replica memory, weight movement, and routing state.
+Engines respond with **expert-parallel load balancers (EPLB) and redundant experts**. vLLM's documentation as of 24 December 2026 describes an EPLB that collects load statistics every forward pass and periodically rebalances experts, with redundant replicas supported. SGLang's docs describe integrating DeepSeek's EPLB: it analyzes activation statistics and places or replicates experts to reduce GPU-utilization variance, recommending larger batches and periodic rebalancing (their example cites every 1000 requests). DeepSeek-V3 reports duplicating high-load experts and adjusting periodically: 32 redundant experts for prefill, and at decode 64 of 320 GPUs host redundant and shared experts. DeepEP exposes primitives for dynamic redundant experts. These cost replica memory, weight movement, and routing state.
 
 Instrument per layer: tokens per expert, max/mean, coefficient of variation, zero-token experts, dropped tokens where applicable, and straggler time. Watch workload drift; EPLB fixes placement, not a systematically skewed router, and ad-hoc routing changes alter outputs. See [Scheduling, Batching and Concurrency](ai-inference-scheduling-concurrency.md).
 
 ## Grouped GEMM shared experts and fine-grained experts
 
-After routing, each expert multiplies its assigned tokens by its own weights. Token counts per expert vary by step and layer — dozens, hundreds, or zero. One small GEMM per expert wastes launch time and occupancy; padding every expert to fixed capacity computes zeros and inflates memory. **Grouped GEMM** kernels batch expert matrix multiplies into a few launches with variable-sized token groups: gather tokens by expert, run grouped multiplies on contiguous per-expert segments, then scatter or combine results. Prefill often uses a **contiguous packed layout**; decode uses a padded **masked layout** mapping each token to its top-*k* expert slots. SGLang's expert-parallelism docs at the time of writing list runner backends such as Triton, DeepGEMM (contiguous for prefill, masked for decode), CUTLASS, and FlashInfer with TensorRT-LLM. Kernel choice matters as much as model choice ([Kernel Engineering and Quantization](ai-inference-kernels-quantization.md)).
+After routing, each expert multiplies its assigned tokens by its own weights. Token counts per expert vary by step and layer — dozens, hundreds, or zero. One small GEMM per expert wastes launch time and occupancy; padding every expert to fixed capacity computes zeros and inflates memory. **Grouped GEMM** kernels batch expert matrix multiplies into a few launches with variable-sized token groups: gather tokens by expert, run grouped multiplies on contiguous per-expert segments, then scatter or combine results. Prefill often uses a **contiguous packed layout**; decode uses a padded **masked layout** mapping each token to its top-*k* expert slots. SGLang's expert-parallelism docs as of 24 December 2026 list runner backends such as Triton, DeepGEMM (contiguous for prefill, masked for decode), CUTLASS, and FlashInfer with TensorRT-LLM. Kernel choice matters as much as model choice ([Kernel Engineering and Quantization](ai-inference-kernels-quantization.md)).
 
 **Shared experts** are always-active FFNs. DeepSeekMoE isolates them to absorb common knowledge and reduce redundancy among routed experts; DeepSeek-V3 uses one shared expert per MoE layer beside 256 routed experts. They consume resident HBM and always-on FLOPs, run as ordinary dense GEMMs, and can sometimes overlap with routed-expert communication: SGLang's docs describe overlapping shared experts with DeepEP's combine operation.
 
@@ -110,7 +111,7 @@ sequenceDiagram
 
 **Traffic, illustratively.** A DeepSeek-V3-style layer (hidden 7168, top-8 routed experts, BF16 payload) moves `8 × 7168 × 2 bytes = 112 KiB` per token per layer, before metadata, padding, shared, or attention traffic. Across 58 MoE layers (61 minus the first three dense FFNs), an 8K-token prefill dispatches about 0.94 GB per layer one way — roughly 54 GB each way for dispatch and combine, order 109 GB per batch. With 128 token-rows per decode step, dispatch is about 14 MB per layer one way, or roughly 1.7 GB per step across 58 layers both ways. These are illustrative payload floors; FP8 dispatch shrinks bytes. Traffic scales with tokens, top-*k*, hidden size, and layers: prefill is volume-heavy; single-stream decode is latency-heavy because every layer pays two exchanges and synchronization.
 
-**Wide EP** spreads experts across GPUs and nodes, fitting all experts, giving each more tokens as concurrency rises, and raising aggregate HBM bandwidth. DeepSeek-V3's paper describes its deployment: prefill uses 32-way EP with 32 redundant experts (each GPU holds its original 8 experts plus one redundant), overlapping communication with computation; decode uses 40 nodes and 320 GPUs with EP320, one expert per GPU, 64 GPUs hosting redundant and shared experts, attention at TP4 with sequence parallelism and DP80, and point-to-point InfiniBand dispatch and combine using IBGDA. This is a paper-specific configuration, not a requirement for every MoE; it shows EP becoming a cluster-networking problem. DeepEP, DeepSeek's open-source library for this layer, describes at the time of writing high-throughput and low-latency all-to-all kernels for dispatch and combine, FP8 dispatch, NVLink exchange for redundant experts, and event hooks for communication–computation overlap. SGLang's docs describe DeepEP and Mooncake normal mode for prefill throughput and low-latency mode for decode latency and CUDA Graph compatibility, with automatic switching.
+**Wide EP** spreads experts across GPUs and nodes, fitting all experts, giving each more tokens as concurrency rises, and raising aggregate HBM bandwidth. DeepSeek-V3's paper describes its deployment: prefill uses 32-way EP with 32 redundant experts (each GPU holds its original 8 experts plus one redundant), overlapping communication with computation; decode uses 40 nodes and 320 GPUs with EP320, one expert per GPU, 64 GPUs hosting redundant and shared experts, attention at TP4 with sequence parallelism and DP80, and point-to-point InfiniBand dispatch and combine using IBGDA. This is a paper-specific configuration, not a requirement for every MoE; it shows EP becoming a cluster-networking problem. DeepEP, DeepSeek's open-source library for this layer, describes, as of 24 December 2026, high-throughput and low-latency all-to-all kernels for dispatch and combine, FP8 dispatch, NVLink exchange for redundant experts, and event hooks for communication–computation overlap. SGLang's docs describe DeepEP and Mooncake normal mode for prefill throughput and low-latency mode for decode latency and CUDA Graph compatibility, with automatic switching.
 
 Wide EP is not automatically faster. Cross-node hops are slower than NVLink, failure and straggler domains grow, and elastic scaling is coarse because expert groups move together. Small EP inside one NVLink domain keeps exchanges fast but may not fit total weights or give experts enough tokens. When experts do not fit in HBM, some engines page or offload expert weights from host memory; every routing miss becomes a host-to-device copy on the decode step — a capacity workaround, not a speedup. Match EP size to weight footprint, concurrency, and fabric; test hot-expert batches, not only uniform routing.
 
@@ -170,17 +171,9 @@ TCO is `(GPU count × $ per GPU-hour) ÷ quality-qualified goodput`, plus memory
 
 The hidden term is **utilization**. A 16-GPU EP deployment earns its compute advantage only with enough traffic and batch per expert to approach compute-bound operation; idle wide-EP HBM is expensive. Dense models replicate in small units, while wide-EP groups scale coarsely and share failure domains. Bursty traffic, cold start, tail overprovisioning, quantization and kernel support, debugging difficulty, and on-call expertise belong in the decision. [Optimization Playbook](ai-inference-optimization.md) and [Production System Design and Incidents](ai-inference-system-design.md) give decision frameworks; the latter's MoE case applies this lens.
 
-## Serving frameworks and benchmark guardrails
+## Benchmark guardrails
 
-The engine ecosystem moves quickly; verify model, precision, and topology support in the exact version you deploy. At the time of writing:
-
-- **vLLM** supports expert parallelism, typically alongside data parallelism: expert layers shard across all EP ranks, while attention replicates at TP=1 or shards when TP>1. Its deployment guide describes EP size as `TP × DP`, multi-node deployment with DeepEP, and an Expert Parallel Load Balancer with redundant replicas.
-- **SGLang** exposes all-to-all backends (DeepEP, Mooncake, NIXL, MORI, among others), runner backends (Triton, DeepGEMM, CUTLASS, FlashInfer with TensorRT-LLM), DeepEP normal versus low-latency modes, EPLB, shared-expert overlap, and prefill-decode disaggregation.
-- **DeepEP** provides high-throughput and low-latency EP dispatch and combine kernels, FP8 dispatch, redundant-expert weight exchange over NVLink, and explicit overlap hooks; its README lists NVIDIA Hopper or newer, NVLink intranode, and RDMA internode at the time of writing.
-
-Other engines such as TensorRT-LLM, TGI, and LMDeploy support MoE to varying degrees. Do not assume a checkpoint with a custom router, shared experts, fine-grained experts, or unusual quantization loads efficiently everywhere; check architecture support, backend selection, multi-node prerequisites, and known limitations.
-
-**Benchmark guardrails.** A credible comparison fixes model revisions and tokenizers, precision and quantization recipes, engine and kernel versions, hardware and network topology, and input/output length distributions. Then report:
+A credible comparison fixes model revisions and tokenizers, precision and quantization recipes, engine and kernel versions, hardware and network topology, and input/output length distributions. Then report:
 
 - **Latency and goodput under SLO:** TTFT and TPOT p50, p95, and p99 at target concurrency; SLO-satisfying requests or tasks per second and per GPU; the latency-versus-throughput curve, not one batch point.
 - **Time breakdown:** router, dispatch, expert GEMMs, combine, shared experts, attention, KV reads, and host synchronization. Overlap counts only when total time drops.
@@ -233,9 +226,19 @@ print(top_k * per_expert * layers / 1e9)      # 11.27 B in expert FFNs, active
 5. After domain fine-tuning, expert load skews in production. Why can training-time balancing fail to prevent this, and which serving controls would you try before retraining?
 6. A vendor calls a pruned, semi-structured sparse model "2× faster on paper." Design a fair evaluation against the dense baseline, including kernel, memory, quality, and TCO checks.
 
+## Optional appendix: Serving-framework support (snapshot checked 24 December 2026)
+
+**Optional reading.** The engine ecosystem moves quickly; this list is a point-in-time snapshot, not a compatibility guarantee. Verify model, precision, and topology support in the exact version you deploy. As of **24 December 2026**:
+
+- **vLLM** supports expert parallelism, typically alongside data parallelism: expert layers shard across all EP ranks, while attention replicates at TP=1 or shards when TP>1. Its deployment guide describes EP size as `TP × DP`, multi-node deployment with DeepEP, and an Expert Parallel Load Balancer with redundant replicas.
+- **SGLang** exposes all-to-all backends (DeepEP, Mooncake, NIXL, MORI, among others), runner backends (Triton, DeepGEMM, CUTLASS, FlashInfer with TensorRT-LLM), DeepEP normal versus low-latency modes, EPLB, shared-expert overlap, and prefill-decode disaggregation.
+- **DeepEP** provides high-throughput and low-latency EP dispatch and combine kernels, FP8 dispatch, redundant-expert weight exchange over NVLink, and explicit overlap hooks; its README lists NVIDIA Hopper or newer, NVLink intranode, and RDMA internode as of 24 December 2026.
+
+Other engines such as TensorRT-LLM, TGI, and LMDeploy support MoE to varying degrees. Do not assume a checkpoint with a custom router, shared experts, fine-grained experts, or unusual quantization loads efficiently everywhere; check architecture support, backend selection, multi-node prerequisites, and known limitations.
+
 ## Sources and further reading
 
-Sources were checked at the time of writing. Paper results reflect their authors' models, hardware, and evaluation setups; reported comparisons and deployment configurations are evidence to reproduce, not universal guarantees; serving docs change by release.
+Sources were checked on 24 December 2026. Paper results reflect their authors' models, hardware, and evaluation setups; reported comparisons and deployment configurations are evidence to reproduce, not universal guarantees; serving docs change by release.
 
 - [Switch Transformers](https://arxiv.org/abs/2101.03961) (Fedus et al.) — top-1 routing, expert capacity and overflow, token dropping, auxiliary load-balancing loss.
 - [Mixtral of Experts](https://arxiv.org/abs/2401.04088) (Jiang et al.) — eight FFN experts per layer, top-2 routing, roughly 47B total and 13B active, reported benchmark comparisons.

@@ -160,7 +160,7 @@ const StudioContent: React.FC = () => {
       );
       break;
     case 'notes':
-      // The full-notes layer works for every topic, including the 20 studio-backed ones.
+      // The full-notes layer works for every topic, including the 21 studio-backed ones.
       page = <ArchivePage topicId={route.topicId} />;
       break;
     default:

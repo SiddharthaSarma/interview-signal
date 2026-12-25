@@ -1,0 +1,24 @@
+Synthetic single-agent vs coordinated-agents experiment — SIMULATED, not a benchmark
+seed 20261224 | 20 tasks x 4 fields = 80 field verdicts (easy=56, hard=24; blind spots=23)
+Cost units are invented: 1 per 1k prompt tokens, 3 per 1k completion tokens. Latency is simulated, not measured.
+
+scenario                    verified  false_acc unverified  mean_cost  mean_tok  mean_calls  mean_ms  p95_ms
+single-agent                   50.0%      45.0%       5.0%      12.06     10280         8.9     5340    6000
+coordinated-independent        80.0%      10.0%      10.0%      14.38     11775        10.5     2113    3050
+coordinated-correlated         75.0%      15.0%      10.0%      14.25     11670        10.4     2050    3050
+coordinated-straggler          70.0%       5.0%      25.0%      12.87     10516         9.4     2240    3050
+coordinated-tight-budget       65.0%      10.0%      25.0%      13.75     11250        10.0     1800    1800
+
+Coordination events (per scenario):
+  single-agent: repairs=9, repairs_skipped_budget=0, join_timeouts=0, cancelled_subtasks=0
+  coordinated-independent: repairs=5, repairs_skipped_budget=0, join_timeouts=0, cancelled_subtasks=0
+  coordinated-correlated: repairs=4, repairs_skipped_budget=0, join_timeouts=0, cancelled_subtasks=0
+  coordinated-straggler: repairs=4, repairs_skipped_budget=0, join_timeouts=4, cancelled_subtasks=4
+  coordinated-tight-budget: repairs=0, repairs_skipped_budget=5, join_timeouts=0, cancelled_subtasks=0
+
+Stop reasons:
+  single-agent: verification_failed=1, verified=19
+  coordinated-independent: verification_failed=2, verified=18
+  coordinated-correlated: verification_failed=2, verified=18
+  coordinated-straggler: join_timeout=4, verification_failed=1, verified=15
+  coordinated-tight-budget: repair_budget_exhausted=5, verified=15

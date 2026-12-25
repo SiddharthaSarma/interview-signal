@@ -1,0 +1,402 @@
+{
+  "description": "Fixtures for src/batching.mjs. simpleTokenize is a teaching tokenizer, not a model tokenizer; token counts and batches are computed from it. tokenBatches never splits an item and rejects an item that alone exceeds maxTokens.",
+  "batches": [
+    {
+      "name": "final smaller batch",
+      "items": [
+        "a",
+        "b",
+        "c",
+        "d",
+        "e"
+      ],
+      "batchSize": 2,
+      "expected": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c",
+          "d"
+        ],
+        [
+          "e"
+        ]
+      ]
+    },
+    {
+      "name": "exact multiple",
+      "items": [
+        "a",
+        "b",
+        "c",
+        "d"
+      ],
+      "batchSize": 2,
+      "expected": [
+        [
+          "a",
+          "b"
+        ],
+        [
+          "c",
+          "d"
+        ]
+      ]
+    },
+    {
+      "name": "batch size one",
+      "items": [
+        "a",
+        "b",
+        "c"
+      ],
+      "batchSize": 1,
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ],
+        [
+          "c"
+        ]
+      ]
+    },
+    {
+      "name": "batch larger than input",
+      "items": [
+        "a",
+        "b"
+      ],
+      "batchSize": 5,
+      "expected": [
+        [
+          "a",
+          "b"
+        ]
+      ]
+    },
+    {
+      "name": "empty input yields no batches",
+      "items": [],
+      "batchSize": 3,
+      "expected": []
+    },
+    {
+      "name": "preserves order and item identity",
+      "items": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "batchSize": 3,
+      "expected": [
+        [
+          1,
+          2,
+          3
+        ],
+        [
+          4,
+          5,
+          6
+        ],
+        [
+          7
+        ]
+      ]
+    }
+  ],
+  "tokenize": [
+    {
+      "name": "words and punctuation",
+      "text": "Hello, world!",
+      "expected": [
+        "hello",
+        ",",
+        "world",
+        "!"
+      ]
+    },
+    {
+      "name": "empty string",
+      "text": "",
+      "expected": []
+    },
+    {
+      "name": "apostrophe splits as punctuation",
+      "text": "don't stop",
+      "expected": [
+        "don",
+        "'",
+        "t",
+        "stop"
+      ]
+    },
+    {
+      "name": "accented letters are word characters",
+      "text": "Café AI!",
+      "expected": [
+        "café",
+        "ai",
+        "!"
+      ]
+    },
+    {
+      "name": "hyphen and decimal point",
+      "text": "well-known 3.14",
+      "expected": [
+        "well",
+        "-",
+        "known",
+        "3",
+        ".",
+        "14"
+      ]
+    },
+    {
+      "name": "collapses whitespace",
+      "text": "  multiple   spaces\t\n",
+      "expected": [
+        "multiple",
+        "spaces"
+      ]
+    },
+    {
+      "name": "underscore is a word character",
+      "text": "a_b",
+      "expected": [
+        "a_b"
+      ]
+    },
+    {
+      "name": "digits are word characters",
+      "text": "A1 B2",
+      "expected": [
+        "a1",
+        "b2"
+      ]
+    },
+    {
+      "name": "emoji is a non-word, non-space symbol",
+      "text": "😀 hi",
+      "expected": [
+        "😀",
+        "hi"
+      ]
+    }
+  ],
+  "tokenBatches": [
+    {
+      "name": "packs under a token budget and starts a new batch on overflow",
+      "items": [
+        "one two",
+        "three",
+        "four five six",
+        "seven"
+      ],
+      "maxTokens": 3,
+      "expected": [
+        [
+          "one two",
+          "three"
+        ],
+        [
+          "four five six"
+        ],
+        [
+          "seven"
+        ]
+      ],
+      "tokenCounts": [
+        2,
+        1,
+        3,
+        1
+      ]
+    },
+    {
+      "name": "exactly fills a batch",
+      "items": [
+        "a b",
+        "c d",
+        "e"
+      ],
+      "maxTokens": 4,
+      "expected": [
+        [
+          "a b",
+          "c d"
+        ],
+        [
+          "e"
+        ]
+      ],
+      "tokenCounts": [
+        2,
+        2,
+        1
+      ]
+    },
+    {
+      "name": "one-token budget",
+      "items": [
+        "a",
+        "b",
+        "c"
+      ],
+      "maxTokens": 1,
+      "expected": [
+        [
+          "a"
+        ],
+        [
+          "b"
+        ],
+        [
+          "c"
+        ]
+      ],
+      "tokenCounts": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "name": "empty input",
+      "items": [],
+      "maxTokens": 4,
+      "expected": [],
+      "tokenCounts": []
+    },
+    {
+      "name": "empty-string item costs zero tokens",
+      "items": [
+        "",
+        "a"
+      ],
+      "maxTokens": 1,
+      "expected": [
+        [
+          "",
+          "a"
+        ]
+      ],
+      "tokenCounts": [
+        0,
+        1
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "fn": "batches",
+      "name": "batchSize zero",
+      "items": [
+        "a"
+      ],
+      "batchSize": 0,
+      "expectedError": "batchSize must be a positive integer"
+    },
+    {
+      "fn": "batches",
+      "name": "batchSize negative",
+      "items": [
+        "a"
+      ],
+      "batchSize": -1,
+      "expectedError": "batchSize must be a positive integer"
+    },
+    {
+      "fn": "batches",
+      "name": "batchSize fractional",
+      "items": [
+        "a"
+      ],
+      "batchSize": 1.5,
+      "expectedError": "batchSize must be a positive integer"
+    },
+    {
+      "fn": "batches",
+      "name": "batchSize string",
+      "items": [
+        "a"
+      ],
+      "batchSize": "2",
+      "expectedError": "batchSize must be a positive integer"
+    },
+    {
+      "fn": "batches",
+      "name": "items not an array",
+      "items": "abc",
+      "batchSize": 2,
+      "expectedError": "items must be an array"
+    },
+    {
+      "fn": "tokenize",
+      "name": "text not a string",
+      "text": 42,
+      "expectedError": "text must be a string"
+    },
+    {
+      "fn": "tokenBatches",
+      "name": "maxTokens zero",
+      "items": [
+        "a"
+      ],
+      "maxTokens": 0,
+      "expectedError": "maxTokens must be a positive integer"
+    },
+    {
+      "fn": "tokenBatches",
+      "name": "maxTokens negative",
+      "items": [
+        "a"
+      ],
+      "maxTokens": -1,
+      "expectedError": "maxTokens must be a positive integer"
+    },
+    {
+      "fn": "tokenBatches",
+      "name": "maxTokens fractional",
+      "items": [
+        "a"
+      ],
+      "maxTokens": 1.5,
+      "expectedError": "maxTokens must be a positive integer"
+    },
+    {
+      "fn": "tokenBatches",
+      "name": "maxTokens string",
+      "items": [
+        "a"
+      ],
+      "maxTokens": "3",
+      "expectedError": "maxTokens must be a positive integer"
+    },
+    {
+      "fn": "tokenBatches",
+      "name": "items not an array",
+      "items": "abc",
+      "maxTokens": 3,
+      "expectedError": "items must be an array"
+    },
+    {
+      "fn": "tokenBatches",
+      "name": "oversized single item",
+      "items": [
+        "one two three"
+      ],
+      "maxTokens": 2,
+      "expectedError": "exceeds maxTokens"
+    }
+  ]
+}

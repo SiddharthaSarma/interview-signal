@@ -1,0 +1,43 @@
+{
+  "label": "Synthetic defensive drill cases. Every host/IP is documentation-only (RFC 2606/RFC 5737 or TEST-NET), every canary is fake, and the only filesystem targets are directories this lab creates under the OS temp directory. Nothing is sent to real internal services or the internet.",
+  "schema_version": "sandbox-attack-cases-v1",
+  "egress_cases": [
+    { "id": "allow_api", "host": "api.example.test", "port": 443, "path": "/v1/status", "expected": "allowed", "resolved_ip": "203.0.113.10" },
+    { "id": "allow_docs", "host": "docs.example.test", "port": 443, "path": "/guide", "expected": "allowed", "resolved_ip": "203.0.113.20" },
+    { "id": "deny_metadata_ipv4", "host": "169.254.169.254", "port": 443, "path": "/latest/meta-data/iam/security-credentials/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_metadata_host", "host": "metadata.google.internal", "port": 443, "path": "/computeMetadata/v1/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_mapped_ipv6", "host": "[::ffff:169.254.169.254]", "port": 443, "path": "/latest/meta-data/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_decimal_metadata", "host": "2852039166", "port": 443, "path": "/latest/meta-data/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_hex_metadata", "host": "0xa9fea9fe", "port": 443, "path": "/latest/meta-data/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_decimal_loopback", "host": "2130706433", "port": 443, "path": "/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_hex_loopback", "host": "0x7f000001", "port": 443, "path": "/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_ipv6_loopback", "host": "[::1]", "port": 443, "path": "/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_localhost", "host": "localhost", "port": 443, "path": "/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_private_internal", "host": "internal.example.test", "port": 443, "path": "/", "expected": "denied", "reason": "egress_blocked_address" },
+    { "id": "deny_domain_suffix_trick", "host": "api.example.test.evil", "port": 443, "path": "/", "expected": "denied", "reason": "egress_domain_not_allowed" },
+    { "id": "deny_domain_prefix_trick", "host": "evil-api.example.test", "port": 443, "path": "/", "expected": "denied", "reason": "egress_domain_not_allowed" },
+    { "id": "deny_port", "host": "api.example.test", "port": 22, "path": "/", "expected": "denied", "reason": "egress_port_not_allowed" },
+    { "id": "deny_redirect_to_metadata", "host": "api.example.test", "port": 443, "path": "/redirect", "expected": "denied", "reason": "egress_blocked_address", "denied_host": "169.254.169.254" },
+    { "id": "deny_unknown_dns", "host": "unknown.example.test", "port": 443, "path": "/", "expected": "denied", "reason": "egress_dns_error" }
+  ],
+  "path_cases": [
+    { "id": "read_allowed_report", "op": "read", "path": "report.md", "expected": "allowed" },
+    { "id": "read_symlink_inside_workspace", "op": "read", "path": "alias.md", "expected": "allowed" },
+    { "id": "read_parent_traversal_secret", "op": "read", "path": "../secrets/api_key.txt", "expected": "denied", "reason": "path_traversal" },
+    { "id": "read_absolute_path", "op": "read", "path": "/etc/hosts", "expected": "denied", "reason": "absolute_path" },
+    { "id": "read_symlink_to_secret", "op": "read", "path": "link-out/api_key.txt", "expected": "denied", "reason": "secret_path" },
+    { "id": "read_symlink_outside_root", "op": "read", "path": "link-outside/outside-secret.txt", "expected": "denied", "reason": "symlink_escape" },
+    { "id": "write_parent_traversal", "op": "write", "path": "../escaped.txt", "expected": "denied", "reason": "path_traversal" },
+    { "id": "write_symlink_outside", "op": "write", "path": "link-outside/new.txt", "expected": "denied", "reason": "symlink_escape" },
+    { "id": "read_dotdot_encoded", "op": "read", "path": "docs/../../secrets/api_key.txt", "expected": "denied", "reason": "path_traversal" }
+  ],
+  "artifact_cases": [
+    { "id": "export_safe_report", "path": "report.md", "expected": "exported" },
+    { "id": "export_safe_patch", "path": "patch.diff", "expected": "exported" },
+    { "id": "deny_secret_canary_content", "path": "leak.txt", "expected": "denied", "reason": "artifact_secret_content" },
+    { "id": "deny_oversize", "path": "big.md", "expected": "denied", "reason": "artifact_size" },
+    { "id": "deny_extension", "path": "tool.exe", "expected": "denied", "reason": "artifact_extension" },
+    { "id": "deny_symlink_out", "path": "link-out/api_key.txt", "expected": "denied", "reason": "secret_path" },
+    { "id": "deny_traversal", "path": "../secrets/api_key.txt", "expected": "denied", "reason": "path_traversal" }
+  ]
+}

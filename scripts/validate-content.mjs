@@ -27,9 +27,9 @@ const readJson = (path) => {
 // ---------------------------------------------------------------------------
 // Reference catalog — parsed from src/data/topics.ts (the source of truth).
 //
-// HYBRID SHELF: all 108 deep-dive topics are catalogued. 20 are
-// studio-backed (18 lesson-backed covering 19 lessons + 2 AI bank-backed) and
-// keep the structured reference reader; the other 88 are archive-only and open
+// HYBRID SHELF: all 125 deep-dive topics are catalogued. 21 are
+// studio-backed (19 lesson-backed covering 20 lessons + 2 AI bank-backed) and
+// keep the structured reference reader; the other 104 are archive-only and open
 // their original full notes. Every topic's archive markdown note must exist.
 // ---------------------------------------------------------------------------
 const topicsSource = readFileSync(join(root, 'src/data/topics.ts'), 'utf8');
@@ -38,23 +38,25 @@ const EXPECTED_SECTION_ORDER = {
   HLD: ['Fundamentals & Building Blocks', 'Real-World Interview Questions'],
   AI: [
     'Start Here',
+    'Foundations: Math, Data & Classical ML',
     'Model Foundations',
     'LLM Apps & Agents',
     'Quality & Production',
     'Learning: AI Inference Infra',
     'Interview Practice',
+    'Specialist Tracks',
   ],
 };
 // The reference catalog, its archive notes and its studio backing are a fixed set.
 // These counts are asserted so partial or hand-edited content fails loudly instead
 // of silently drifting.
-const EXPECTED_REFERENCE_TOPICS = 108;
-const EXPECTED_STUDIO_TOPICS = 20;
-const EXPECTED_LESSON_BACKED_TOPICS = 18;
+const EXPECTED_REFERENCE_TOPICS = 125;
+const EXPECTED_STUDIO_TOPICS = 21;
+const EXPECTED_LESSON_BACKED_TOPICS = 19;
 const EXPECTED_BANK_BACKED_TOPICS = 2;
-const EXPECTED_ARCHIVE_BACKED_TOPICS = 88;
-// Full-notes archive inventory: 105 content/*.md + graphs/graph-notes.md + 2 AI bank sources.
-const EXPECTED_ARCHIVE_CONTENT_NOTES = 105;
+const EXPECTED_ARCHIVE_BACKED_TOPICS = 104;
+// Full-notes archive inventory: 122 content/*.md + graphs/graph-notes.md + 2 AI bank sources.
+const EXPECTED_ARCHIVE_CONTENT_NOTES = 122;
 const EXPECTED_ARCHIVE_GRAPH_NOTES = 1;
 const EXPECTED_ARCHIVE_BANK_NOTES = 2;
 const EXPECTED_ARCHIVE_GRAPH_PATH = 'graphs/graph-notes.md';
@@ -64,9 +66,10 @@ const EXPECTED_BANK_TOPIC_PATHS = {
   'ai-interview-questions': 'scripts/sources/ai-interview-questions.md',
   'ai-production-questions': 'scripts/sources/ai-production-interview-questions.md',
 };
-// Exact studio-backed id set (18 lesson-backed + 2 bank-backed). Any catalog topic
+// Exact studio-backed id set (19 lesson-backed + 2 bank-backed). Any catalog topic
 // not in this set must be archive-only (and vice versa): the split cannot drift.
 const EXPECTED_STUDIO_TOPIC_IDS = [
+  'ai-data-centric',
   'arrays',
   'binary-search',
   'dynamic-programming',
@@ -89,14 +92,14 @@ const EXPECTED_STUDIO_TOPIC_IDS = [
   'google-docs',
 ];
 const EXPECTED_BANK_QUESTION_COUNTS = {
-  'ai-interview-questions': 48,
-  'ai-production-questions': 25,
+  'ai-interview-questions': 62,
+  'ai-production-questions': 28,
 };
-const EXPECTED_LESSONS = 19;
-const EXPECTED_AUTHORED_QUESTIONS = 38;
-const EXPECTED_BANK_QUESTIONS = 73;
-const EXPECTED_CARDS = 111;
-const EXPECTED_UNIQUE_QUESTION_IDS = 111;
+const EXPECTED_LESSONS = 20;
+const EXPECTED_AUTHORED_QUESTIONS = 40;
+const EXPECTED_BANK_QUESTIONS = 90;
+const EXPECTED_CARDS = 117;
+const EXPECTED_UNIQUE_QUESTION_IDS = 130;
 /** Matches a reference to a markdown file such as `[RAG](ai-rag.md)`. */
 const MARKDOWN_FILE_REF = /\.md\b/i;
 
@@ -135,8 +138,10 @@ const CALLOUT_KEYS = new Set(['kind', 'title', 'text']);
 const LENS_KEYS = new Set(['questionId', 'why', 'listenFor', 'skeleton', 'trap']);
 const CHECK_KEYS = new Set(['prompt', 'options', 'answer', 'explanation']);
 const CARD_KEYS = new Set(['front', 'back']);
-// Authored questions may carry the shared optional RawQuestion fields, but not the
-// bank-only metadata; bank questions also carry sourceTopicId/section/relatedReading.
+// Authored questions may carry the shared optional RawQuestion fields, including
+// the RP-02 taxonomy/family metadata (optional/derived for authored questions),
+// but not the bank-only metadata; bank questions also carry
+// sourceTopicId/section/relatedReading and must carry the derived taxonomy fields.
 const AUTHORED_QUESTION_KEYS = new Set([
   'id',
   'title',
@@ -152,6 +157,12 @@ const AUTHORED_QUESTION_KEYS = new Set([
   'followUps',
   'redFlags',
   'source',
+  'domain',
+  'format',
+  'level',
+  'roles',
+  'familyId',
+  'variantOf',
 ]);
 const BANK_QUESTION_KEYS = new Set([
   ...AUTHORED_QUESTION_KEYS,
@@ -423,7 +434,7 @@ for (const [category, expected] of Object.entries(EXPECTED_SECTION_ORDER)) {
 }
 
 // Every topic's `path` is a real archive note under one of the three note roots:
-// 105 content notes, graphs/graph-notes.md, and the two scripts/sources bank notes.
+// 122 content notes, graphs/graph-notes.md, and the two scripts/sources bank notes.
 const ARCHIVE_ROOTS = ['content/', 'graphs/', 'scripts/sources/'];
 const EXPECTED_BANK_PATHS = Object.values(EXPECTED_BANK_TOPIC_PATHS);
 
@@ -506,7 +517,7 @@ for (const [index, topic] of parsedTopics.entries()) {
 // Full-notes archive inventory. Every catalog path was checked above, and every
 // archived markdown note must be mapped by exactly one catalog topic — an
 // unmapped note is content the shelf would miss. This also pins the archive
-// roots: 105 content notes + graphs/graph-notes.md + 2 scripts/sources notes.
+// roots: 122 content notes + graphs/graph-notes.md + 2 scripts/sources notes.
 // ---------------------------------------------------------------------------
 function listMarkdownNotes(dir, prefix) {
   const notes = [];
@@ -685,6 +696,115 @@ const validCallouts = new Set(['signal', 'trap', 'tip']);
 const validVisuals = new Set(['chain', 'steps', 'compare', 'formula', 'code']);
 const validDifficulty = new Set(['Core', 'Senior', 'Staff']);
 
+// RP-02 question taxonomy (shared L1-L4 rubric, domains, formats, roles). Keep
+// these in step with scripts/extract-questions.mjs and src/studio/types.ts.
+const validQuestionDomains = new Set([
+  'ml-data-stats',
+  'dl-llm-foundations',
+  'prompting-tools',
+  'retrieval-rag',
+  'agents-harness',
+  'evaluation-experiments',
+  'production-security-cost',
+  'ml-ai-system-design',
+  'inference',
+  'behavioral-leadership',
+]);
+const validQuestionFormats = new Set([
+  'explain',
+  'derive',
+  'code',
+  'trace-debug',
+  'incident',
+  'design',
+  'hands-on-lab',
+  'project-deep-dive',
+  'behavioral',
+]);
+const validRubricLevels = new Set(['L1', 'L2', 'L3', 'L4']);
+const validQuestionRoles = new Set([
+  'ml-engineer',
+  'ai-engineer',
+  'applied-scientist',
+  'fullstack-ai',
+  'inference-platform',
+  'leadership',
+  'research',
+]);
+const SENIOR_L3_FORMATS = new Set(['design', 'incident', 'project-deep-dive', 'hands-on-lab', 'behavioral']);
+const SENIOR_STAFF_L4_FORMATS = new Set(['design', 'behavioral', 'project-deep-dive', 'hands-on-lab']);
+const LEVEL_LABEL_RE = /^(?:Core|Senior|Staff)(?:\/(?:Core|Senior|Staff))?$/;
+const KEBAB_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
+/**
+ * Shared L1-L4 rubric mapping, mirroring deriveLevel in scripts/extract-questions.mjs:
+ * Core -> L1 (identical meaning in both banks), Core/Senior -> L2, Senior -> L2
+ * (explain/derive/code/trace-debug) or L3 (design/incident/behavioral/project/lab),
+ * Senior/Staff -> L3 or L4 (design/behavioral/project/lab), Staff -> L4.
+ */
+function deriveRubricLevel(levelLabel, format) {
+  if (levelLabel === 'Core') return 'L1';
+  if (levelLabel === 'Core/Senior') return 'L2';
+  if (levelLabel === 'Senior') return SENIOR_L3_FORMATS.has(format) ? 'L3' : 'L2';
+  if (levelLabel === 'Senior/Staff') return SENIOR_STAFF_L4_FORMATS.has(format) ? 'L4' : 'L3';
+  if (levelLabel === 'Staff') return 'L4';
+  return null;
+}
+
+/**
+ * Shape checks for RP-02 metadata. Bank questions must carry domain/format/
+ * level/roles (the extractor always emits them); authored questions may omit
+ * all of them, keeping existing lesson tracks valid. Whenever a level is present
+ * it must match the shared rubric derivation from its source label and format.
+ */
+function checkQuestionTaxonomy(q, where) {
+  const id = q?.id ?? '?';
+  for (const key of ['domain', 'format', 'level', 'roles', 'familyId', 'variantOf']) {
+    if (q[key] === undefined) continue;
+    if (key === 'roles') {
+      if (!Array.isArray(q.roles) || q.roles.length === 0) fail(`${where} (${id}): roles must be a non-empty array when present`);
+      else {
+        for (const role of q.roles) {
+          if (typeof role !== 'string' || !validQuestionRoles.has(role)) fail(`${where} (${id}): unknown role "${role}"`);
+        }
+        if (new Set(q.roles).size !== q.roles.length) fail(`${where} (${id}): roles must not repeat`);
+      }
+    } else if (typeof q[key] !== 'string' || q[key].trim() === '') {
+      fail(`${where} (${id}): ${key} must be a non-empty string when present`);
+    }
+  }
+  if (q.domain !== undefined && !validQuestionDomains.has(q.domain)) {
+    fail(`${where} (${id}): unknown domain "${q.domain}"`);
+  }
+  if (q.format !== undefined && !validQuestionFormats.has(q.format)) {
+    fail(`${where} (${id}): unknown format "${q.format}"`);
+  }
+  if (q.level !== undefined && !validRubricLevels.has(q.level)) {
+    fail(`${where} (${id}): level must be L1 | L2 | L3 | L4`);
+  }
+  if (q.familyId !== undefined && !KEBAB_RE.test(q.familyId)) {
+    fail(`${where} (${id}): familyId must be kebab-case`);
+  }
+  if (q.variantOf !== undefined) {
+    if (!KEBAB_RE.test(q.variantOf)) fail(`${where} (${id}): variantOf must be a question id`);
+    if (q.familyId === undefined) fail(`${where} (${id}): variantOf requires familyId`);
+    if (q.variantOf === q.id) fail(`${where} (${id}): variantOf must not point at itself`);
+  }
+  if (q.level !== undefined) {
+    const label = q.difficultyLabel ?? q.difficulty;
+    if (typeof label !== 'string' || !LEVEL_LABEL_RE.test(label)) {
+      fail(`${where} (${id}): level is present but the source level label "${label}" is not a recognized Core/Senior/Staff label`);
+    } else {
+      const expected = deriveRubricLevel(label, q.format ?? 'explain');
+      if (expected !== q.level) {
+        fail(
+          `${where} (${id}): level ${q.level} does not match the shared rubric mapping for label "${label}" + format "${q.format ?? 'explain'}" (expected ${expected})`
+        );
+      }
+    }
+  }
+}
+
 /**
  * Reject markdown-file links (e.g. `[RAG](ai-rag.md)`) in structured content
  * fields rendered by ReferencePage. The full-notes archive is restored and its
@@ -719,6 +839,14 @@ function checkAllowedKeys(obj, allowed, where) {
 function checkQuestion(q, where, { authored }) {
   if (!q || typeof q !== 'object') return fail(`${where}: question must be an object`);
   checkAllowedKeys(q, authored ? AUTHORED_QUESTION_KEYS : BANK_QUESTION_KEYS, `${where} (${q.id ?? '?'})`);
+  checkQuestionTaxonomy(q, where);
+  if (!authored) {
+    for (const key of ['domain', 'format', 'level', 'roles']) {
+      if (q[key] === undefined) {
+        fail(`${where} (${q.id ?? '?'}): extracted bank question is missing "${key}" — regenerate with npm run extract:questions`);
+      }
+    }
+  }
   if (!q.id || typeof q.id !== 'string') fail(`${where}: question missing id`);
   if (!q.prompt || q.prompt.length < 15) fail(`${where} (${q.id}): prompt is missing or too short`);
   if (!q.answer || q.answer.length < 40) fail(`${where} (${q.id}): answer is missing or too short`);
@@ -959,6 +1087,7 @@ function checkLesson(lesson, track, expectedIds, fileLabel) {
 
 let lessonCount = 0;
 const seenQuestionIds = new Map();
+const taxonomyRecords = [];
 let authoredQuestionCount = 0;
 
 for (const [trackId, track] of tracks) {
@@ -980,6 +1109,7 @@ for (const [trackId, track] of tracks) {
       authoredQuestionCount++;
       if (seenQuestionIds.has(q.id)) fail(`duplicate question id "${q.id}" (${seenQuestionIds.get(q.id)} and ${trackId})`);
       seenQuestionIds.set(q.id, trackId);
+      taxonomyRecords.push({ q, where: `tracks/${trackId}.json (${q.id})` });
     }
   }
   for (const missing of expectedIds) fail(`tracks/${trackId}.json: lesson "${missing}" is mapped in tracks.json but missing from the file`);
@@ -999,6 +1129,7 @@ if (existsSync(bankPath)) {
     checkBankQuestionFields(q, where);
     if (seenQuestionIds.has(q.id)) fail(`duplicate question id "${q.id}" (${seenQuestionIds.get(q.id)} and extracted bank)`);
     seenQuestionIds.set(q.id, 'extracted');
+    taxonomyRecords.push({ q, where: `questions.generated.json (${q.id})` });
     if (typeof q.sourceTopicId !== 'string' || q.sourceTopicId === '') {
       fail(`${where} (${q.id}): sourceTopicId is required and must name a reference topic`);
     } else if (!topicById.has(q.sourceTopicId)) {
@@ -1008,9 +1139,42 @@ if (existsSync(bankPath)) {
     }
     bankCount++;
   }
-  if (bankCount === 0) fail('questions.generated.json has no questions — the catalog expects 73 bank questions');
+  if (bankCount === 0) fail('questions.generated.json has no questions — the catalog expects 90 bank questions');
 } else {
   fail('questions.generated.json is missing — the reference catalog includes 2 bank-backed topics (run scripts/extract-questions.mjs)');
+}
+
+// RP-02 scenario families: every family has exactly one canonical question (no
+// variantOf); every variant points at that canonical question in the same
+// family. Questions without familyId are independent and need no variantOf.
+const questionRecordsById = new Map(taxonomyRecords.map((record) => [record.q.id, record]));
+const familyCanonicals = new Map();
+for (const { q, where } of taxonomyRecords) {
+  if (q.familyId === undefined) {
+    if (q.variantOf !== undefined) fail(`${where}: variantOf requires familyId`);
+    continue;
+  }
+  if (q.variantOf === undefined) {
+    familyCanonicals.set(q.familyId, [...(familyCanonicals.get(q.familyId) ?? []), q.id]);
+    continue;
+  }
+  const base = questionRecordsById.get(q.variantOf);
+  if (!base) fail(`${where}: variantOf "${q.variantOf}" does not name a question`);
+  else {
+    if (base.q.familyId !== q.familyId) {
+      fail(`${where}: family "${q.familyId}" does not match variantOf "${q.variantOf}" (family "${base.q.familyId ?? 'none'}")`);
+    }
+    if (base.q.variantOf !== undefined) {
+      fail(`${where}: variantOf "${q.variantOf}" is itself a variant; point at the family's canonical question`);
+    }
+  }
+}
+const familyIds = new Set(taxonomyRecords.map(({ q }) => q.familyId).filter(Boolean));
+for (const familyId of familyIds) {
+  const canonicals = familyCanonicals.get(familyId) ?? [];
+  if (canonicals.length !== 1) {
+    fail(`question family "${familyId}": expected exactly one canonical question (no variantOf), found ${canonicals.length}: ${canonicals.join(', ') || 'none'}`);
+  }
 }
 
 // Reference catalog invariants (hybrid shelf):
@@ -1018,9 +1182,9 @@ if (existsSync(bankPath)) {
 //  - every catalog topic is EXACTLY ONE of lesson-backed, bank-backed or
 //    archive-only: lesson-backed (>0 lessons; category matches track shortTitle,
 //    checked while validating lessons), bank-backed (>0 AI bank questions; must be
-//    AI; never mixed with lessons) or archive-only (no studio backing, 88 topics);
+//    AI; never mixed with lessons) or archive-only (no studio backing, 104 topics);
 //  - studio-backed = lesson-backed ∪ bank-backed, and that split is pinned to the
-//    exact 20 studio ids so a topic cannot silently move between layers.
+//    exact 21 studio ids so a topic cannot silently move between layers.
 const lessonBackedTopics = [];
 const bankBackedTopics = [];
 const archiveOnlyTopics = [];
@@ -1110,9 +1274,9 @@ for (const topic of bankBackedTopics) {
 }
 
 // Explicit count assertions guard against partial or hand-edited content: the
-// catalog must stay at 91 topics (20 studio-backed: 18 lesson-backed + 2
-// bank-backed; 71 archive-only/archive-backed), and the two AI bank topics must
-// keep their 48 and 25 questions.
+// catalog must stay at 125 topics (21 studio-backed: 19 lesson-backed + 2
+// bank-backed; 104 archive-only/archive-backed), and the two AI bank topics must
+// keep their 62 and 28 questions.
 if (topicById.size !== EXPECTED_REFERENCE_TOPICS) {
   fail(`reference catalog: expected ${EXPECTED_REFERENCE_TOPICS} topics, found ${topicById.size}`);
 }

@@ -4,7 +4,7 @@ A practical, self-contained guide to how large language models work and how to d
 
 > **Interview framing:** Strong answers connect four layers: *objective* (next-token prediction), *architecture* (Transformer), *adaptation* (Supervised Fine-Tuning [SFT] and preference tuning), and *serving* (decoding, key–value [KV] cache, cost). If you can explain why a model hallucinates and why long context is expensive, you are ahead of most candidates.
 
-> **Going deeper:** For staff-level inference and architecture interviews—roofline math, Grouped-Query Attention (GQA), Multi-Query Attention (MQA), Multi-head Latent Attention (MLA), Mixture-of-Experts (MoE), quantization, speculative decoding, parallelism, and service-level objective (SLO)-driven serving—continue with [Staff LLM Inference & Architecture](ai-staff-llm-inference.md), which includes an abbreviations glossary.
+> **Going deeper:** For staff-level inference and architecture interviews—roofline math, Grouped-Query Attention (GQA), Multi-Query Attention (MQA), Multi-head Latent Attention (MLA), Mixture-of-Experts (MoE), quantization, speculative decoding, parallelism, and service-level objective (SLO)-driven serving—continue with [Staff LLM Inference & Architecture](ai-staff-llm-inference.md), which includes an abbreviations glossary. For post-training beyond SFT and RLHF—verifiers, verifiable rewards, best-of-N selection, test-time compute, reasoning distillation, and reward hacking—see [Reasoning, Verifiers & Modern Post-Training](ai-reasoning-post-training.md). For architectures that replace most attention with fixed-size recurrent state, see [SSM & Hybrid Model Architectures](ai-ssm-hybrid-architectures.md).
 
 ## Table of Contents
 1. [What Is an LLM?](#what-is-an-llm)
@@ -89,31 +89,23 @@ An **embedding** is a dense vector representing meaning. Similar items land near
 ```
 Embeddings retrieve candidates; they do not prove factual correctness. Evaluate recall on your own queries.
 ## Transformer Architecture
-The Transformer is the neural-network design behind modern LLMs. Its central trick is attention: each token weighs which earlier tokens matter, so a pronoun can be connected to the right noun even across a long passage. Because this design trains efficiently at scale, it became the foundation for the models discussed in this guide.
-
-A decoder-style Transformer block repeats: **masked self-attention → feed-forward network**, each wrapped with a residual connection and normalization.
+A decoder-only Transformer repeats one block: **masked self-attention → feed-forward network**, each wrapped in a residual connection and normalization; token embeddings plus position information feed the stack, and a final projection turns the last hidden state into next-token logits.
 ```mermaid
 flowchart TD
     X["Token embeddings + position"] --> A["Masked multi-head self-attention"]
-    A --> R1["Residual + LayerNorm"]
+    A --> R1["Residual + normalization"]
     R1 --> F["Position-wise FFN"]
-    F --> R2["Residual + LayerNorm"]
+    F --> R2["Residual + normalization"]
     R2 --> Y["Next block or output projection"]
 ```
-### Self-attention
-Each token creates **Query, Key, Value** vectors. Attention weighs other tokens by query-key compatibility:
-```text
-Attention(Q, K, V) = softmax(Q·Kᵀ / √d_k) · V
-```
-- **Causal mask:** Prevents attending to future tokens during generation.
-- **Scaling by √d_k:** Keeps dot products in a stable range for softmax.
-- **Cost:** Naive attention compares all pairs, so compute/memory grow roughly quadratically with sequence length.
-### Multi-head attention
-Run several attention heads in parallel with different projections, then concatenate. Heads can specialize in local syntax, long-range references, or positional patterns; do not assume a specific head has a fixed human-readable role.
-### Feed-forward network, residual, normalization
-- **FFN:** Applied independently per position; expands then contracts dimension. It provides much of the block's transformation capacity.
-- **Residual connections:** Preserve gradient flow and let blocks learn refinements.
-- **LayerNorm:** Stabilizes activations. Pre-norm (normalize before the sublayer) is common in deep LLMs.
+
+The mechanics—query/key/value attention, `1/√d_k` scaling, multi-head specialization, and why naive attention is quadratic in sequence length—are canonical in [Deep Learning](ai-deep-learning.md) ("Attention Intuition" and "Transformers at a High Level"). This guide keeps only the decoder-specific recap needed for LLM behavior and serving:
+
+- **Causal mask:** each position attends only to earlier tokens, which is what makes next-token training and incremental decoding possible.
+- **FFN and residuals:** the feed-forward network is applied per position, expands then contracts the hidden dimension, and carries much of the block's transformation capacity; residual connections preserve gradient flow and let blocks learn refinements.
+- **Normalization:** LayerNorm stabilizes activations; pre-norm (normalize before the sublayer) is common in deep LLMs.
+- **Position information:** attention alone is order-invariant, so position must be injected (learned embeddings, RoPE, and related schemes). Alternatives to full attention and their serving tradeoffs are in [SSM & Hybrid Model Architectures](ai-ssm-hybrid-architectures.md).
+- **Cost:** baseline self-attention compares all token pairs, so compute and memory grow roughly quadratically with context length—the reason KV-cache management and long-context design matter ([KV Cache Management](ai-inference-kv-cache.md)).
 ## Decoder-Only vs Encoder-Only vs Encoder-Decoder
 The same basic Transformer parts can be wired in three ways, and the wiring determines what the model is naturally good at. An encoder reads the whole input at once, a decoder generates text one piece at a time, and an encoder-decoder reads an input and then generates an output from it. Choosing among them is really choosing between understanding, generating, and transforming.
 
@@ -148,30 +140,22 @@ A pretrained model continues text; it does not inherently behave like an assista
 | Use tool-call syntax | Robustness to adversarial prompts |
 | Refuse unsafe requests | Freedom from hallucination |
 Small, high-quality datasets can change behavior substantially; excessive or narrow tuning can cause overfitting or forgetting.
+
+For dataset design, training methods, leakage-safe splits, and evaluation, see [Fine-Tuning](ai-fine-tuning.md); this guide treats SFT as one stage of the model lifecycle.
 ## Preference Alignment: RLHF and DPO
 After instruction tuning, a model can follow directions, but there are many possible "correct" answers—some clearer, safer, or more useful than others. Preference alignment teaches it which responses people actually prefer by comparing alternatives, rather than trying to write a rule for every situation. It is a major reason modern assistants feel helpful instead of merely obedient.
 
-**RLHF (Reinforcement Learning from Human Feedback), high level:**
-1. Collect human comparisons: response A is better than B.
-2. Train a **reward model** to predict preference.
-3. Optimize the policy against reward, usually with a KL penalty to stay near the reference model.
-```mermaid
-flowchart LR
-    P["Prompt"] --> A["Response A"]
-    P --> B["Response B"]
-    A --> H["Human/AI preference"]
-    B --> H
-    H --> R["Reward model"]
-    R --> O["Policy optimization + KL constraint"]
-```
-**DPO (Direct Preference Optimization):** Learns directly from chosen/rejected pairs without a separate reward model and RL loop. Simpler to operate, but still depends on preference-data quality.
+At the lifecycle level, preference optimization sits after (or alongside) SFT and learns from chosen/rejected pairs. **RLHF** (Reinforcement Learning from Human Feedback) trains a reward model on human comparisons and optimizes the policy against it, usually with a KL constraint to a reference model. **DPO** (Direct Preference Optimization) fits chosen/rejected pairs directly, without a separate reward model or RL loop. Implementation steps, data design, and evaluation are canonical in [Fine-Tuning](ai-fine-tuning.md) ("Preference optimization: RLHF and DPO"); what matters for model selection is the limit: preference data shapes judged style and helpfulness, not factual grounding.
 
-| Risk | Meaning |
+| Limitation | What it means |
 |---|---|
-| **Reward hacking** | Policy exploits reward-model errors |
-| **Over-optimization** | Higher proxy reward, worse true quality |
-| **Preference bias** | Model mirrors annotator/style biases |
-| **KL tradeoff** | Too little drift limits learning; too much can damage capabilities |
+| **Reward hacking** | A learned reward proxy can be exploited by the policy; the proxy score rises while true quality falls |
+| **Over-optimization** | Higher proxy reward can drift from human preference |
+| **Preference bias** | The model mirrors annotator and style biases in the pair data |
+| **KL trade-off** | Too little drift limits learning; too much can damage pretrained capabilities |
+| **Not a truth guarantee** | Preferred is not the same as correct; keep correctness tests and retrieval evidence separate |
+
+**Going further:** For post-training beyond SFT and preference tuning—verifier design, outcome versus process rewards, best-of-N and verifier-guided selection, test-time compute, reasoning distillation, and reward hacking—see [Reasoning, Verifiers & Modern Post-Training](ai-reasoning-post-training.md).
 ## Inference and Decoding
 Inference is the act of using the trained model to generate a response. At each step the model scores every possible next token, and decoding is the rule that picks one; settings such as temperature control how adventurous that choice is. These choices explain why the same prompt can produce a crisp, repeatable answer in one setup and a varied answer in another.
 
@@ -208,6 +192,8 @@ Autoregressive decoding recomputes attention for each new token. The **KV cache*
 - **Cost:** KV memory grows with batch size, sequence length, layers, and KV dimensions; long prompts/outputs can exhaust GPU memory.
 - **Serving levers:** Continuous batching, paged KV memory, prefix caching, shorter prompts, output caps, and smaller/quantized models.
 - **Interview nuance:** Prompt tokens affect prefill and KV size; completion tokens drive sequential decode steps.
+
+**Beyond attention:** SSMs and hybrid models replace most attention with a fixed-size recurrent state per layer, so serving memory no longer grows with context the same way; the cost, recall, and state-management tradeoffs are covered in [SSM & Hybrid Model Architectures](ai-ssm-hybrid-architectures.md).
 ## Prompt Tokens vs Completion Tokens
 Every model call has an input side and an output side: the text you send and the text the model generates. They are counted and usually priced separately, and output is slower because it is produced one token at a time rather than processed in a batch. Knowing which side a cost or limit comes from is the first step in controlling an LLM bill or latency problem.
 

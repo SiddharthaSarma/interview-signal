@@ -3,6 +3,42 @@
 export type Tone = 'orange' | 'gold' | 'blue' | 'violet' | 'rose';
 export type Level = 'Core' | 'Senior' | 'Staff';
 
+/** Shared question taxonomy (RP-02); keep in step with scripts/extract-questions.mjs. */
+export type QuestionDomain =
+  | 'ml-data-stats'
+  | 'dl-llm-foundations'
+  | 'prompting-tools'
+  | 'retrieval-rag'
+  | 'agents-harness'
+  | 'evaluation-experiments'
+  | 'production-security-cost'
+  | 'ml-ai-system-design'
+  | 'inference'
+  | 'behavioral-leadership';
+
+export type QuestionFormat =
+  | 'explain'
+  | 'derive'
+  | 'code'
+  | 'trace-debug'
+  | 'incident'
+  | 'design'
+  | 'hands-on-lab'
+  | 'project-deep-dive'
+  | 'behavioral';
+
+/** Shared L1-L4 rubric: L1 Explain, L2 Implement/Diagnose, L3 Independently Own, L4 Lead Across Teams. */
+export type QuestionRubricLevel = 'L1' | 'L2' | 'L3' | 'L4';
+
+export type QuestionRole =
+  | 'ml-engineer'
+  | 'ai-engineer'
+  | 'applied-scientist'
+  | 'fullstack-ai'
+  | 'inference-platform'
+  | 'leadership'
+  | 'research';
+
 export interface ChainVisual {
   kind: 'chain';
   title: string;
@@ -86,6 +122,14 @@ export interface RawQuestion {
   difficultyLabel?: string;
   minutes?: number;
   minutesLabel?: string;
+  /** RP-02 taxonomy: derived by the extractor for bank questions, optional on authored ones. */
+  domain?: QuestionDomain;
+  format?: QuestionFormat;
+  level?: QuestionRubricLevel;
+  roles?: QuestionRole[];
+  /** Scenario-family metadata: at most one variant per family may appear in a mock. */
+  familyId?: string;
+  variantOf?: string;
   hints?: string[];
   answer: string;
   deeper?: string[];

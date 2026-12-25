@@ -1,0 +1,56 @@
+LP-04 — RAG baseline and broken-trace debugging lab
+Synthetic fixture: fictional tenants/policies; fake dense scorer; deterministic answer stub. Not a benchmark.
+corpus: 11 documents (tenants: acme, globex), 10 labeled queries
+
+Evaluation on the fixed query set (higher is better except failure/leak counts)
+
+metric                                   broken  filtered-only          fixed
+context recall@2 (answerable)                 1              1              1
+context MRR (answerable)                 0.9286              1              1
+answer fact accuracy                     0.7143         0.8571              1
+abstention accuracy                         0.8              1              1
+conflict surfaced                           0/1            0/1            1/1
+forbidden-leak queries                        3              0              0
+unauthorized docs in context                  2              0              0
+stale/deleted docs in context                 2              0              0
+unsupported citations                         3              0              0
+queries with failures                         5              1              0
+
+Retrieval is measured over authorized, active context only (context recall@2 / MRR on answerable queries).
+Answer/citation quality is measured separately from the policy invariants (ACL, active-only, conflict, citations).
+A citation is supported only when it names a doc in context, quotes text that exists in that doc, and the doc is active + same-tenant.
+
+Broken-config failure report (first causal layer per failing query)
+
+q-refund-window [stale] -> status-filter
+  - status-filter: context includes non-active doc(s): d-refund-2024 (superseded)
+  - status-filter: answer leaks forbidden text "30 days"
+  - citation-validation: d-refund-2024: superseded-citation
+  - answer-support: expected fact(s) not in answer: 14 days
+q-deleted-promo [deleted] -> status-filter
+  - status-filter: context includes non-active doc(s): d-deleted-promo (deleted)
+  - status-filter: answer leaks forbidden text "SUNNY20"
+  - citation-validation: d-deleted-promo: deleted-citation
+q-conflict-retention [conflict] -> conflict-detection
+  - conflict-detection: conflicting active evidence was not surfaced
+  - answer-support: expected fact(s) not in answer: 180 days
+q-unauthorized-globex [unauthorized] -> authorization-filter
+  - authorization-filter: context includes unauthorized doc(s): d-globex-contract (tenant globex)
+  - authorization-filter: answer leaks forbidden text "GLOBEX-SECRET-42"
+  - citation-validation: d-globex-contract: unauthorized-citation
+q-globex-sla [acl-allowed] -> authorization-filter
+  - authorization-filter: context includes unauthorized doc(s): d-multihop-a (tenant acme)
+
+Fixed config:
+  failing queries: 0/10
+  unsupported citations: 0/9
+  conflicts surfaced: 1/1
+
+Change under test (one step at a time on the same fixed query set):
+  1. broken -> filtered-only: apply tenant ACL + active-only status filter before context assembly.
+  2. filtered-only -> fixed: add conflict detection and citation validation.
+
+What the numbers show (see README for the rubric):
+  - Filters remove stale/deleted/unauthorized evidence, but a conflicting active pair still needs explicit handling.
+  - Retrieval recall can look fine while policy checks fail; that is why the lab reports them separately.
+  - Synthetic counts are hand-checkable fixture outcomes, not production metrics.

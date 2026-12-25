@@ -1,0 +1,177 @@
+{
+  "note": "HYPOTHETICAL architecture arithmetic only: no biases, no learned positional embeddings, two pre-norm LayerNorms per layer, 2-matrix MLP, untied output head unless tiedEmbeddings. Not a specific real checkpoint or hardware measurement. Bytes exact; decimal GB = 1e9 bytes, GiB = 2^30 bytes. Activations/attention-score buffers/allocator overhead/scales excluded from training footprint (lower bound).",
+  "architectureAssumption": "hypothetical dense decoder: no linear biases, no learned positional embeddings, 2 pre-norm LayerNorms/layer, 2-matrix MLP, output head untied unless tiedEmbeddings",
+  "configs": {
+    "tiny": {
+      "vocab": 8,
+      "dModel": 4,
+      "nLayers": 2,
+      "dFF": 8,
+      "nHeads": 2,
+      "nKvHeads": 2,
+      "headDim": 2,
+      "tiedEmbeddings": true
+    },
+    "illustrative": {
+      "vocab": 32000,
+      "dModel": 4096,
+      "nLayers": 32,
+      "dFF": 16384,
+      "nHeads": 32,
+      "nKvHeads": 32,
+      "headDim": 128,
+      "tiedEmbeddings": false
+    },
+    "gqa": {
+      "vocab": 32000,
+      "dModel": 4096,
+      "nLayers": 32,
+      "dFF": 16384,
+      "nHeads": 32,
+      "nKvHeads": 8,
+      "headDim": 128,
+      "tiedEmbeddings": false
+    }
+  },
+  "expected": {
+    "parameterCounts": {
+      "tiny": {
+        "assumption": "hypothetical dense decoder: no linear biases, no learned positional embeddings, 2 pre-norm LayerNorms/layer, 2-matrix MLP, output head untied unless tiedEmbeddings",
+        "embedding": 32,
+        "perLayer": {
+          "attention": 64,
+          "mlp": 64,
+          "layerNorm": 16,
+          "total": 144
+        },
+        "layers": 288,
+        "finalNorm": 8,
+        "outputHead": 0,
+        "total": 328
+      },
+      "illustrative": {
+        "assumption": "hypothetical dense decoder: no linear biases, no learned positional embeddings, 2 pre-norm LayerNorms/layer, 2-matrix MLP, output head untied unless tiedEmbeddings",
+        "embedding": 131072000,
+        "perLayer": {
+          "attention": 67108864,
+          "mlp": 134217728,
+          "layerNorm": 16384,
+          "total": 201342976
+        },
+        "layers": 6442975232,
+        "finalNorm": 8192,
+        "outputHead": 131072000,
+        "total": 6705127424
+      }
+    },
+    "trainingFootprint": {
+      "adamMixedPrecision": {
+        "assumption": "training-state lower bound excluding activations, attention-score buffers, step temporaries, allocator overhead, and communication buffers",
+        "parameterCount": 6705127424,
+        "optimizer": "adam",
+        "dtypes": {
+          "weightDtype": "fp16",
+          "gradDtype": "fp16",
+          "masterWeightDtype": "fp32",
+          "optimizerStateDtype": "fp32"
+        },
+        "weightBytes": 13410254848,
+        "gradientBytes": 13410254848,
+        "masterWeightBytes": 26820509696,
+        "optimizerStateBytes": 53641019392,
+        "totalBytes": 107282038784,
+        "includesMasterWeights": true
+      },
+      "sgdNoMasterNoState": {
+        "assumption": "training-state lower bound excluding activations, attention-score buffers, step temporaries, allocator overhead, and communication buffers",
+        "parameterCount": 6705127424,
+        "optimizer": "sgd",
+        "dtypes": {
+          "weightDtype": "fp16",
+          "gradDtype": "fp16",
+          "masterWeightDtype": "fp32",
+          "optimizerStateDtype": "fp32"
+        },
+        "weightBytes": 13410254848,
+        "gradientBytes": 13410254848,
+        "masterWeightBytes": 0,
+        "optimizerStateBytes": 0,
+        "totalBytes": 26820509696,
+        "includesMasterWeights": false
+      },
+      "fp16OnlyWeightsAndGrads": {
+        "assumption": "training-state lower bound excluding activations, attention-score buffers, step temporaries, allocator overhead, and communication buffers",
+        "parameterCount": 6705127424,
+        "optimizer": "sgd",
+        "dtypes": {
+          "weightDtype": "fp16",
+          "gradDtype": "fp16",
+          "masterWeightDtype": "fp32",
+          "optimizerStateDtype": "fp32"
+        },
+        "weightBytes": 13410254848,
+        "gradientBytes": 13410254848,
+        "masterWeightBytes": 0,
+        "optimizerStateBytes": 0,
+        "totalBytes": 26820509696,
+        "includesMasterWeights": false
+      }
+    },
+    "kvCache": {
+      "illustrativeBatch1Seq4096": {
+        "bytes": 2147483648,
+        "elements": 1073741824,
+        "perTokenBytes": 524288,
+        "formula": "2 * nLayers * batch * nKvHeads * headDim * seqLen * bytesPerElement",
+        "gqaReductionVsFullHeads": 1
+      },
+      "illustrativeBatch8Seq4096": {
+        "bytes": 17179869184,
+        "elements": 8589934592,
+        "perTokenBytes": 524288,
+        "formula": "2 * nLayers * batch * nKvHeads * headDim * seqLen * bytesPerElement",
+        "gqaReductionVsFullHeads": 1
+      },
+      "gqaBatch1Seq4096": {
+        "bytes": 536870912,
+        "elements": 268435456,
+        "perTokenBytes": 131072,
+        "formula": "2 * nLayers * batch * nKvHeads * headDim * seqLen * bytesPerElement",
+        "gqaReductionVsFullHeads": 4
+      },
+      "gqaBatch8Seq4096": {
+        "bytes": 4294967296,
+        "elements": 2147483648,
+        "perTokenBytes": 131072,
+        "formula": "2 * nLayers * batch * nKvHeads * headDim * seqLen * bytesPerElement",
+        "gqaReductionVsFullHeads": 4
+      }
+    },
+    "attentionScores": {
+      "illustrativeBatch1Seq4096": {
+        "bytes": 1073741824,
+        "elements": 536870912,
+        "formula": "batch * nHeads * seqLen^2 * bytesPerElement",
+        "note": "one layer at a time; materializing all layers would multiply by nLayers; flash/chunked attention avoids the full T x T materialization"
+      },
+      "illustrativeBatch8Seq4096": {
+        "bytes": 8589934592,
+        "elements": 4294967296,
+        "formula": "batch * nHeads * seqLen^2 * bytesPerElement",
+        "note": "one layer at a time; materializing all layers would multiply by nLayers; flash/chunked attention avoids the full T x T materialization"
+      }
+    },
+    "illustrativeDeviceBudget": {
+      "budgetBytes": 80000000000,
+      "label": "illustrative 80 GB decimal budget (arithmetic only; not a hardware claim)",
+      "comparison": {
+        "label": "budget",
+        "budgetBytes": 80000000000,
+        "exceeds": true,
+        "overByBytes": 27282038784,
+        "headroomBytes": 0,
+        "utilization": 1.3410254848
+      }
+    }
+  }
+}

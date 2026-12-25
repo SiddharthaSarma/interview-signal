@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "name": "sample-mixed-chat-trace",
+  "description": "Synthetic 12-request workload for the toy load generator: ten short chat requests, one long-context request, and one long-output request over a 120 s arrival window (trace-timed offered rate 0.1 requests/s). Prompt/output token counts and arrival offsets are illustrative inputs, not measurements of any real service.",
+  "arrivalWindowMs": 120000,
+  "slo": {
+    "ttftMs": 2000,
+    "tpotMs": 60
+  },
+  "requests": [
+    { "id": "r01", "arrivalOffsetMs": 0, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r02", "arrivalOffsetMs": 10000, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r03", "arrivalOffsetMs": 20000, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r04", "arrivalOffsetMs": 30000, "promptTokens": 6000, "outputTokens": 1000 },
+    { "id": "r05", "arrivalOffsetMs": 40000, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r06", "arrivalOffsetMs": 50000, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r07", "arrivalOffsetMs": 60000, "promptTokens": 1200, "outputTokens": 1000 },
+    { "id": "r08", "arrivalOffsetMs": 70000, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r09", "arrivalOffsetMs": 80000, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r10", "arrivalOffsetMs": 90000, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r11", "arrivalOffsetMs": 100000, "promptTokens": 800, "outputTokens": 300 },
+    { "id": "r12", "arrivalOffsetMs": 110000, "promptTokens": 800, "outputTokens": 300 }
+  ]
+}

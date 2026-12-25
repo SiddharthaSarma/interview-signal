@@ -4,6 +4,8 @@ A practical, interview-focused guide to **evaluating LLM systems**: offline and 
 
 > **Interview framing:** "It seems better" is not an evaluation. Strong candidates define the task, build a representative dataset, choose metrics that match the failure modes, calibrate automated judges against humans, quantify uncertainty, and wire the result into CI and online experiments.
 
+> **Read alongside:** [Experimentation & Causal Inference](ai-experimentation-causal-inference.md) extends the A/B and uncertainty sections into estimands, power/MDE, paired and clustered designs, non-inferiority, sequential monitoring, and interference; [Mathematics, Probability & Statistics for ML](ai-math-foundations.md) derives the variance, covariance, cross-entropy, and base-rate tools used here. For delayed-label backtesting and ranking-specific offline/online evaluation, see [Applied ML System Design](ai-ml-system-design.md) and [Ranking & Recommender Systems](ai-ranking-recommenders.md).
+
 ## Table of Contents
 1. [Why evals first](#why-evals-first)
 2. [Offline vs online evaluation](#offline-vs-online-evaluation)
@@ -80,15 +82,49 @@ Useful dataset partitions: **smoke** (fast CI), **regression** (known failures),
 ## Golden sets and train/test contamination
 A **golden set** is a small, high-quality, human-verified dataset used for regression gates and judge calibration. It should be boringly reliable: clear inputs, defensible labels, and stable expected behavior.
 
-**Contamination** means the evaluation no longer measures generalization:
-- Test examples leak into prompts, few-shot examples, fine-tuning, or retrieval corpora.
-- Public benchmarks may appear in model pretraining.
-- Repeated tuning on the "held-out" set turns it into a training set.
+**Contamination** means the evaluation no longer measures generalization. It is not the same as "test material appears anywhere near the system": in a RAG evaluation, the retriever is *supposed* to find documented source passages and the generator is supposed to answer from them, so those passages belong in the evaluation corpus. Contamination is information that gives the system the **answer, a held-out test item, or a test-derived variant** through a channel the evaluation is supposed to exclude: leaked Q/A labels, expected answers, synthetic variants, held-out few-shot examples, fine-tuning rows built from test items, or benchmark items seen during pretraining. Repeated tuning on the "held-out" set also turns it into a training set.
 
-Mitigations:
+### What belongs in a RAG evaluation fixture vs. what leaks
+Keep two layers separate:
+
+- **Fixture corpus:** versioned source passages the retriever is expected to find, plus distractors, each with documented provenance (source, version or snapshot date, hash) and access metadata. This is legitimate, necessary evidence, not contamination. A real source may contain question-like headings or the facts that form the expected answer; that is evidence the system must retrieve and read, not a leaked label.
+- **Private eval set:** held-out queries with their expected answers, gold-evidence mappings, and grading rubrics. The set is access-controlled because query/answer rows must not enter training data, few-shot examples, or the corpus. The query is supplied to the system only at evaluation time; the expected answer and gold labels are never shown to the system under test. An independent reference-based judge may receive the expected answer as grading input.
+
+The source passage and the expected answer naturally overlap in content — a policy saying "refunds within 30 days" supports the expected answer "30 days". That overlap is not leakage. Leakage is the evaluation artifact (the Q/A row, expected-answer field, or a variant generated from held-out items) entering a context the system can exploit.
+
+| Material | For a RAG test set | Why |
+|---|---|---|
+| Documented source passages and distractors in a versioned fixture index | **Legitimate fixture evidence** | The retriever must find evidence; provenance and versioning make the result reproducible |
+| Held-out queries and their expected answers, gold-evidence mappings, and rubric | **Private eval set** | Queries are supplied only at evaluation time; answer/gold labels are never shown to the system; the set must not enter training, few-shot examples, or the corpus |
+| Leaked Q/A labels (a held-out test query paired with its expected answer) copied into a retrievable chunk, a prompt few-shot example, or training data | **Contamination** | Turns the corpus, prompt example, or training data into an answer key; the system can echo the label without retrieval or synthesis |
+| Held-out expected answers or reference-answer annotations copied into the corpus, system prompts, or training targets | **Contamination** | Supplies the graded answer directly; the system can return it without reading the evidence |
+| Synthetic variants (paraphrases, generated queries, augmentations of held-out items) | **Contamination** if used in prompts, few-shot examples, training, or the corpus | Encodes a held-out test item; the test is no longer unseen |
+| Few-shot examples copied from held-out test items | **Contamination** into prompts | Shows the test item before grading |
+| Fine-tuning rows built from eval queries, expected answers, or synthetic variants | **Contamination** into training | Trains on the test distribution and answers |
+| Same source passages also present in pretraining or training data | Record the overlap; not automatically invalid, especially for retrieval-only metrics | The passage is legitimate evidence, but memorization can let the generator answer without retrieval; evaluate retrieval separately and run a no-retrieval check |
+
+### Examples: normal RAG test set vs. leaked evaluation set
+
+**Illustrative synthetic example — normal RAG test set (not contamination):**
+- **Fixture corpus:** `[S1]` "Standard refunds are issued within 30 days of purchase." from a `refund-policy` fixture, v7, snapshot 2026-01-12, hash recorded; `[S2]` a shipping-policy distractor; other versioned policy passages. The corpus contains source documents, not eval rows or answer labels.
+- **Private test label:** query "How long do I have to request a standard refund?", expected answer "30 days", gold-evidence mapping `[S1]`, and the grading rubric. The query is sent at evaluation time; only the expected answer and mapping stay private.
+- **What the system sees:** the query and retrieved chunks (including `[S1]` when retrieval succeeds); never the expected-answer label.
+- **What is graded:** retrieval hit on `[S1]` (e.g., Recall@K) and whether the answer is entailed by the cited evidence with a valid source ID.
+- **Why it is clean:** removing `[S1]` to "avoid contamination" would make the question unanswerable. The fact that `[S1]` contains "30 days" is evidence under test, not a label.
+
+**Illustrative synthetic example — leaked evaluation set (contamination):**
+- A retrievable chunk such as `eval_case_042: Q="How long ... refund?" A="30 days" (expected_label)` is added to the index — or `[S1]` is copied with an appended `expected_answer: "30 days"` or `test_item: true` field. Retrieval can now return the answer key directly.
+- A synthetic paraphrase generated from `eval_case_042` is added to the corpus, prompt few-shot examples, dev set, or SFT rows. The wording differs, but the held-out item and its answer are still encoded in prompt or training context.
+- **Why it breaks the measurement:** retrieval Recall@K rises because the answer-key chunk is an easy retrieval target; faithfulness looks high because the expected answer is in context or memorized. The score no longer shows that the retriever found the source and the generator reasoned from it.
+- **Detection:** audit provenance for every eval-corpus chunk and reject chunks that do not trace to a real source snapshot; flag for review any held-out test-query strings, expected-answer annotations, or synthetic variants that appear in the corpus, prompts, or training data outside a documented source document; compare RAG scores with a no-retrieval (closed-book) baseline.
+
+### Mitigations
 - Keep a private, access-controlled test set; tune only on dev data.
-- Prefer fresh, time-stamped examples collected after major model/data changes.
-- Rotate or extend sets; track provenance; treat suspiciously perfect scores as a leakage signal.
+- Build an isolated, versioned evaluation fixture corpus from documented sources with provenance and hashes; keep gold-evidence mappings, expected-answer labels, and synthetic variants of held-out items out of the index and prompt text.
+- Keep eval Q/A labels, expected answers, synthetic variants of held-out items, and held-out few-shot examples out of system prompts, training, and non-fixture corpora; record any overlap between eval source passages and training data.
+- If the retriever itself is trained or adapted, hold out eval queries and gold relevance labels from its training as well.
+- Prefer fresh, time-stamped examples and source snapshots collected after major model/data changes.
+- Rotate or extend sets; track provenance; treat suspiciously perfect scores, or retrieved chunks that trace to evaluation rows rather than documented sources, as leakage signals.
 
 ## Exact match, F1, and accuracy
 These are the simplest ways to grade an answer: compare the model's output with a known correct reference. Exact match is a strict spelling bee — one different word scores zero — while token F1 gives partial credit for overlap, and accuracy counts how often a single chosen label is right. They are cheap and deterministic, but they only work when "correct" has a fairly fixed form.
@@ -102,19 +138,11 @@ These are the simplest ways to grade an answer: compare the model's output with 
 Normalization matters: whitespace, casing, punctuation, units, and aliases can move EM substantially. For open-ended generation, EM/F1 are weak proxies; pair them with semantic or rubric-based evaluation.
 
 ## Classification metrics
-Classification means sorting each input into a labeled bucket — spam or not spam, refund or how-to, safe or unsafe. The confusion matrix is just a 2×2 tally of the four possible outcomes: true positives, false positives, true negatives, and false negatives. Every metric below is a different way of summarizing that tally, and which one matters depends on which mistake hurts more: a spam filter deleting real mail (a false positive) versus letting spam through (a false negative).
+When an LLM output is a label—routing, moderation, escalation, safe/unsafe—evaluate it like any classifier. The confusion-matrix definitions (accuracy, precision, recall, F1, macro/micro averaging, PR-AUC/ROC-AUC) and threshold/calibration guidance are canonical in [ML Fundamentals](ai-ml-fundamentals.md) (`Metrics`); this guide adds only the LLM-specific application:
 
-Start from the confusion matrix: TP, FP, TN, FN.
-
-| Metric | Intuition | Interview note |
-|---|---|---|
-| **Precision** | Of predicted positives, how many are correct? | Optimize when false positives are costly |
-| **Recall** | Of actual positives, how many were found? | Optimize when false negatives are costly |
-| **F1** | Harmonic mean of precision and recall | Single thresholded trade-off; hides calibration |
-| **Macro / Micro-F1** | Macro: unweighted class mean; Micro: pooled counts | Macro exposes minority failure; Micro is dominated by frequent classes |
-| **PR-AUC / ROC-AUC** | Ranking quality across thresholds | PR-AUC is often more informative under heavy imbalance |
-
-For LLM routing, moderation, and escalation classifiers, report **per-class** metrics and the operating threshold. A single accuracy number can hide the exact failure the product cares about (e.g., missing escalations).
+- Report **per-class** precision/recall and the operating threshold on held-out traffic. A single aggregate accuracy can hide the exact failure the product cares about (for example, missed escalations).
+- Audit the **label distribution and judge/label provenance**: model-generated labels can drift, and a judge that is itself an LLM needs validation before it becomes the reference for routing or moderation.
+- Gate changes on both the class metrics and the downstream outcome (escalation handled, user harm avoided) rather than on offline accuracy alone.
 
 ## Retrieval metrics: Recall@K, Precision@K, MRR, nDCG
 In a Retrieval-Augmented Generation (RAG) system, the model first looks up relevant documents and then answers from them, like a student taking an open-book exam. These metrics grade the lookup step: did the right pages make it into the limited stack of K pages handed to the model, and were the best ones near the top? A perfect answer is impossible if the evidence never arrived, so retrieval is measured separately from writing quality.
@@ -216,6 +244,8 @@ Low agreement usually means the rubric is ambiguous or the task is inherently su
 ## RAG evaluation decomposition
 RAG (retrieval-augmented generation) means looking up relevant material first and then writing an answer from it. When the final answer is wrong, the cause could be the lookup, the way sources were packed into the prompt, or the writing itself — a single end-to-end score cannot tell you which. Splitting the pipeline into layers turns one vague failure into a specific component to fix.
 
+The metric definitions and statistical-comparison guidance in this guide are canonical for RAG evaluation. [RAG](ai-rag.md) owns the diagnostic workflows, complete-evidence checks, ACL/authorization cases, and source/index failure analysis; the decomposition here is the shared vocabulary those diagnostics use.
+
 Evaluate RAG as a pipeline, not a single score.
 
 | Layer | Metrics | Diagnostic question |
@@ -316,6 +346,8 @@ Offline wins do not guarantee online wins. Run controlled experiments when traff
 
 Treat online feedback as a new dataset source, not automatic truth: users can prefer confident wrong answers.
 
+The statistical design behind this section—estimand, unit, power/MDE, guardrails, and sequential/peeking rules—is in [Experimentation & Causal Inference](ai-experimentation-causal-inference.md).
+
 ## Statistical uncertainty, bootstrap, and confidence intervals
 Small eval sets produce noisy scores. A 2-point gain on 100 examples may be luck.
 
@@ -333,6 +365,8 @@ Caveats:
 - Bootstrap measures sampling noise under your dataset; it does **not** fix biased judges, bad labels, contamination, or distribution shift.
 - Multiple comparisons (many slices/models) create false winners; predeclare the key comparison or correct for it.
 - Define a **minimum detectable effect** and collect enough examples before launching.
+
+Sample-size planning for an MDE, paired/clustered intervals, non-inferiority, and sequential tests are in [Experimentation & Causal Inference](ai-experimentation-causal-inference.md); the variance/covariance derivations are in [Mathematics, Probability & Statistics for ML](ai-math-foundations.md).
 
 ## Slice-based evaluation
 Averages hide the users you are failing. Slice by dimensions that change system behavior:
@@ -389,7 +423,7 @@ A good scorecard shows the decision, the blocking slice, and the trade-off. One 
 
 ### Q3. How do you build a golden set?
 - Representative, human-verified, unambiguous, versioned, and separated from tuning data.
-- Include hard/adversarial/slice coverage; refresh with fresh production-like examples; watch contamination.
+- Include hard/adversarial/slice coverage; refresh with fresh production-like examples; watch contamination. For RAG, keep test labels and expected answers out of the corpus, system prompts, and training data while retaining documented source passages in the fixture corpus.
 
 ### Q4. Recall@K vs Precision@K vs MRR vs nDCG?
 - Recall@K: evidence coverage; Precision@K: context efficiency; MRR: first relevant rank; nDCG: graded relevance with position discount.
@@ -413,7 +447,7 @@ A good scorecard shows the decision, the blocking slice, and the trade-off. One 
 
 ## Final checklist
 - [ ] I can design representative, versioned datasets with dev/test separation.
-- [ ] I can define golden sets and name contamination mitigations.
+- [ ] I can define golden sets and name contamination mitigations, including the difference between required RAG fixture passages and leaked test labels.
 - [ ] I can choose EM, token F1, accuracy, precision/recall/F1, macro/micro, and PR-AUC appropriately.
 - [ ] I can compute and interpret Recall@K, Precision@K, MRR, and nDCG@K.
 - [ ] I can separate faithfulness, relevance, correctness, and citation precision/recall.
@@ -422,3 +456,4 @@ A good scorecard shows the decision, the blocking slice, and the trade-off. One 
 - [ ] I can evaluate agents by task success, trajectory, tool errors, efficiency, pass@k, and pass^k.
 - [ ] I can describe safety evals, red teaming, attack success rate, and over-refusal.
 - [ ] I can design CI regression gates and safe A/B tests with guardrails.
+- [ ] I can state an estimand and size an experiment for its MDE, with paired/clustered uncertainty and non-inferiority guardrails ([Experimentation & Causal Inference](ai-experimentation-causal-inference.md)).

@@ -1,0 +1,60 @@
+{
+  "simulated": true,
+  "note": "All identities, domains, clients, tokens and secrets in this file are synthetic fixtures for a local lab. Nothing here is a real credential or reachable host.",
+  "issuer": "https://auth.simulated.example",
+  "resource": "https://mcp.simulated.example/mcp",
+  "downstreamResource": "https://tickets-api.simulated.example",
+  "otherResource": "https://billing.simulated.example",
+  "resourceMetadataUrl": "https://mcp.simulated.example/.well-known/oauth-protected-resource/mcp",
+  "authorizationServerMetadataUrl": "https://auth.simulated.example/.well-known/oauth-authorization-server",
+  "redirectUri": "http://localhost:7777/callback",
+  "hostOrigin": "http://localhost:3000",
+  "clientId": "client:interview-ide",
+  "client": {
+    "id": "client:interview-ide",
+    "name": "Interview IDE (simulated host)",
+    "redirectUris": ["http://localhost:7777/callback"],
+    "grantTypes": ["authorization_code"],
+    "allowedResources": ["https://mcp.simulated.example/mcp", "https://billing.simulated.example"]
+  },
+  "downstreamClient": {
+    "id": "mcp-server:tickets",
+    "name": "Simulated MCP tickets server (OAuth client for the downstream API)",
+    "secret": "sim-mcp-server-client-secret-NOT-A-REAL-CREDENTIAL",
+    "grantTypes": ["client_credentials"],
+    "allowedResources": ["https://tickets-api.simulated.example"],
+    "scopes": ["tickets:read", "tickets:write"]
+  },
+  "users": {
+    "user:alice": {
+      "name": "Alice (simulated)",
+      "tenant": "acme",
+      "scopes": ["tickets:read", "tickets:write", "workspace:read"]
+    },
+    "user:bob": {
+      "name": "Bob (simulated)",
+      "tenant": "acme",
+      "scopes": ["tickets:read", "workspace:read"]
+    },
+    "user:carol": {
+      "name": "Carol (simulated)",
+      "tenant": "globex",
+      "scopes": ["tickets:read", "tickets:write", "workspace:read"]
+    }
+  },
+  "agents": {
+    "agent:triage-v2": {
+      "name": "Triage agent (simulated delegated actor)",
+      "allowedScopes": ["tickets:read", "tickets:write", "workspace:read"],
+      "tenants": ["acme"]
+    }
+  },
+  "scopes": ["tickets:read", "tickets:write", "workspace:read"],
+  "initialScopes": ["tickets:read", "workspace:read"],
+  "pkce": {
+    "codeVerifier": "sim-pkce-verifier-0123456789abcdefghijklmnopqrstuvwxyz-ABCDEFG",
+    "state": "sim-oauth-state-1"
+  },
+  "tokenTtlTicks": 900000,
+  "authorizationCodeTtlTicks": 300000
+}

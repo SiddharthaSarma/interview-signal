@@ -1,0 +1,70 @@
+{
+  "note": "Hand-checkable golden trace for LP-06. SIMULATED: tiny synthetic requests + a simple service-time model; exact values are derived by hand in README/test comments.",
+  "config": {
+    "scenarioLabel": "basic",
+    "kvPoolTokens": 100000,
+    "kvTokenBytes": 327680,
+    "prefillTokensPerSec": 1000,
+    "prefillChunkTokens": 1000,
+    "decodeBaseMs": 10,
+    "decodePerBranchMs": 0,
+    "maxBatchBranches": 8,
+    "verifierMs": 0,
+    "highWatermark": 0.9,
+    "lowWatermark": 0.7,
+    "maxPreemptionsPerRequest": 2,
+    "reservationPolicy": "oracle",
+    "meanOutputTokens": 405,
+    "p95OutputTokens": 1000,
+    "capOutputTokens": 2000,
+    "minReserveOutputTokens": 64,
+    "fanoutReservation": "all-branches",
+    "admissionOrder": "fcfs",
+    "tenantWeights": {},
+    "shedEarly": false,
+    "earlyExit": false,
+    "sharedPrefixWithinRequest": true,
+    "selectorAccuracy": 1,
+    "falseAcceptRate": 0
+  },
+  "requests": [
+    {
+      "id": "a",
+      "class": "chat",
+      "tenant": "default",
+      "arrivalMs": 0,
+      "promptTokens": 100,
+      "branches": [{ "outputTokens": 2, "good": true, "u": 0.5 }],
+      "deadlineMs": 1000,
+      "ttftDeadlineMs": 1000,
+      "sharedPrefix": false,
+      "prefixKey": null,
+      "cacheablePrefixTokens": 0,
+      "selectU": 0
+    },
+    {
+      "id": "b",
+      "class": "chat",
+      "tenant": "default",
+      "arrivalMs": 50,
+      "promptTokens": 50,
+      "branches": [{ "outputTokens": 1, "good": true, "u": 0.5 }],
+      "deadlineMs": 1000,
+      "ttftDeadlineMs": 1000,
+      "sharedPrefix": false,
+      "prefixKey": null,
+      "cacheablePrefixTokens": 0,
+      "selectU": 0
+    }
+  ],
+  "expected": {
+    "records": {
+      "a": { "admittedAt": 0, "committedTtftMs": 110, "totalLatencyMs": 170, "status": "completed" },
+      "b": { "admittedAt": 50, "committedTtftMs": 120, "totalLatencyMs": 120, "status": "completed" }
+    },
+    "work": { "prefillTokens": 150, "decodeTokens": 3, "steps": 2, "engineSeconds": 0.17 },
+    "kv": { "highWaterTokens": 153, "timeAvgTokens": 35.647 },
+    "goodput": 1,
+    "itlMs": { "count": 1, "p50": 60 }
+  }
+}

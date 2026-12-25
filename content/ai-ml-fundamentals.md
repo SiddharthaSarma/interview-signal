@@ -4,6 +4,8 @@ A practical, interview-focused review of core machine learning: framing problems
 
 > **Interview reality:** Strong candidates do not just name algorithms. They connect the problem type to a loss and metric, protect evaluation from leakage, and justify choices with data size, latency, and interpretability constraints.
 
+> **Read alongside:** [Mathematics, Probability & Statistics for ML](ai-math-foundations.md) supplies the derivations behind MLE/MAP, cross-entropy, covariance, and PCA; [Experimentation & Causal Inference](ai-experimentation-causal-inference.md) turns offline scores and A/B tests into defensible online decisions. For applied design beyond chat, see [Applied ML System Design](ai-ml-system-design.md); for ranking and recommendation evaluation, see [Ranking & Recommender Systems](ai-ranking-recommenders.md).
+
 ---
 
 ## Table of Contents
@@ -213,7 +215,7 @@ Clustering and PCA are unsupervised tools: they find structure in data with no t
 - **DBSCAN** finds density-based clusters and labels noise, with no need to preselect `k`. **Hierarchical clustering** produces a dendrogram for exploring multiple granularities.
 
 ### PCA
-**Principal Component Analysis** finds orthogonal directions of maximum variance via eigendecomposition of the covariance matrix or SVD of centered data.
+**Principal Component Analysis** finds orthogonal directions of maximum variance via eigendecomposition of the covariance matrix or SVD of centered data. The eigenvalue/SVD derivation and a hand-checkable covariance example are in [Mathematics, Probability & Statistics for ML](ai-math-foundations.md).
 - Uses: compression, visualization, noise reduction, and decorrelation before another model.
 - Center and usually scale features first, especially when units differ. Components are linear combinations, so interpretability can suffer.
 - PCA is **unsupervised**: high-variance directions are not guaranteed to be the directions most predictive of the label. Do not assume "95% variance retained" means "95% of task performance retained."
@@ -235,6 +237,8 @@ Stratify splits so every fold contains minority examples. For severe imbalance, 
 ## Metrics
 
 A metric turns model behavior into a number you can compare, but each metric encodes which mistakes matter. Accuracy may suffice for balanced classes with symmetric costs; fraud or medical screening needs metrics that expose minority-class errors. For classification, those metrics start from the confusion matrix: counts of actual versus predicted labels.
+
+This section is the canonical definitions reference for classical classification, regression, and ranking metrics. [LLM Evaluation](ai-evaluation.md) keeps only the definitions it needs and adds LLM-specific metrics (judges, statistical comparisons, agents, safety, and online outcomes).
 
 ### Classification from the confusion matrix
 
@@ -273,7 +277,7 @@ A metric turns model behavior into a number you can compare, but each metric enc
 | **MAP** | Precision at each relevant hit, averaged over queries |
 | **NDCG** | Graded relevance with position discount; rewards putting the best items first |
 
-Always choose metrics that mirror the product cost. An offline metric is a proxy; pair it with a guardrail metric and, when possible, an online experiment.
+Always choose metrics that mirror the product cost. An offline metric is a proxy; pair it with a guardrail metric and, when possible, an online experiment. Design the experiment—estimand, unit, power/MDE, guardrails, and stopping rule—in [Experimentation & Causal Inference](ai-experimentation-causal-inference.md); for delayed labels, backtesting, and non-chat system cases, see [Applied ML System Design](ai-ml-system-design.md).
 
 ## Threshold Selection
 
@@ -287,7 +291,7 @@ Lock the threshold before the final test evaluation. Recalibrate or retune it wh
 
 ## Calibration
 
-A model is **calibrated** if, among predictions of 0.8, roughly 80% are positive. Ranking quality (AUC) and calibration are different properties: a model can rank perfectly and still output overconfident probabilities.
+A model is **calibrated** if, among predictions of 0.8, roughly 80% are positive. Ranking quality (AUC) and calibration are different properties: a model can rank perfectly and still output overconfident probabilities. Log loss, cross-entropy, and proper-scoring intuition are derived in [Mathematics, Probability & Statistics for ML](ai-math-foundations.md).
 - **Diagnosis:** reliability diagram / calibration curve, expected calibration error, Brier score, log loss.
 - **Platt scaling:** fit a sigmoid on validation scores; works well with limited calibration data.
 - **Isotonic regression:** flexible nonparametric mapping; needs more data and can overfit.
@@ -373,7 +377,8 @@ Do not stop at one aggregate metric. Build a habit:
 - [ ] I can define target, temporal, and preprocessing leakage and describe pipeline-based prevention.
 - [ ] I know which preprocessing must be fit on training data only, and which models need scaling.
 - [ ] I can explain logistic regression, random forest, gradient boosting, Naive Bayes, SVM margin, k-means, and PCA at a high level.
-- [ ] I can compute precision, recall, F1, and ROC-AUC/PR-AUC tradeoffs from a confusion matrix.
+- [ ] I can compute precision, recall, and F1 from a confusion matrix, and construct ROC/PR curves and calculate AUC from model scores across thresholds.
 - [ ] I choose thresholds from costs or capacity on validation data, not the default 0.5.
 - [ ] I can distinguish calibration from ranking quality and name Platt/isotonic scaling.
 - [ ] I tune hyperparameters without touching the test set and can explain nested CV.
+- [ ] I can state an estimand and MDE for an online decision, and account for paired or clustered uncertainty ([Experimentation & Causal Inference](ai-experimentation-causal-inference.md)).

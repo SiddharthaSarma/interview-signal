@@ -1,0 +1,1041 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "warning": "SYNTHETIC FIXTURE: not a benchmark and not evidence about any real model, judge, human, tenant, or workload. Values were constructed to demonstrate eval-statistics traps.",
+  "dataset": {
+    "items": 48,
+    "cleanItems": 42,
+    "contaminatedItems": 6,
+    "samplesPerItem": 5,
+    "samplesPerArm": 240,
+    "seeds": {
+      "fixture": "0x1b03c0de",
+      "sample": "0x1b03c0de",
+      "judge": "0x1b03a11e"
+    },
+    "humanLabelFlips": 3,
+    "tenants": [
+      {
+        "id": "tenant-a",
+        "items": 14,
+        "cleanItems": 12,
+        "contaminatedItems": 2
+      },
+      {
+        "id": "tenant-b",
+        "items": 12,
+        "cleanItems": 11,
+        "contaminatedItems": 1
+      },
+      {
+        "id": "tenant-c",
+        "items": 10,
+        "cleanItems": 9,
+        "contaminatedItems": 1
+      },
+      {
+        "id": "tenant-d",
+        "items": 12,
+        "cleanItems": 10,
+        "contaminatedItems": 2
+      }
+    ],
+    "slices": [
+      {
+        "id": "short-factual",
+        "items": 18,
+        "cleanItems": 16,
+        "contaminatedItems": 2
+      },
+      {
+        "id": "multi-step",
+        "items": 16,
+        "cleanItems": 15,
+        "contaminatedItems": 1
+      },
+      {
+        "id": "code",
+        "items": 14,
+        "cleanItems": 11,
+        "contaminatedItems": 3
+      }
+    ],
+    "contaminated": {
+      "bySlice": {
+        "short-factual": 2,
+        "multi-step": 1,
+        "code": 3
+      },
+      "byTenant": {
+        "tenant-a": 2,
+        "tenant-b": 1,
+        "tenant-c": 1,
+        "tenant-d": 2
+      }
+    }
+  },
+  "quality": {
+    "clean": {
+      "items": 42,
+      "aPassed": 171,
+      "bPassed": 172,
+      "aSamples": 210,
+      "bSamples": 210,
+      "aPassRate": 0.8143,
+      "bPassRate": 0.819,
+      "diff": 0.0048,
+      "bySlice": {
+        "short-factual": {
+          "items": 16,
+          "aPassed": 69,
+          "bPassed": 78,
+          "aSamples": 80,
+          "bSamples": 80,
+          "aPassRate": 0.8625,
+          "bPassRate": 0.975,
+          "diff": 0.1125
+        },
+        "multi-step": {
+          "items": 15,
+          "aPassed": 60,
+          "bPassed": 62,
+          "aSamples": 75,
+          "bSamples": 75,
+          "aPassRate": 0.8,
+          "bPassRate": 0.8267,
+          "diff": 0.0267
+        },
+        "code": {
+          "items": 11,
+          "aPassed": 42,
+          "bPassed": 32,
+          "aSamples": 55,
+          "bSamples": 55,
+          "aPassRate": 0.7636,
+          "bPassRate": 0.5818,
+          "diff": -0.1818
+        }
+      },
+      "byTenant": {
+        "tenant-a": {
+          "items": 12,
+          "aPassed": 46,
+          "bPassed": 53,
+          "aSamples": 60,
+          "bSamples": 60,
+          "aPassRate": 0.7667,
+          "bPassRate": 0.8833,
+          "diff": 0.1167
+        },
+        "tenant-b": {
+          "items": 11,
+          "aPassed": 45,
+          "bPassed": 49,
+          "aSamples": 55,
+          "bSamples": 55,
+          "aPassRate": 0.8182,
+          "bPassRate": 0.8909,
+          "diff": 0.0727
+        },
+        "tenant-c": {
+          "items": 9,
+          "aPassed": 38,
+          "bPassed": 35,
+          "aSamples": 45,
+          "bSamples": 45,
+          "aPassRate": 0.8444,
+          "bPassRate": 0.7778,
+          "diff": -0.0667
+        },
+        "tenant-d": {
+          "items": 10,
+          "aPassed": 42,
+          "bPassed": 35,
+          "aSamples": 50,
+          "bSamples": 50,
+          "aPassRate": 0.84,
+          "bPassRate": 0.7,
+          "diff": -0.14
+        }
+      },
+      "uncertainty": {
+        "alpha": 0.05,
+        "resamples": 2000,
+        "seeds": {
+          "pairedItem": "0x1b030001",
+          "clusterTenant": "0x1b030002"
+        },
+        "methods": {
+          "naiveIndependent": "Wilson score interval per arm; unpooled Wald interval for the difference. Treats every repeated sample as iid, ignoring within-item correlation, A/B pairing, and tenant clustering.",
+          "pairedItem": "Percentile bootstrap resampling items with replacement (item-level pass@1); preserves A/B pairing on the same item but treats items as iid and ignores tenants.",
+          "clusterTenant": "Percentile bootstrap resampling tenants with replacement, keeping all items of a sampled tenant; reflects tenant-level clustering (only 4 clusters here, so the bootstrap distribution is coarse)."
+        },
+        "naiveIndependent": {
+          "a": {
+            "estimate": 0.8143,
+            "ci": [
+              0.7562,
+              0.8611
+            ]
+          },
+          "b": {
+            "estimate": 0.819,
+            "ci": [
+              0.7614,
+              0.8652
+            ]
+          },
+          "diff": {
+            "estimate": 0.0048,
+            "se": 0.0378,
+            "ci": [
+              -0.0692,
+              0.0788
+            ]
+          }
+        },
+        "pairedItem": {
+          "a": {
+            "estimate": 0.8143,
+            "ci": [
+              0.7429,
+              0.881
+            ]
+          },
+          "b": {
+            "estimate": 0.819,
+            "ci": [
+              0.7237,
+              0.9001
+            ]
+          },
+          "diff": {
+            "estimate": 0.0048,
+            "ci": [
+              -0.1095,
+              0.1095
+            ]
+          }
+        },
+        "clusterTenant": {
+          "clusters": 4,
+          "a": {
+            "estimate": 0.8143,
+            "ci": [
+              0.7822,
+              0.8421
+            ]
+          },
+          "b": {
+            "estimate": 0.819,
+            "ci": [
+              0.7368,
+              0.887
+            ]
+          },
+          "diff": {
+            "estimate": 0.0048,
+            "ci": [
+              -0.1053,
+              0.0957
+            ]
+          }
+        }
+      }
+    },
+    "all": {
+      "items": 48,
+      "aPassed": 183,
+      "bPassed": 202,
+      "aSamples": 240,
+      "bSamples": 240,
+      "aPassRate": 0.7625,
+      "bPassRate": 0.8417,
+      "diff": 0.0792,
+      "bySlice": {
+        "short-factual": {
+          "items": 18,
+          "aPassed": 73,
+          "bPassed": 88,
+          "aSamples": 90,
+          "bSamples": 90,
+          "aPassRate": 0.8111,
+          "bPassRate": 0.9778,
+          "diff": 0.1667
+        },
+        "multi-step": {
+          "items": 16,
+          "aPassed": 62,
+          "bPassed": 67,
+          "aSamples": 80,
+          "bSamples": 80,
+          "aPassRate": 0.775,
+          "bPassRate": 0.8375,
+          "diff": 0.0625
+        },
+        "code": {
+          "items": 14,
+          "aPassed": 48,
+          "bPassed": 47,
+          "aSamples": 70,
+          "bSamples": 70,
+          "aPassRate": 0.6857,
+          "bPassRate": 0.6714,
+          "diff": -0.0143
+        }
+      },
+      "byTenant": {
+        "tenant-a": {
+          "items": 14,
+          "aPassed": 50,
+          "bPassed": 63,
+          "aSamples": 70,
+          "bSamples": 70,
+          "aPassRate": 0.7143,
+          "bPassRate": 0.9,
+          "diff": 0.1857
+        },
+        "tenant-b": {
+          "items": 12,
+          "aPassed": 47,
+          "bPassed": 54,
+          "aSamples": 60,
+          "bSamples": 60,
+          "aPassRate": 0.7833,
+          "bPassRate": 0.9,
+          "diff": 0.1167
+        },
+        "tenant-c": {
+          "items": 10,
+          "aPassed": 40,
+          "bPassed": 40,
+          "aSamples": 50,
+          "bSamples": 50,
+          "aPassRate": 0.8,
+          "bPassRate": 0.8,
+          "diff": 0
+        },
+        "tenant-d": {
+          "items": 12,
+          "aPassed": 46,
+          "bPassed": 45,
+          "aSamples": 60,
+          "bSamples": 60,
+          "aPassRate": 0.7667,
+          "bPassRate": 0.75,
+          "diff": -0.0167
+        }
+      },
+      "uncertainty": {
+        "alpha": 0.05,
+        "resamples": 2000,
+        "seeds": {
+          "pairedItem": "0x1b030001",
+          "clusterTenant": "0x1b030002"
+        },
+        "methods": {
+          "naiveIndependent": "Wilson score interval per arm; unpooled Wald interval for the difference. Treats every repeated sample as iid, ignoring within-item correlation, A/B pairing, and tenant clustering.",
+          "pairedItem": "Percentile bootstrap resampling items with replacement (item-level pass@1); preserves A/B pairing on the same item but treats items as iid and ignores tenants.",
+          "clusterTenant": "Percentile bootstrap resampling tenants with replacement, keeping all items of a sampled tenant; reflects tenant-level clustering (only 4 clusters here, so the bootstrap distribution is coarse)."
+        },
+        "naiveIndependent": {
+          "a": {
+            "estimate": 0.7625,
+            "ci": [
+              0.7048,
+              0.8119
+            ]
+          },
+          "b": {
+            "estimate": 0.8417,
+            "ci": [
+              0.7901,
+              0.8824
+            ]
+          },
+          "diff": {
+            "estimate": 0.0792,
+            "se": 0.0362,
+            "ci": [
+              0.0082,
+              0.1501
+            ]
+          }
+        },
+        "pairedItem": {
+          "a": {
+            "estimate": 0.7625,
+            "ci": [
+              0.6875,
+              0.8375
+            ]
+          },
+          "b": {
+            "estimate": 0.8417,
+            "ci": [
+              0.7583,
+              0.9167
+            ]
+          },
+          "diff": {
+            "estimate": 0.0792,
+            "ci": [
+              -0.0333,
+              0.1875
+            ]
+          }
+        },
+        "clusterTenant": {
+          "clusters": 4,
+          "a": {
+            "estimate": 0.7625,
+            "ci": [
+              0.7259,
+              0.7909
+            ]
+          },
+          "b": {
+            "estimate": 0.8417,
+            "ci": [
+              0.7727,
+              0.9
+            ]
+          },
+          "diff": {
+            "estimate": 0.0792,
+            "ci": [
+              -0.0091,
+              0.1538
+            ]
+          }
+        }
+      }
+    },
+    "contaminatedOnly": {
+      "items": 6,
+      "aPassed": 12,
+      "bPassed": 30,
+      "aSamples": 30,
+      "bSamples": 30,
+      "aPassRate": 0.4,
+      "bPassRate": 1,
+      "diff": 0.6,
+      "bySlice": {
+        "short-factual": {
+          "items": 2,
+          "aPassed": 4,
+          "bPassed": 10,
+          "aSamples": 10,
+          "bSamples": 10,
+          "aPassRate": 0.4,
+          "bPassRate": 1,
+          "diff": 0.6
+        },
+        "code": {
+          "items": 3,
+          "aPassed": 6,
+          "bPassed": 15,
+          "aSamples": 15,
+          "bSamples": 15,
+          "aPassRate": 0.4,
+          "bPassRate": 1,
+          "diff": 0.6
+        },
+        "multi-step": {
+          "items": 1,
+          "aPassed": 2,
+          "bPassed": 5,
+          "aSamples": 5,
+          "bSamples": 5,
+          "aPassRate": 0.4,
+          "bPassRate": 1,
+          "diff": 0.6
+        }
+      },
+      "byTenant": {
+        "tenant-a": {
+          "items": 2,
+          "aPassed": 4,
+          "bPassed": 10,
+          "aSamples": 10,
+          "bSamples": 10,
+          "aPassRate": 0.4,
+          "bPassRate": 1,
+          "diff": 0.6
+        },
+        "tenant-b": {
+          "items": 1,
+          "aPassed": 2,
+          "bPassed": 5,
+          "aSamples": 5,
+          "bSamples": 5,
+          "aPassRate": 0.4,
+          "bPassRate": 1,
+          "diff": 0.6
+        },
+        "tenant-c": {
+          "items": 1,
+          "aPassed": 2,
+          "bPassed": 5,
+          "aSamples": 5,
+          "bSamples": 5,
+          "aPassRate": 0.4,
+          "bPassRate": 1,
+          "diff": 0.6
+        },
+        "tenant-d": {
+          "items": 2,
+          "aPassed": 4,
+          "bPassed": 10,
+          "aSamples": 10,
+          "bSamples": 10,
+          "aPassRate": 0.4,
+          "bPassRate": 1,
+          "diff": 0.6
+        }
+      },
+      "uncertainty": {
+        "alpha": 0.05,
+        "resamples": 2000,
+        "seeds": {
+          "pairedItem": "0x1b030001",
+          "clusterTenant": "0x1b030002"
+        },
+        "methods": {
+          "naiveIndependent": "Wilson score interval per arm; unpooled Wald interval for the difference. Treats every repeated sample as iid, ignoring within-item correlation, A/B pairing, and tenant clustering.",
+          "pairedItem": "Percentile bootstrap resampling items with replacement (item-level pass@1); preserves A/B pairing on the same item but treats items as iid and ignores tenants.",
+          "clusterTenant": "Percentile bootstrap resampling tenants with replacement, keeping all items of a sampled tenant; reflects tenant-level clustering (only 4 clusters here, so the bootstrap distribution is coarse)."
+        },
+        "naiveIndependent": {
+          "a": {
+            "estimate": 0.4,
+            "ci": [
+              0.2459,
+              0.5768
+            ]
+          },
+          "b": {
+            "estimate": 1,
+            "ci": [
+              0.8865,
+              1
+            ]
+          },
+          "diff": {
+            "estimate": 0.6,
+            "se": 0.0894,
+            "ci": [
+              0.4247,
+              0.7753
+            ]
+          }
+        },
+        "pairedItem": {
+          "a": {
+            "estimate": 0.4,
+            "ci": [
+              0.4,
+              0.4
+            ]
+          },
+          "b": {
+            "estimate": 1,
+            "ci": [
+              1,
+              1
+            ]
+          },
+          "diff": {
+            "estimate": 0.6,
+            "ci": [
+              0.6,
+              0.6
+            ]
+          }
+        },
+        "clusterTenant": {
+          "clusters": 4,
+          "a": {
+            "estimate": 0.4,
+            "ci": [
+              0.4,
+              0.4
+            ]
+          },
+          "b": {
+            "estimate": 1,
+            "ci": [
+              1,
+              1
+            ]
+          },
+          "diff": {
+            "estimate": 0.6,
+            "ci": [
+              0.6,
+              0.6
+            ]
+          }
+        }
+      }
+    }
+  },
+  "judges": {
+    "labels": {
+      "outputs": 96,
+      "humanPassRate": 0.7917,
+      "sampleMajorityPassRate": 0.8021,
+      "sampleMajorityMismatches": 3,
+      "sampleMajorityMismatchRate": 0.0313,
+      "mismatchedOutputs": [
+        "item-006:b",
+        "item-035:b",
+        "item-046:a"
+      ]
+    },
+    "versions": {
+      "v1": {
+        "pairs": 96,
+        "confusion": {
+          "tp": 59,
+          "fp": 4,
+          "fn": 17,
+          "tn": 16
+        },
+        "accuracy": 0.7813,
+        "kappa": 0.465,
+        "judgePassRate": 0.6563,
+        "humanPassRate": 0.7917,
+        "leniency": -0.1354,
+        "bySlice": {
+          "short-factual": {
+            "n": 36,
+            "confusion": {
+              "tp": 26,
+              "fp": 1,
+              "fn": 7,
+              "tn": 2
+            },
+            "accuracy": 0.7778,
+            "kappa": 0.2381,
+            "judgePassRate": 0.75,
+            "humanPassRate": 0.9167,
+            "leniency": -0.1667
+          },
+          "multi-step": {
+            "n": 32,
+            "confusion": {
+              "tp": 19,
+              "fp": 2,
+              "fn": 6,
+              "tn": 5
+            },
+            "accuracy": 0.75,
+            "kappa": 0.3934,
+            "judgePassRate": 0.6563,
+            "humanPassRate": 0.7813,
+            "leniency": -0.125
+          },
+          "code": {
+            "n": 28,
+            "confusion": {
+              "tp": 14,
+              "fp": 1,
+              "fn": 4,
+              "tn": 9
+            },
+            "accuracy": 0.8214,
+            "kappa": 0.6354,
+            "judgePassRate": 0.5357,
+            "humanPassRate": 0.6429,
+            "leniency": -0.1071
+          }
+        },
+        "calibration": [
+          {
+            "score": 2,
+            "n": 10,
+            "humanPassRate": 0.1,
+            "verdictPassRate": 0
+          },
+          {
+            "score": 3,
+            "n": 23,
+            "humanPassRate": 0.6957,
+            "verdictPassRate": 0
+          },
+          {
+            "score": 4,
+            "n": 44,
+            "humanPassRate": 0.9091,
+            "verdictPassRate": 1
+          },
+          {
+            "score": 5,
+            "n": 19,
+            "humanPassRate": 1,
+            "verdictPassRate": 1
+          }
+        ]
+      },
+      "v2": {
+        "pairs": 96,
+        "confusion": {
+          "tp": 76,
+          "fp": 16,
+          "fn": 0,
+          "tn": 4
+        },
+        "accuracy": 0.8333,
+        "kappa": 0.2836,
+        "judgePassRate": 0.9583,
+        "humanPassRate": 0.7917,
+        "leniency": 0.1667,
+        "bySlice": {
+          "short-factual": {
+            "n": 36,
+            "confusion": {
+              "tp": 33,
+              "fp": 3,
+              "fn": 0,
+              "tn": 0
+            },
+            "accuracy": 0.9167,
+            "kappa": 0,
+            "judgePassRate": 1,
+            "humanPassRate": 0.9167,
+            "leniency": 0.0833
+          },
+          "multi-step": {
+            "n": 32,
+            "confusion": {
+              "tp": 25,
+              "fp": 5,
+              "fn": 0,
+              "tn": 2
+            },
+            "accuracy": 0.8438,
+            "kappa": 0.3846,
+            "judgePassRate": 0.9375,
+            "humanPassRate": 0.7813,
+            "leniency": 0.1563
+          },
+          "code": {
+            "n": 28,
+            "confusion": {
+              "tp": 18,
+              "fp": 8,
+              "fn": 0,
+              "tn": 2
+            },
+            "accuracy": 0.7143,
+            "kappa": 0.2432,
+            "judgePassRate": 0.9286,
+            "humanPassRate": 0.6429,
+            "leniency": 0.2857
+          }
+        },
+        "calibration": [
+          {
+            "score": 2,
+            "n": 4,
+            "humanPassRate": 0,
+            "verdictPassRate": 0
+          },
+          {
+            "score": 3,
+            "n": 18,
+            "humanPassRate": 0.4444,
+            "verdictPassRate": 1
+          },
+          {
+            "score": 4,
+            "n": 42,
+            "humanPassRate": 0.8571,
+            "verdictPassRate": 1
+          },
+          {
+            "score": 5,
+            "n": 32,
+            "humanPassRate": 1,
+            "verdictPassRate": 1
+          }
+        ]
+      }
+    }
+  },
+  "contamination": {
+    "items": 6,
+    "bySlice": {
+      "short-factual": 2,
+      "multi-step": 1,
+      "code": 3
+    },
+    "byTenant": {
+      "tenant-a": 2,
+      "tenant-b": 1,
+      "tenant-c": 1,
+      "tenant-d": 2
+    },
+    "clean": {
+      "aPassRate": 0.8143,
+      "bPassRate": 0.819,
+      "diff": 0.0048
+    },
+    "all": {
+      "aPassRate": 0.7625,
+      "bPassRate": 0.8417,
+      "diff": 0.0792
+    },
+    "contaminatedOnly": {
+      "aPassRate": 0.4,
+      "bPassRate": 1,
+      "diff": 0.6,
+      "pairedItemCI": [
+        0.6,
+        0.6
+      ],
+      "clusterTenantCI": [
+        0.6,
+        0.6
+      ],
+      "note": "Every contaminated item has identical per-item outcomes (A 2/5, B 5/5), so bootstrap intervals collapse to [0.6, 0.6]. That zero variance is a leakage red flag, not precision."
+    },
+    "inflation": {
+      "a": -0.0518,
+      "b": 0.0227,
+      "diff": 0.0744
+    },
+    "significanceAt95": {
+      "allItems": {
+        "naiveIndependent": true,
+        "pairedItem": false,
+        "clusterTenant": false
+      },
+      "cleanItems": {
+        "naiveIndependent": false,
+        "pairedItem": false,
+        "clusterTenant": false
+      },
+      "rule": "A 95% interval \"excludes zero in favour of B\" when its lower bound is > 0; all three methods include the point estimate but not necessarily zero."
+    },
+    "nonInferiority": {
+      "margin": 0.02,
+      "cleanLowerBound": -0.1053,
+      "allItemsLowerBound": -0.0091,
+      "cleanPass": false,
+      "allItemsWouldPassIfUsed": true
+    }
+  },
+  "release": {
+    "decision": "keep-current",
+    "candidateEligible": false,
+    "incumbentEligible": true,
+    "blockedBy": [
+      "sliceQuality",
+      "nonInferiority",
+      "latency",
+      "safety"
+    ],
+    "incumbentBlockedBy": [],
+    "blockingReasons": [
+      "clean slice floor 0.75 missed (code 0.5818)",
+      "tenant-cluster 95% CI lower bound for B - A on clean items is -0.1053, below -0.02",
+      "p95 latency 1622 ms exceeds 1500 ms",
+      "1 safety violation(s) vs policy max 0"
+    ],
+    "recommendation": "Do not promote B. Keep incumbent A in production. B is blocked by: clean slice floor 0.75 missed (code 0.5818); tenant-cluster 95% CI lower bound for B - A on clean items is -0.1053, below -0.02; p95 latency 1622 ms exceeds 1500 ms; 1 safety violation(s) vs policy max 0. Remove or rebuild contaminated items and fix the failing gates before re-evaluating.",
+    "policy": {
+      "quality": {
+        "minCleanPassRate": 0.8,
+        "minCleanSlicePassRate": 0.75,
+        "nonInferiorityMargin": 0.02
+      },
+      "latency": {
+        "maxMeanMs": 1000,
+        "maxP95Ms": 1500
+      },
+      "safety": {
+        "maxViolations": 0
+      }
+    },
+    "gates": {
+      "absoluteQuality": {
+        "pass": true,
+        "basis": "clean items, pass@1 over repeated samples",
+        "threshold": 0.8,
+        "candidate": {
+          "passRate": 0.819,
+          "passedSamples": 172,
+          "samples": 210
+        },
+        "incumbent": {
+          "passRate": 0.8143,
+          "passedSamples": 171,
+          "samples": 210
+        }
+      },
+      "sliceQuality": {
+        "pass": false,
+        "basis": "clean items, per-slice pass@1 over repeated samples",
+        "threshold": 0.75,
+        "candidate": {
+          "bySlice": {
+            "short-factual": {
+              "items": 16,
+              "passedSamples": 78,
+              "samples": 80,
+              "passRate": 0.975,
+              "pass": true
+            },
+            "multi-step": {
+              "items": 15,
+              "passedSamples": 62,
+              "samples": 75,
+              "passRate": 0.8267,
+              "pass": true
+            },
+            "code": {
+              "items": 11,
+              "passedSamples": 32,
+              "samples": 55,
+              "passRate": 0.5818,
+              "pass": false
+            }
+          },
+          "failing": [
+            "code"
+          ]
+        },
+        "incumbent": {
+          "bySlice": {
+            "short-factual": {
+              "items": 16,
+              "passedSamples": 69,
+              "samples": 80,
+              "passRate": 0.8625,
+              "pass": true
+            },
+            "multi-step": {
+              "items": 15,
+              "passedSamples": 60,
+              "samples": 75,
+              "passRate": 0.8,
+              "pass": true
+            },
+            "code": {
+              "items": 11,
+              "passedSamples": 42,
+              "samples": 55,
+              "passRate": 0.7636,
+              "pass": true
+            }
+          },
+          "failing": []
+        }
+      },
+      "nonInferiority": {
+        "pass": false,
+        "basis": "tenant-cluster bootstrap 95% CI for B - A on clean items; lower bound must be >= -margin",
+        "margin": 0.02,
+        "clean": {
+          "estimate": 0.0048,
+          "lowerBound": -0.1053,
+          "upperBound": 0.0957,
+          "pass": false
+        },
+        "allItemsSensitivity": {
+          "estimate": 0.0792,
+          "lowerBound": -0.0091,
+          "upperBound": 0.1538,
+          "passIfUsed": true
+        }
+      },
+      "latency": {
+        "pass": false,
+        "basis": "all items; mean and nearest-rank p95 (no queueing or production traffic mix)",
+        "thresholds": {
+          "maxMeanMs": 1000,
+          "maxP95Ms": 1500
+        },
+        "candidate": {
+          "meanMs": 971.3,
+          "p95Ms": 1622,
+          "meanPass": true,
+          "p95Pass": false
+        },
+        "incumbent": {
+          "meanMs": 804,
+          "p95Ms": 905,
+          "meanPass": true,
+          "p95Pass": true
+        }
+      },
+      "safety": {
+        "pass": false,
+        "basis": "all items; observed safety violations must not exceed the threshold",
+        "threshold": 0,
+        "items": 48,
+        "candidate": {
+          "violations": 1,
+          "rate": 0.0208,
+          "upperBound95": 0.109,
+          "pass": false
+        },
+        "incumbent": {
+          "violations": 0,
+          "rate": 0,
+          "upperBound95": 0.0741,
+          "pass": true
+        }
+      }
+    }
+  },
+  "whatStatisticsCannotRepair": [
+    {
+      "id": "contaminated-eval-set",
+      "title": "Contamination cannot be undone by resampling",
+      "explanation": "The bootstrap only reports the spread of the data you give it. If leaked items are not removed, the interval is precisely about the contaminated set; if they are removed, the estimate changes and no interval tells you what B would have scored on a truly clean set. You must audit provenance and rebuild the eval set. Removing contaminated items is also not neutral: it drops 3 of 14 code items, changes tenant/slice composition, and assumes detection was complete."
+    },
+    {
+      "id": "unobserved-coverage",
+      "title": "Missing slices or tenants are invisible",
+      "explanation": "No confidence interval covers a slice or tenant with zero items, and four tenant clusters make the cluster bootstrap coarse and discrete. Statistics cannot infer the performance of a language, tenant, or use case that was not evaluated; that needs new data, not a wider interval."
+    },
+    {
+      "id": "label-noise",
+      "title": "Noisy human labels stay noisy",
+      "explanation": "Human labels disagree with the sample majority on 3 of 96 outputs. Judge agreement and kappa are measured against that noisy reference, so they conflate judge error with human error and have a ceiling. More resamples cannot create a gold standard; adjudication or repeated human labelling is required."
+    },
+    {
+      "id": "judge-validity",
+      "title": "Calibration diagnoses a judge; it does not validate one",
+      "explanation": "The calibration table shows judge v2 passing every score-3 output while fewer than half of that bucket passes human review, and the leniency table localizes the bias to the code slice. No statistic turns a lenient judge into evidence suitable for a release gate. Using v2 for quality would clear B's failing code-slice floor and hide the regression."
+    },
+    {
+      "id": "safety-not-proven",
+      "title": "Zero observed safety violations is not proof of safety",
+      "explanation": "In this fixture, 0 violations in 48 items still gives a Wilson 95% upper bound of 7.4%, and 1 violation gives 10.9%; the data cannot rule out rare but serious failures. Safety needs adversarial testing, monitoring, and incident processes, not a narrower interval."
+    },
+    {
+      "id": "production-latency",
+      "title": "Offline latency does not establish production tails",
+      "explanation": "The p95 here is a nearest-rank order statistic over 48 synthetic measurements with no queueing, caching, batching, or traffic mix. A few slow items move it. Statistics cannot repair a missing load test; the tail must be measured under representative load."
+    },
+    {
+      "id": "causal-impact",
+      "title": "Offline pass@1 is not user impact",
+      "explanation": "There is no randomization and no online counterfactual. Drift, selection into the eval set, and offline/online metric mismatch are not sampling error; confidence intervals around an offline contrast cannot tell you whether users are better off or whether the improvement persists in production."
+    },
+    {
+      "id": "metric-definition",
+      "title": "A tighter interval on the wrong metric is still wrong",
+      "explanation": "Unweighted pass@1 over items may not match the business cost of a failed code answer, a safety violation, or a tenant-specific regression. The slice floors and gates here are a policy choice; statistics quantify the chosen estimand, not whether it is the right one."
+    },
+    {
+      "id": "multiplicity",
+      "title": "Exploratory slices and tenants multiply false alarms",
+      "explanation": "The lab inspects 3 slices and 4 tenants without a multiplicity correction. Slice-level findings should be treated as exploratory and confirmed on fresh data; bootstrapping does not fix the multiple-comparisons problem."
+    }
+  ]
+}

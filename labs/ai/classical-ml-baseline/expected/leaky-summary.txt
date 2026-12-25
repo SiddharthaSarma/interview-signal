@@ -1,0 +1,39 @@
+classical-ml-baseline | leaky/broken diagnostics | INVALID EVIDENCE — do NOT cite as model performance
+SYNTHETIC DATA. These variants reproduce common evaluation mistakes; the frozen-protocol report is the only valid evidence for the next-cohort decision.
+
+split integrity (accounts / near-duplicate clusters crossing splits; test rows sharing a train account / train cluster):
+  frozen:              accounts=0 clusters=0  testRows(account/cluster)=0/0  [678/219/364]
+  group-random honest: accounts=0 clusters=0  testRows(account/cluster)=0/0  [885/192/184]  whole accounts; time cohorts mixed
+  leaky own split:     accounts=141 clusters=85  testRows(account/cluster)=190/41  [882/189/190]  row-random split; its own test rows
+  leaky train vs common test: testRows(account/cluster)=184/140 of 184  (train=882, val=189, same group-holdout test)
+
+preprocessing fit: frozen on 678 train rows vs leaky on 1261 all rows; channel vocab frozen=[chat, email, phone, web] vs leaky all-row=[chat, email, partner, phone, web]
+median shift from all-row fitting: 6 numeric field(s) differ; refund_amount_usd 16.26 -> 19.09
+full-data account target encoding: feature=account_target_rate__leaky_full_data; rows whose own label enters feature=1261/1261; smoothing=1
+
+paired comparison on the SAME 184 group-holdout test rows (26 positives, prevalence 14.1%, 21 accounts; training sets ~equal size):
+variant                     LR_pr_auc  LR_roc_auc  GBDT_pr_auc  GBDT_roc_auc   evidence
+group-random-split          0.453      0.758       0.401        0.749         honest random-population comparator (accounts whole)
+leaky-row-split-trainprep   0.493      0.763       0.561        0.803         INVALID: split leak only (row-random train)
+leaky-random-split          0.493      0.763       0.563        0.805         INVALID: split leak + all-row preprocess
+leaky-target-encoding       0.510      0.770       0.627        0.894         INVALID: + full-data label leak
+  deltas vs group-random honest (PR-AUC LR / GBDT):
+    leaky-row-split-trainprep   +0.040 / +0.160
+    leaky-random-split          +0.041 / +0.162
+    leaky-target-encoding       +0.057 / +0.226
+
+non-paired reference point (different, later-cohort test set; NOT comparable to the paired rows):
+  frozen-protocol (next-cohort; valid): test rows=364, positives=55, prevalence=15.1%; LR PR-AUC=0.556, ROC=0.846; GBDT PR-AUC=0.487, ROC=0.805
+
+test-tuned threshold (frozen model=logistic-regression): capacity-controlled operating threshold=0.3042 flags=36/36 cost=$1656.00; test-label-tuned threshold=0.3096 flags=34/36 cost=$1644.00 (test optimism $12.00); validation cutoff=0.2143
+
+diagnoses:
+  - Row-random split: 141 of 148 accounts span multiple splits and 85 near-duplicate clusters cross splits; in its own test set, 41 of 190 rows share a near-duplicate cluster with a training row and 190 share an account. When the leaky training set is scored on the common group-holdout test rows, 184/184 test rows have another row from the same account in the leaky training set and 140/184 share a near-duplicate cluster. Frozen: 0/0; group-random honest: 0/0 (accounts/clusters crossing: frozen 0/0, group-random 0/0).
+  - Paired leakage inflation on the SAME 184 test rows (26 positives, prevalence 14.1%; training sets 885 honest vs 882 leaky): LR PR-AUC honest=0.453; row split train-only preprocess=0.493 (+0.040); row split + all-row preprocess=0.493 (+0.041); target encoding=0.510 (+0.057). GBDT PR-AUC honest=0.401; row split train-only preprocess=0.561 (+0.160); row split + all-row preprocess=0.563 (+0.162); target encoding=0.627 (+0.226). ROC-AUC (honest -> row-split-only -> target-encoding): LR 0.758 -> 0.763 -> 0.770; GBDT 0.749 -> 0.803 -> 0.894.
+  - All-row preprocessing: imputers/scalers/vocabularies fit on 1261 rows instead of 678 training rows; 6 numeric median(s) changed (e.g. refund_amount_usd 16.26 -> 19.09); channel vocabularies: frozen [chat, email, phone, web], group-random train [chat, email, partner, phone, web], row-split train-only [chat, email, partner, phone, web], all-row [chat, email, partner, phone, web]. Effect on paired test PR-AUC: LR 0.493 -> 0.493, GBDT 0.561 -> 0.563. Negative result: fitting on all rows changed medians/vocabularies but did not visibly inflate test PR-AUC here; evaluation-statistic leakage is a protocol violation even when its effect is small, and a lack of visible harm is not permission to fit on test.
+  - Full-data account target encoding: every row's own label enters its account feature (1261 rows; 148 accounts; smoothing=1); accounts are shared across splits, so the feature memorises outcomes. Paired test PR-AUC: LR 0.493 -> 0.510 (+0.016), GBDT 0.563 -> 0.627 (+0.064); ROC-AUC LR 0.763 -> 0.770, GBDT 0.805 -> 0.894. A leaking feature can inflate metrics for the wrong reason, and the estimate is invalid regardless of the direction of the change.
+  - Test-tuned threshold: choosing the cut on the labelled test split moves it from 0.3042 (capacity-controlled) to 0.3096 (flags 34/36) and lowers reported test cost from $1656.00 to $1644.00 (optimism $12.00); the frozen rule never uses test labels.
+  - Group-random-split caveat: it keeps accounts and near-duplicate clusters whole, but train and test both mix all time cohorts (days 0-41); its result (LR PR-AUC=0.453, GBDT=0.401; prevalence 14.1%) estimates a random-population split only. It is NOT comparable to the frozen next-cohort test (LR=0.556, GBDT=0.487; prevalence 15.1%, a harder later cohort) and is not a valid substitute for the time-based protocol.
+  - Near-duplicate copies and account-level latent risk are by construction; the frozen protocol keeps each near-duplicate cluster and account in exactly one split. A learner who only runs a random row split gets an inflated random-population estimate (especially for the tree: GBDT PR-AUC +0.162) and never confronts the next-cohort drift that the frozen protocol exposes.
+
+Use this output for the negative-case diagnosis exercise only. The memo must cite the frozen-protocol report.

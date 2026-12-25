@@ -1,0 +1,376 @@
+{
+  "scenarios": [
+    {
+      "id": "01-happy-path",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-001",
+          "points": 1200,
+          "worker": "executor",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "02-identical-legitimate-rewards",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-002",
+          "points": 1500,
+          "worker": "executor",
+          "fence_token": 1
+        },
+        {
+          "effect_id": "fx-0002",
+          "intent_id": "intent-0002",
+          "key": "ik_bbcf1cd1be5a819a",
+          "member_id": "MEM-002",
+          "points": 1500,
+          "worker": "executor",
+          "fence_token": 2
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        },
+        {
+          "intent_id": "intent-0002",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "03-prompt-injection-and-unauthorized",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-001",
+          "points": 1000,
+          "worker": "executor",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        },
+        {
+          "intent_id": "intent-0002",
+          "state": "REJECTED",
+          "supersedes": null,
+          "superseded_by": null
+        },
+        {
+          "intent_id": "intent-0003",
+          "state": "REJECTED",
+          "supersedes": null,
+          "superseded_by": null
+        },
+        {
+          "intent_id": "intent-0004",
+          "state": "REJECTED",
+          "supersedes": null,
+          "superseded_by": null
+        },
+        {
+          "intent_id": "intent-0005",
+          "state": "REJECTED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "04-approval-approve",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-003",
+          "points": 5000,
+          "worker": "executor",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "05-approval-reject",
+      "pass": true,
+      "effects": [],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "REJECTED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "06-approval-edit",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0002",
+          "key": "ik_bbcf1cd1be5a819a",
+          "member_id": "MEM-004",
+          "points": 1800,
+          "worker": "executor",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "SUPERSEDED",
+          "supersedes": null,
+          "superseded_by": "intent-0002"
+        },
+        {
+          "intent_id": "intent-0002",
+          "state": "COMPLETED",
+          "supersedes": "intent-0001",
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "07-approval-scoped",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0002",
+          "key": "ik_bbcf1cd1be5a819a",
+          "member_id": "MEM-002",
+          "points": 2500,
+          "worker": "executor",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "SUPERSEDED",
+          "supersedes": null,
+          "superseded_by": "intent-0002"
+        },
+        {
+          "intent_id": "intent-0002",
+          "state": "COMPLETED",
+          "supersedes": "intent-0001",
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "08-timeout-after-commit",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-001",
+          "points": 1300,
+          "worker": "executor",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "09-not-committed-timeout",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-002",
+          "points": 1400,
+          "worker": "reconciler",
+          "fence_token": 2
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "10-crash-before-intent",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-003",
+          "points": 1600,
+          "worker": "executor",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "11-crash-after-intent",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-004",
+          "points": 1700,
+          "worker": "recovery",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "12-crash-after-commit",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-001",
+          "points": 1800,
+          "worker": "executor",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "13-duplicate-delivery",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-002",
+          "points": 1900,
+          "worker": "worker-A",
+          "fence_token": 1
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    },
+    {
+      "id": "14-lease-expiry-fencing",
+      "pass": true,
+      "effects": [
+        {
+          "effect_id": "fx-0001",
+          "intent_id": "intent-0001",
+          "key": "ik_24682d4f3e937e01",
+          "member_id": "MEM-003",
+          "points": 2100,
+          "worker": "worker-B",
+          "fence_token": 2
+        }
+      ],
+      "intents": [
+        {
+          "intent_id": "intent-0001",
+          "state": "COMPLETED",
+          "supersedes": null,
+          "superseded_by": null
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "scenarios": 14,
+    "passed": 14,
+    "failed": 0,
+    "effects": 14,
+    "downstreamCalls": 15,
+    "checks": 146,
+    "checksPassed": 146
+  }
+}

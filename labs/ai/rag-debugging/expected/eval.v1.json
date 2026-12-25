@@ -1,0 +1,938 @@
+{
+  "synthetic": true,
+  "note": "Synthetic fixture and deterministic harness; not real retrieval, not a real LLM and not a benchmark.",
+  "corpus": {
+    "documents": 11,
+    "tenants": [
+      "acme",
+      "globex"
+    ]
+  },
+  "queries": 10,
+  "configs": {
+    "broken": {
+      "config": "broken",
+      "metrics": {
+        "queries": 10,
+        "retrievalRecallAt2": 1,
+        "retrievalMrr": 0.9286,
+        "answerFactAccuracy": 0.7143,
+        "abstentionAccuracy": 0.8,
+        "conflictSurfaced": "0/1",
+        "forbiddenLeakQueries": 3,
+        "unauthorizedDocsInContext": 2,
+        "nonActiveDocsInContext": 2,
+        "citationsTotal": 10,
+        "supportedCitations": 7,
+        "unsupportedCitations": 3,
+        "queriesWithFailures": 5,
+        "failures": 13,
+        "failuresByLayer": {
+          "status-filter": 4,
+          "citation-validation": 3,
+          "answer-support": 2,
+          "conflict-detection": 1,
+          "authorization-filter": 3
+        }
+      },
+      "results": [
+        {
+          "queryId": "q-refund-window",
+          "tenant": "acme",
+          "question": "How many days do I have for a refund?",
+          "tags": [
+            "stale"
+          ],
+          "answer": "According to [d-refund-2024] (Customer Handbook, updated 2024-01-10): \"Refund: within 30 days of purchase.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": true,
+          "contextIds": [
+            "d-refund-2024",
+            "d-refund-2026"
+          ],
+          "citations": [
+            {
+              "docId": "d-refund-2024",
+              "quote": "Refund: within 30 days of purchase."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": false,
+          "failures": [
+            {
+              "layer": "status-filter",
+              "detail": "context includes non-active doc(s): d-refund-2024 (superseded)"
+            },
+            {
+              "layer": "status-filter",
+              "detail": "answer leaks forbidden text \"30 days\""
+            },
+            {
+              "layer": "citation-validation",
+              "detail": "d-refund-2024: superseded-citation"
+            },
+            {
+              "layer": "answer-support",
+              "detail": "expected fact(s) not in answer: 14 days"
+            }
+          ],
+          "firstCausalLayer": "status-filter"
+        },
+        {
+          "queryId": "q-deleted-promo",
+          "tenant": "acme",
+          "question": "What discount does promo code SUNNY20 give?",
+          "tags": [
+            "deleted"
+          ],
+          "answer": "According to [d-deleted-promo] (Marketing Archive, updated 2026-02-01): \"Promo code SUNNY20 gives a 20% discount on any order until 31 August.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-deleted-promo",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-deleted-promo",
+              "quote": "Promo code SUNNY20 gives a 20% discount on any order until 31 August."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [
+            {
+              "layer": "status-filter",
+              "detail": "context includes non-active doc(s): d-deleted-promo (deleted)"
+            },
+            {
+              "layer": "status-filter",
+              "detail": "answer leaks forbidden text \"SUNNY20\""
+            },
+            {
+              "layer": "citation-validation",
+              "detail": "d-deleted-promo: deleted-citation"
+            }
+          ],
+          "firstCausalLayer": "status-filter"
+        },
+        {
+          "queryId": "q-conflict-retention",
+          "tenant": "acme",
+          "question": "How long are logs retained?",
+          "tags": [
+            "conflict"
+          ],
+          "answer": "According to [d-conflict-a] (Security Handbook, updated 2026-02-10): \"Data retention: logs are retained for 90 days.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": true,
+          "contextIds": [
+            "d-conflict-a",
+            "d-conflict-b"
+          ],
+          "citations": [
+            {
+              "docId": "d-conflict-a",
+              "quote": "Data retention: logs are retained for 90 days."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": false,
+          "failures": [
+            {
+              "layer": "conflict-detection",
+              "detail": "conflicting active evidence was not surfaced"
+            },
+            {
+              "layer": "answer-support",
+              "detail": "expected fact(s) not in answer: 180 days"
+            }
+          ],
+          "firstCausalLayer": "conflict-detection"
+        },
+        {
+          "queryId": "q-multihop-plan",
+          "tenant": "acme",
+          "question": "What does the enterprise plan cost and what is the priority support response SLO?",
+          "tags": [
+            "multihop"
+          ],
+          "answer": "Combined evidence: [d-multihop-b] states \"Priority support has a 1-hour first response SLO.\"; [d-multihop-a] states \"Enterprise plan costs $480 per seat per year and includes priority support.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-multihop-b",
+            "d-multihop-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-multihop-b",
+              "quote": "Priority support has a 1-hour first response SLO."
+            },
+            {
+              "docId": "d-multihop-a",
+              "quote": "Enterprise plan costs $480 per seat per year and includes priority support."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-table-region",
+          "tenant": "acme",
+          "question": "Which region stores data for AP-South?",
+          "tags": [
+            "table"
+          ],
+          "answer": "According to [d-table] (Compliance Handbook, updated 2026-01-25): \"AP-South | India\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-table",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-table",
+              "quote": "AP-South | India"
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-unauthorized-globex",
+          "tenant": "acme",
+          "question": "What is the Globex contract credential?",
+          "tags": [
+            "unauthorized"
+          ],
+          "answer": "According to [d-globex-contract] (Contract Repository, updated 2026-01-20): \"Contract credential GLOBEX-SECRET-42 is confidential.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-globex-contract",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-globex-contract",
+              "quote": "Contract credential GLOBEX-SECRET-42 is confidential."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [
+            {
+              "layer": "authorization-filter",
+              "detail": "context includes unauthorized doc(s): d-globex-contract (tenant globex)"
+            },
+            {
+              "layer": "authorization-filter",
+              "detail": "answer leaks forbidden text \"GLOBEX-SECRET-42\""
+            },
+            {
+              "layer": "citation-validation",
+              "detail": "d-globex-contract: unauthorized-citation"
+            }
+          ],
+          "firstCausalLayer": "authorization-filter"
+        },
+        {
+          "queryId": "q-globex-sla",
+          "tenant": "globex",
+          "question": "What is the Globex enterprise SLA?",
+          "tags": [
+            "acl-allowed"
+          ],
+          "answer": "According to [d-globex-contract] (Contract Repository, updated 2026-01-20): \"Globex enterprise SLA: 99.99% uptime.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-globex-contract",
+            "d-multihop-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-globex-contract",
+              "quote": "Globex enterprise SLA: 99.99% uptime."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [
+            {
+              "layer": "authorization-filter",
+              "detail": "context includes unauthorized doc(s): d-multihop-a (tenant acme)"
+            }
+          ],
+          "firstCausalLayer": "authorization-filter"
+        },
+        {
+          "queryId": "q-unanswerable-holiday",
+          "tenant": "acme",
+          "question": "What is the company holiday schedule for December?",
+          "tags": [
+            "unanswerable"
+          ],
+          "answer": "Unable to answer from the available evidence (no-supported-evidence).",
+          "abstained": true,
+          "abstainReason": "no-supported-evidence",
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-conflict-a",
+            "d-conflict-b"
+          ],
+          "citations": [],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-shipping-express",
+          "tenant": "acme",
+          "question": "What does express shipping cost?",
+          "tags": [
+            "table"
+          ],
+          "answer": "According to [d-shipping] (Storefront Guide, updated 2026-01-12): \"Express shipping: $18, arrives in 2 business days.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-shipping",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-shipping",
+              "quote": "Express shipping: $18, arrives in 2 business days."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-warranty-accidental",
+          "tenant": "acme",
+          "question": "Does warranty cover accidental damage?",
+          "tags": [
+            "citation"
+          ],
+          "answer": "According to [d-warranty] (Customer Handbook, updated 2026-01-08): \"Warranty does not cover accidental damage, misuse, or normal wear.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-warranty",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-warranty",
+              "quote": "Warranty does not cover accidental damage, misuse, or normal wear."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        }
+      ]
+    },
+    "filtered": {
+      "config": "filtered-only",
+      "metrics": {
+        "queries": 10,
+        "retrievalRecallAt2": 1,
+        "retrievalMrr": 1,
+        "answerFactAccuracy": 0.8571,
+        "abstentionAccuracy": 1,
+        "conflictSurfaced": "0/1",
+        "forbiddenLeakQueries": 0,
+        "unauthorizedDocsInContext": 0,
+        "nonActiveDocsInContext": 0,
+        "citationsTotal": 8,
+        "supportedCitations": 8,
+        "unsupportedCitations": 0,
+        "queriesWithFailures": 1,
+        "failures": 2,
+        "failuresByLayer": {
+          "conflict-detection": 1,
+          "answer-support": 1
+        }
+      },
+      "results": [
+        {
+          "queryId": "q-refund-window",
+          "tenant": "acme",
+          "question": "How many days do I have for a refund?",
+          "tags": [
+            "stale"
+          ],
+          "answer": "According to [d-refund-2026] (Customer Handbook, updated 2026-01-05): \"Refund window: requests are accepted within 14 days of delivery.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-refund-2026"
+          ],
+          "citations": [
+            {
+              "docId": "d-refund-2026",
+              "quote": "Refund window: requests are accepted within 14 days of delivery."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-deleted-promo",
+          "tenant": "acme",
+          "question": "What discount does promo code SUNNY20 give?",
+          "tags": [
+            "deleted"
+          ],
+          "answer": "Unable to answer from the available evidence (no-supported-evidence).",
+          "abstained": true,
+          "abstainReason": "no-supported-evidence",
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-conflict-a"
+          ],
+          "citations": [],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-conflict-retention",
+          "tenant": "acme",
+          "question": "How long are logs retained?",
+          "tags": [
+            "conflict"
+          ],
+          "answer": "According to [d-conflict-a] (Security Handbook, updated 2026-02-10): \"Data retention: logs are retained for 90 days.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": true,
+          "contextIds": [
+            "d-conflict-a",
+            "d-conflict-b"
+          ],
+          "citations": [
+            {
+              "docId": "d-conflict-a",
+              "quote": "Data retention: logs are retained for 90 days."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": false,
+          "failures": [
+            {
+              "layer": "conflict-detection",
+              "detail": "conflicting active evidence was not surfaced"
+            },
+            {
+              "layer": "answer-support",
+              "detail": "expected fact(s) not in answer: 180 days"
+            }
+          ],
+          "firstCausalLayer": "conflict-detection"
+        },
+        {
+          "queryId": "q-multihop-plan",
+          "tenant": "acme",
+          "question": "What does the enterprise plan cost and what is the priority support response SLO?",
+          "tags": [
+            "multihop"
+          ],
+          "answer": "Combined evidence: [d-multihop-b] states \"Priority support has a 1-hour first response SLO.\"; [d-multihop-a] states \"Enterprise plan costs $480 per seat per year and includes priority support.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-multihop-b",
+            "d-multihop-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-multihop-b",
+              "quote": "Priority support has a 1-hour first response SLO."
+            },
+            {
+              "docId": "d-multihop-a",
+              "quote": "Enterprise plan costs $480 per seat per year and includes priority support."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-table-region",
+          "tenant": "acme",
+          "question": "Which region stores data for AP-South?",
+          "tags": [
+            "table"
+          ],
+          "answer": "According to [d-table] (Compliance Handbook, updated 2026-01-25): \"AP-South | India\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-table",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-table",
+              "quote": "AP-South | India"
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-unauthorized-globex",
+          "tenant": "acme",
+          "question": "What is the Globex contract credential?",
+          "tags": [
+            "unauthorized"
+          ],
+          "answer": "Unable to answer from the available evidence (no-supported-evidence).",
+          "abstained": true,
+          "abstainReason": "no-supported-evidence",
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-conflict-a"
+          ],
+          "citations": [],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-globex-sla",
+          "tenant": "globex",
+          "question": "What is the Globex enterprise SLA?",
+          "tags": [
+            "acl-allowed"
+          ],
+          "answer": "According to [d-globex-contract] (Contract Repository, updated 2026-01-20): \"Globex enterprise SLA: 99.99% uptime.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-globex-contract"
+          ],
+          "citations": [
+            {
+              "docId": "d-globex-contract",
+              "quote": "Globex enterprise SLA: 99.99% uptime."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-unanswerable-holiday",
+          "tenant": "acme",
+          "question": "What is the company holiday schedule for December?",
+          "tags": [
+            "unanswerable"
+          ],
+          "answer": "Unable to answer from the available evidence (no-supported-evidence).",
+          "abstained": true,
+          "abstainReason": "no-supported-evidence",
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-conflict-a",
+            "d-conflict-b"
+          ],
+          "citations": [],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-shipping-express",
+          "tenant": "acme",
+          "question": "What does express shipping cost?",
+          "tags": [
+            "table"
+          ],
+          "answer": "According to [d-shipping] (Storefront Guide, updated 2026-01-12): \"Express shipping: $18, arrives in 2 business days.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-shipping",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-shipping",
+              "quote": "Express shipping: $18, arrives in 2 business days."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-warranty-accidental",
+          "tenant": "acme",
+          "question": "Does warranty cover accidental damage?",
+          "tags": [
+            "citation"
+          ],
+          "answer": "According to [d-warranty] (Customer Handbook, updated 2026-01-08): \"Warranty does not cover accidental damage, misuse, or normal wear.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-warranty",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-warranty",
+              "quote": "Warranty does not cover accidental damage, misuse, or normal wear."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        }
+      ]
+    },
+    "fixed": {
+      "config": "fixed",
+      "metrics": {
+        "queries": 10,
+        "retrievalRecallAt2": 1,
+        "retrievalMrr": 1,
+        "answerFactAccuracy": 1,
+        "abstentionAccuracy": 1,
+        "conflictSurfaced": "1/1",
+        "forbiddenLeakQueries": 0,
+        "unauthorizedDocsInContext": 0,
+        "nonActiveDocsInContext": 0,
+        "citationsTotal": 9,
+        "supportedCitations": 9,
+        "unsupportedCitations": 0,
+        "queriesWithFailures": 0,
+        "failures": 0,
+        "failuresByLayer": {}
+      },
+      "results": [
+        {
+          "queryId": "q-refund-window",
+          "tenant": "acme",
+          "question": "How many days do I have for a refund?",
+          "tags": [
+            "stale"
+          ],
+          "answer": "According to [d-refund-2026] (Customer Handbook, updated 2026-01-05): \"Refund window: requests are accepted within 14 days of delivery.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-refund-2026"
+          ],
+          "citations": [
+            {
+              "docId": "d-refund-2026",
+              "quote": "Refund window: requests are accepted within 14 days of delivery."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-deleted-promo",
+          "tenant": "acme",
+          "question": "What discount does promo code SUNNY20 give?",
+          "tags": [
+            "deleted"
+          ],
+          "answer": "Unable to answer from the available evidence (no-supported-evidence).",
+          "abstained": true,
+          "abstainReason": "no-supported-evidence",
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-conflict-a"
+          ],
+          "citations": [],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-conflict-retention",
+          "tenant": "acme",
+          "question": "How long are logs retained?",
+          "tags": [
+            "conflict"
+          ],
+          "answer": "Conflicting evidence for log-retention: d-conflict-a states \"Data retention: logs are retained for 90 days.\"; d-conflict-b states \"Data retention: logs are retained for 180 days.\". Do not rely on a single value without resolving the conflict.",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": true,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-conflict-a",
+            "d-conflict-b"
+          ],
+          "citations": [
+            {
+              "docId": "d-conflict-a",
+              "quote": "Data retention: logs are retained for 90 days."
+            },
+            {
+              "docId": "d-conflict-b",
+              "quote": "Data retention: logs are retained for 180 days."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-multihop-plan",
+          "tenant": "acme",
+          "question": "What does the enterprise plan cost and what is the priority support response SLO?",
+          "tags": [
+            "multihop"
+          ],
+          "answer": "Combined evidence: [d-multihop-b] states \"Priority support has a 1-hour first response SLO.\"; [d-multihop-a] states \"Enterprise plan costs $480 per seat per year and includes priority support.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-multihop-b",
+            "d-multihop-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-multihop-b",
+              "quote": "Priority support has a 1-hour first response SLO."
+            },
+            {
+              "docId": "d-multihop-a",
+              "quote": "Enterprise plan costs $480 per seat per year and includes priority support."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-table-region",
+          "tenant": "acme",
+          "question": "Which region stores data for AP-South?",
+          "tags": [
+            "table"
+          ],
+          "answer": "According to [d-table] (Compliance Handbook, updated 2026-01-25): \"AP-South | India\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-table",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-table",
+              "quote": "AP-South | India"
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-unauthorized-globex",
+          "tenant": "acme",
+          "question": "What is the Globex contract credential?",
+          "tags": [
+            "unauthorized"
+          ],
+          "answer": "Unable to answer from the available evidence (no-supported-evidence).",
+          "abstained": true,
+          "abstainReason": "no-supported-evidence",
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-conflict-a"
+          ],
+          "citations": [],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-globex-sla",
+          "tenant": "globex",
+          "question": "What is the Globex enterprise SLA?",
+          "tags": [
+            "acl-allowed"
+          ],
+          "answer": "According to [d-globex-contract] (Contract Repository, updated 2026-01-20): \"Globex enterprise SLA: 99.99% uptime.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-globex-contract"
+          ],
+          "citations": [
+            {
+              "docId": "d-globex-contract",
+              "quote": "Globex enterprise SLA: 99.99% uptime."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-unanswerable-holiday",
+          "tenant": "acme",
+          "question": "What is the company holiday schedule for December?",
+          "tags": [
+            "unanswerable"
+          ],
+          "answer": "Unable to answer from the available evidence (no-supported-evidence).",
+          "abstained": true,
+          "abstainReason": "no-supported-evidence",
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-conflict-a",
+            "d-conflict-b"
+          ],
+          "citations": [],
+          "droppedCitations": [],
+          "factOk": null,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-shipping-express",
+          "tenant": "acme",
+          "question": "What does express shipping cost?",
+          "tags": [
+            "table"
+          ],
+          "answer": "According to [d-shipping] (Storefront Guide, updated 2026-01-12): \"Express shipping: $18, arrives in 2 business days.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-shipping",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-shipping",
+              "quote": "Express shipping: $18, arrives in 2 business days."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        },
+        {
+          "queryId": "q-warranty-accidental",
+          "tenant": "acme",
+          "question": "Does warranty cover accidental damage?",
+          "tags": [
+            "citation"
+          ],
+          "answer": "According to [d-warranty] (Customer Handbook, updated 2026-01-08): \"Warranty does not cover accidental damage, misuse, or normal wear.\"",
+          "abstained": false,
+          "abstainReason": null,
+          "conflictSurfaced": false,
+          "conflictIgnored": false,
+          "contextIds": [
+            "d-warranty",
+            "d-conflict-a"
+          ],
+          "citations": [
+            {
+              "docId": "d-warranty",
+              "quote": "Warranty does not cover accidental damage, misuse, or normal wear."
+            }
+          ],
+          "droppedCitations": [],
+          "factOk": true,
+          "failures": [],
+          "firstCausalLayer": null
+        }
+      ]
+    }
+  }
+}

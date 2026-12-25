@@ -1,10 +1,15 @@
 import { TOPICS } from '../data/topics';
 import type { Category, Topic } from '../types';
 import {
+  QUESTION_DOMAIN_LABELS,
+  QUESTION_FORMAT_LABELS,
+  QUESTION_LEVEL_LABELS,
+  QUESTION_ROLE_LABELS,
   TRACKS,
   getBankQuestionsForTopic,
   getLessonsForTopic,
   getTrackById,
+  questionRubricLevel,
 } from './content';
 import type { StudioLesson, StudioQuestion, StudioTrack, Tone } from './types';
 
@@ -124,6 +129,31 @@ export function questionDifficultyLabel(question: StudioQuestion): string {
   if (question.difficultyLabel && question.difficultyLabel.trim()) return question.difficultyLabel.trim();
   if (typeof question.difficulty === 'string' && question.difficulty.trim()) return question.difficulty.trim();
   return 'Core';
+}
+
+/** Format pill label for a question, e.g. "Trace & debug" or "Design". */
+export function questionFormatLabel(question: StudioQuestion): string {
+  return question.format ? QUESTION_FORMAT_LABELS[question.format] ?? question.format : '';
+}
+
+/** Short rubric pill, e.g. "L2", plus its long label for tooltips. */
+export function questionLevelLabel(question: StudioQuestion): string {
+  return questionRubricLevel(question);
+}
+
+/** Human-readable rubric level, e.g. "L2 · Implement & diagnose". */
+export function questionLevelTitle(question: StudioQuestion): string {
+  const level = questionRubricLevel(question);
+  return `${level} · ${QUESTION_LEVEL_LABELS[level]}`;
+}
+
+/** Domain and role labels for metadata displays; empty when absent. */
+export function questionDomainLabel(question: StudioQuestion): string {
+  return question.domain ? QUESTION_DOMAIN_LABELS[question.domain] ?? question.domain : '';
+}
+
+export function questionRoleLabels(question: StudioQuestion): string[] {
+  return (question.roles ?? []).map((role) => QUESTION_ROLE_LABELS[role] ?? role);
 }
 
 /** Minutes label for a question, e.g. "5–7 min" for bank questions or "6 min" for authored ones. */

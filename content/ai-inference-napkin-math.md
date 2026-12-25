@@ -36,7 +36,7 @@ flowchart LR
     A --> C["FLOPs: 2 x active params per token + attention"]
     B --> D{"Bandwidth-bound or compute-bound?"}
     C --> D
-    D --> E["Time: TTFT + output tokens x TPOT"]
+    D --> E["Time: TTFT + (output tokens - 1) x TPOT + tail"]
     E --> F["Concurrency: Little's law L = lambda x W"]
     F --> G["Cost: GPU-hours per request and per task"]
 ```
@@ -88,7 +88,7 @@ A dense decoder does roughly `2 x N_active` floating-point operations per token 
 
 Batching amortizes the weight read — weight traffic per generated token falls as `140 GB / batch` — but every sequence re-reads its KV. A 70B BF16 decode stays below H100's theoretical ridge across the practical batch range, though narrow GEMMs and tensor-parallel communication lower achievable compute and can make compute bite earlier. For decode, **bytes moved per token** is the lever; for prefill, **FLOPs and utilization**. Kernel detail is in [Kernel Engineering & Quantization](ai-inference-kernels-quantization.md).
 
-**Time definitions.** **TTFT** (time to first token) runs from arrival or acceptance to the first user-visible token, including queueing, tokenization, prefill, scheduling, and possibly network. **TPOT** (time per output token) — inter-token latency (ITL) when measured as individual gaps — is the average time per token after the first. End-to-end latency is roughly `queue + TTFT + (output_tokens - 1) x TPOT + post-processing/network`. **Goodput** is SLO-satisfying completed work per unit time. State your measurement boundary.
+**Time definitions.** **TTFT** (time to first token) is an arrival-to-first-token clock: it runs from the client sending the request to the first user-visible token and includes queueing, tokenization, prefill, sampling and detokenization, and network/gateway delivery. [Life of an LLM Call](ai-inference-life-of-a-call.md) uses this boundary; its worked budget puts the first token at the end of prefill plus that post-prefill delivery work. Engine-side timers often start later — at engine receipt or scheduler admission — and can miss gateway, queue, tokenizer, and network time, so label which clock a number uses and never treat the two as interchangeable. If you instead measure a **post-queue** interval such as prefill-to-first-token, name it and keep it separate from the client SLO. **TPOT** (time per output token) — inter-token latency (ITL) when measured as individual gaps — is the average gap between successive user-visible tokens after the first; client-side gaps include detokenization and delivery, engine-side gaps may not. End-to-end latency is roughly `TTFT + (output_tokens - 1) x TPOT + tail`, where `tail` is the final finish/usage chunk and delivery; downstream tool calls, validation, or rendering add separately. A useful additive breakdown of the client clock is `gateway/network + tokenization + queue + prefill + first-token sampling/detokenization/delivery + (output_tokens - 1) x TPOT + tail`; queueing sits **inside** TTFT, so never add it to TTFT a second time. **Goodput** is SLO-satisfying completed work per unit time. State your measurement boundary.
 
 **Decode is slow because weights stream from HBM, not because multiply-adds are scarce.** Bandwidth-only bounds for one H100-class device at 3.35 TB/s, batch 1:
 
@@ -102,13 +102,25 @@ The compute roof is `140 GFLOP / 989 TFLOPS = 0.14 ms` per token (about 7,000 to
 
 ## Concurrency and Little's Law
 
-`L = lambda x W`: in a stable system, average items in flight equal arrival rate times average time in system — `lambda` in requests/s, `W` in seconds, `L` in requests. It is distribution-free but says nothing about tails; queues and p95/p99 grow sharply as arrival rate nears capacity. Useful forms: **in-flight requests** `L = lambda x (queue + TTFT + (output_tokens - 1) x TPOT)`; **active decodes** `L_decode ≈ lambda x (output_tokens - 1) x TPOT`; **KV occupancy** `KV bytes ≈ L x context_tokens x kv_bytes_per_token`, plus block slack.
+`L = lambda x W`: in a stable system, average items in flight equal arrival rate times average time in system — `lambda` in requests/s, `W` in seconds, `L` in requests. It is distribution-free but says nothing about tails; queues and p95/p99 grow sharply as arrival rate nears capacity. Useful forms with the arrival-to-first-token boundary: **in-flight requests** `L = lambda x W`, where `W = TTFT + (output_tokens - 1) x TPOT + tail`; `TTFT` already contains queue wait, so do not write `queue + TTFT`. **Queued requests** `L_queue ≈ lambda x queue_wait`; **active decodes** `L_decode ≈ lambda x (output_tokens - 1) x TPOT`, the post-first-token decode window; **admitted or in-service requests** `L_active ≈ L - L_queue`. **KV occupancy** `KV bytes ≈ L_active x held_context_tokens x kv_bytes_per_token`, plus block slack, because queued requests hold no KV unless admission reserves it and `held_context_tokens` is the average prompt plus tokens generated so far, not the final length. These are different windows over the same request; use the one that matches what you are sizing.
 
 **500 concurrent users is not 500 simultaneous decodes.** If 500 users each send one request every 180 seconds, `lambda = 500 / 180 = 2.78 requests/s`. If a request spends about 9 seconds in the system, `L = 2.78 x 9 ≈ 25` in-flight requests; if peak traffic is twice average and requests take around 16 seconds, `L = 5.56 x 16 ≈ 90`. Concurrency can still surprise: a service that works smoothly on a developer's laptop can run out of memory on eight H100s at 3 a.m. with only eight active users. Those users can each hold very long contexts, generate long outputs, trigger retries, or arrive in a burst while queues build; admission control stands between that and an OOM. Plan with arrival rate, length distributions, and queues — never user count alone ([Gateways & Streaming](ai-inference-gateway-serving.md), [KV Cache Management](ai-inference-kv-cache.md)).
 
 ## Worked Example: 500 Concurrent Users on 4xH100
 
-**Assumptions (illustrative, not measured):** 70B dense BF16 on 4xH100 SXM with tensor parallelism (TP=4): 320 GB HBM, 13.4 TB/s, 3.96 PFLOPS dense BF16. Achieved bandwidth 80% (10.72 TB/s); effective prefill 40% MFU (1.58 PFLOPS); reserve 10 GB per GPU, leaving **140 GB for KV**. KV is 0.32768 MB/token; mean prompt 1,000 tokens, mean output 500, so average decode context is 1,250 tokens (0.4096 GB per sequence) and maximum context 1,500 tokens (0.49152 GB). 500 users each send a request every 180 seconds: `lambda_avg = 2.78 req/s`, and a peak factor of 2 gives `lambda_peak = 5.56 req/s`. Target SLO: TTFT p95 ≤ 2 s, TPOT p95 ≤ 50 ms (at least 20 tokens/s per stream). Attention FLOPs, CPU/tokenizer/network overheads, prefix caching, and p95 effects are omitted; prefill and decode time-share the four GPUs — a strong idealization of chunked scheduling.
+**Assumptions ledger L1 (v1, checked 24 December 2026; illustrative, not measured).** One versioned workload ledger for the book's repeated 70B/500-user example. Later chapters reuse these rows and, when they change the scenario, name the dimension changed (workload mix, cache, precision, or cost) rather than restarting with an inconsistent set of numbers.
+
+| Dimension | Ledger L1 value |
+|---|---|
+| Model | 70B dense BF16, 80 layers, GQA with 8 KV heads, head dim 128; weights 140 GB; KV 0.32768 MB/token |
+| Pool | 4×H100 SXM at TP=4: 320 GB HBM, 13.4 TB/s peak and 10.72 TB/s achieved (80%), 3.96 PFLOPS dense BF16 peak and 1.58 PFLOPS effective prefill (40% MFU) |
+| Memory reserve | 10 GB per GPU, leaving **140 GB for KV** |
+| Workload | 500 users, one request each every 180 s; mean prompt 1,000 tokens, mean output 500; average decode context 1,250 tokens (0.4096 GB per sequence), maximum context 1,500 tokens (0.49152 GB) |
+| Arrival | `lambda_avg = 2.78 req/s`; 2× peak gives `lambda_peak = 5.56 req/s` |
+| SLO | TTFT p95 ≤ 2 s; TPOT p95 ≤ 50 ms (at least 20 tokens/s per stream) |
+| Omissions and idealization | Attention FLOPs, CPU/tokenizer/network overheads, prefix caching, and p95 effects are omitted; prefill and decode time-share the four GPUs — a strong idealization of chunked scheduling |
+
+**Related scenarios and explicit deviations.** [Production System Design Case 1](ai-inference-system-design.md) keeps L1's model, pool, precision, and KV arithmetic but changes the workload row to 30 s think time, an 8 s mean request target, and a joint mix averaging 1,340 prompt / 405 output tokens (1,542.5-token held context), and assumes 70% achieved bandwidth rather than 80%; its ≈156% prefill-compute result does not contradict L1's ≈49% peak prefill share because the workload is different. The 70B/120 GB example below uses an H100-class memory system for its latency illustrations; Case 2 uses an H200-class device as its stated hardware dimension. Other chapters that restate the 70B arithmetic label their deviations: [KV Cache Management](ai-inference-kv-cache.md) isolates cache sizing with a 15 GB/GPU reserve and peak-bandwidth floors (120 GB pool), [Distributed Inference](ai-inference-distributed.md) changes the pool to 8×H100 with a 12 GB/GPU reserve for TP/PP placement, and [Cluster & Fleet Engineering](ai-inference-cluster-fleet.md) uses its own 8×H100, 20 req/s sizing set. Do not merge their KV, reserve, or arrival numbers with L1's.
 
 **1. Token demand.** Output is `lambda x 500`: 1,389 tokens/s average and 2,778/s peak. Prompts are `lambda x 1,000`: 2,778/s average and 5,556/s peak.
 
@@ -157,7 +169,7 @@ Diagnose in this order: memory budget, achieved HBM bandwidth at the real batch,
 
 Three questions get conflated under "performance". **Throughput** is tokens or requests completed per second regardless of SLO — you can always raise it by batching more and letting latency balloon. **Latency** is TTFT, TPOT/ITL, and end-to-end per request, ideally at p95/p99. **Goodput** is completed work that satisfies the SLO per unit time; if 90% of peak requests meet TTFT and TPOT targets, goodput is 90% of throughput, while the other 10% still cost GPU time and retries. **Cost** is allocated cost per request, per million tokens, or per successful task. Allocated cost spreads the whole fleet bill over actual work; marginal cost per extra token on an already-running batch can be near zero while the bill stays fixed.
 
-`cost_per_request = allocated_dollars_per_hour / requests_per_hour`; `cost_per_million_output_tokens = allocated_dollars_per_hour / (output_tokens_per_hour / 1,000,000)`. Assume an illustrative **$3 per H100 GPU-hour**, so 4xH100 costs $12/hour. Cloud rates vary widely by provider, region, contract, and date; this is a stated assumption for the arithmetic, not a price quote. The table applies $12/hour to the 500-user example and excludes storage, egress, gateway, observability, support, idle failover replicas, and failed-request overhead.
+`cost_per_request = allocated_dollars_per_hour / requests_per_hour`; `cost_per_million_output_tokens = allocated_dollars_per_hour / (output_tokens_per_hour / 1,000,000)`. Assume an illustrative **$3 per H100 GPU-hour**, so 4xH100 costs $12/hour. Cloud rates vary widely by provider, region, contract, and date; this is a stated assumption for the arithmetic, not a price quote. The table applies $12/hour to ledger L1's 500-user example and excludes storage, egress, gateway, observability, support, idle failover replicas, and failed-request overhead.
 
 | Load scenario | Requests/hour | Output tokens/hour | Prompt tokens/hour | $/request | $/1M output tokens | $/1M prompt tokens | $/1M blended tokens |
 |---|---|---|---|---|---|---|---|
@@ -239,6 +251,8 @@ print(round(decode_step_ms(140, 0.4096, 90, 10.72), 2))          # 16.49 ms for 
 ```
 
 Run it against your own model config and workload, then compare with a real load test. Refresh the loop: baseline, measure achieved bandwidth/MFU and batch, plug in, revise estimates, choose the next experiment ([Optimization Playbook](ai-inference-optimization.md)).
+
+The cost calculator estimates; it does not generate traffic or expose queueing. The companion lab in `labs/ai/inference-load-test/` is a small deterministic load generator with a mixed-token sample trace, open-loop and closed-loop modes, expected-metric assertions, and a versioned synthetic sample output. Use it to see offered arrival rate versus concurrency and why a closed-loop run self-throttles near capacity; then build your own trace and SLO and compare with a real load test.
 
 ## Practice Questions
 

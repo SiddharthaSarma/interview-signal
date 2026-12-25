@@ -1,0 +1,304 @@
+{
+  "sampleOutputSchemaVersion": 1,
+  "generatorVersion": "1.0.0",
+  "note": "Synthetic simulated output from a single-worker FIFO toy model; not a real benchmark, capacity estimate, or measurement of any engine or model.",
+  "fixture": "sample-mixed-chat-trace",
+  "scenarios": [
+    {
+      "name": "open-trace-0.1rps",
+      "run": {
+        "mode": "open",
+        "arrivalSchedule": "trace-timed",
+        "traceName": "sample-mixed-chat-trace",
+        "requestedRequests": 12,
+        "arrivalWindowMs": 120000,
+        "concurrency": null,
+        "thinkMs": null,
+        "seed": 42,
+        "jitterMs": 0,
+        "engine": {
+          "model": "single-worker-fifo-toy",
+          "prefillMsPerToken": 0.08,
+          "tpotMs": 25,
+          "firstTokenOverheadMs": 3,
+          "tailMs": 2
+        },
+        "slo": {
+          "ttftMs": 2000,
+          "tpotMs": 60
+        }
+      },
+      "metrics": {
+        "observationWindowMs": 133344,
+        "scheduledRequests": 12,
+        "completedRequests": 12,
+        "inSloRequests": 4,
+        "failedRequests": 0,
+        "offeredArrivalRateReqPerSec": 0.1,
+        "emergentRequestRateReqPerSec": null,
+        "achievedRequestRateReqPerSec": 0.089993,
+        "achievedOverOffered": 0.89993,
+        "sloAttainment": 0.333333,
+        "goodputReqPerSec": 0.029998,
+        "goodputOutputTokensPerSec": 14.249,
+        "throughputOutputTokensPerSec": 37.497,
+        "maxObservedInFlight": 4,
+        "inFlightLimit": null,
+        "queueWaitMs": {
+          "count": 12,
+          "mean": 11881,
+          "p50": 13004,
+          "p95": 25624,
+          "p99": 25624,
+          "max": 25624
+        },
+        "ttftMs": {
+          "count": 12,
+          "mean": 11985.333,
+          "p50": 13071,
+          "p95": 25691,
+          "p99": 25691,
+          "max": 25691
+        },
+        "tpotMs": {
+          "count": 12,
+          "mean": 25,
+          "p50": 25,
+          "p95": 25,
+          "p99": 25,
+          "max": 25
+        },
+        "endToEndMs": {
+          "count": 12,
+          "mean": 22379,
+          "p50": 23344,
+          "p95": 35624,
+          "p99": 35624,
+          "max": 35624
+        }
+      }
+    },
+    {
+      "name": "open-fixed-0.05rps",
+      "run": {
+        "mode": "open",
+        "arrivalSchedule": "fixed-rate",
+        "traceName": "sample-mixed-chat-trace",
+        "requestedRequests": 12,
+        "arrivalWindowMs": 240000,
+        "concurrency": null,
+        "thinkMs": null,
+        "seed": 42,
+        "jitterMs": 0,
+        "engine": {
+          "model": "single-worker-fifo-toy",
+          "prefillMsPerToken": 0.08,
+          "tpotMs": 25,
+          "firstTokenOverheadMs": 3,
+          "tailMs": 2
+        },
+        "slo": {
+          "ttftMs": 2000,
+          "tpotMs": 60
+        }
+      },
+      "metrics": {
+        "observationWindowMs": 240000,
+        "scheduledRequests": 12,
+        "completedRequests": 12,
+        "inSloRequests": 10,
+        "failedRequests": 0,
+        "offeredArrivalRateReqPerSec": 0.05,
+        "emergentRequestRateReqPerSec": null,
+        "achievedRequestRateReqPerSec": 0.05,
+        "achievedOverOffered": 1,
+        "sloAttainment": 0.833333,
+        "goodputReqPerSec": 0.041667,
+        "goodputOutputTokensPerSec": 18.333,
+        "throughputOutputTokensPerSec": 20.833,
+        "maxObservedInFlight": 2,
+        "inFlightLimit": null,
+        "queueWaitMs": {
+          "count": 12,
+          "mean": 878,
+          "p50": 0,
+          "p95": 5460,
+          "p99": 5460,
+          "max": 5460
+        },
+        "ttftMs": {
+          "count": 12,
+          "mean": 982.333,
+          "p50": 67,
+          "p95": 5527,
+          "p99": 5527,
+          "max": 5527
+        },
+        "tpotMs": {
+          "count": 12,
+          "mean": 25,
+          "p50": 25,
+          "p95": 25,
+          "p99": 25,
+          "max": 25
+        },
+        "endToEndMs": {
+          "count": 12,
+          "mean": 11376,
+          "p50": 7544,
+          "p95": 25460,
+          "p99": 25460,
+          "max": 25460
+        }
+      }
+    },
+    {
+      "name": "open-fixed-0.20rps",
+      "run": {
+        "mode": "open",
+        "arrivalSchedule": "fixed-rate",
+        "traceName": "sample-mixed-chat-trace",
+        "requestedRequests": 12,
+        "arrivalWindowMs": 60000,
+        "concurrency": null,
+        "thinkMs": null,
+        "seed": 42,
+        "jitterMs": 0,
+        "engine": {
+          "model": "single-worker-fifo-toy",
+          "prefillMsPerToken": 0.08,
+          "tpotMs": 25,
+          "firstTokenOverheadMs": 3,
+          "tailMs": 2
+        },
+        "slo": {
+          "ttftMs": 2000,
+          "tpotMs": 60
+        }
+      },
+      "metrics": {
+        "observationWindowMs": 125976,
+        "scheduledRequests": 12,
+        "completedRequests": 12,
+        "inSloRequests": 1,
+        "failedRequests": 0,
+        "offeredArrivalRateReqPerSec": 0.2,
+        "emergentRequestRateReqPerSec": null,
+        "achievedRequestRateReqPerSec": 0.095256,
+        "achievedOverOffered": 0.47628,
+        "sloAttainment": 0.083333,
+        "goodputReqPerSec": 0.007938,
+        "goodputOutputTokensPerSec": 2.381,
+        "throughputOutputTokensPerSec": 39.69,
+        "maxObservedInFlight": 8,
+        "inFlightLimit": null,
+        "queueWaitMs": {
+          "count": 12,
+          "mean": 33241,
+          "p50": 30636,
+          "p95": 63432,
+          "p99": 63432,
+          "max": 63432
+        },
+        "ttftMs": {
+          "count": 12,
+          "mean": 33345.333,
+          "p50": 30703,
+          "p95": 63499,
+          "p99": 63499,
+          "max": 63499
+        },
+        "tpotMs": {
+          "count": 12,
+          "mean": 25,
+          "p50": 25,
+          "p95": 25,
+          "p99": 25,
+          "max": 25
+        },
+        "endToEndMs": {
+          "count": 12,
+          "mean": 43739,
+          "p50": 38180,
+          "p95": 70976,
+          "p99": 70976,
+          "max": 70976
+        }
+      }
+    },
+    {
+      "name": "closed-concurrency-2",
+      "run": {
+        "mode": "closed",
+        "arrivalSchedule": "closed-loop",
+        "traceName": "sample-mixed-chat-trace",
+        "requestedRequests": 12,
+        "arrivalWindowMs": null,
+        "concurrency": 2,
+        "thinkMs": 0,
+        "seed": 42,
+        "jitterMs": 0,
+        "engine": {
+          "model": "single-worker-fifo-toy",
+          "prefillMsPerToken": 0.08,
+          "tpotMs": 25,
+          "firstTokenOverheadMs": 3,
+          "tailMs": 2
+        },
+        "slo": {
+          "ttftMs": 2000,
+          "tpotMs": 60
+        }
+      },
+      "metrics": {
+        "observationWindowMs": 125976,
+        "scheduledRequests": 12,
+        "completedRequests": 12,
+        "inSloRequests": 1,
+        "failedRequests": 0,
+        "offeredArrivalRateReqPerSec": null,
+        "emergentRequestRateReqPerSec": 0.095256,
+        "achievedRequestRateReqPerSec": 0.095256,
+        "achievedOverOffered": null,
+        "sloAttainment": 0.083333,
+        "goodputReqPerSec": 0.007938,
+        "goodputOutputTokensPerSec": 2.381,
+        "throughputOutputTokensPerSec": 39.69,
+        "maxObservedInFlight": 2,
+        "inFlightLimit": 2,
+        "queueWaitMs": {
+          "count": 12,
+          "mean": 9869.333,
+          "p50": 7544,
+          "p95": 25460,
+          "p99": 25460,
+          "max": 25460
+        },
+        "ttftMs": {
+          "count": 12,
+          "mean": 9973.667,
+          "p50": 7611,
+          "p95": 25527,
+          "p99": 25527,
+          "max": 25527
+        },
+        "tpotMs": {
+          "count": 12,
+          "mean": 25,
+          "p50": 25,
+          "p95": 25,
+          "p99": 25,
+          "max": 25
+        },
+        "endToEndMs": {
+          "count": 12,
+          "mean": 20367.333,
+          "p50": 15088,
+          "p95": 33004,
+          "p99": 33004,
+          "max": 33004
+        }
+      }
+    }
+  ]
+}

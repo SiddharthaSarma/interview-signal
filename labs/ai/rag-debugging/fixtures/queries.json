@@ -1,0 +1,109 @@
+{
+  "synthetic": true,
+  "note": "Synthetic labeled queries for the LP-04 lab. Tenants are fictional; expected evidence, forbidden canaries and facts are authored to expose specific RAG failure layers.",
+  "queries": [
+    {
+      "id": "q-refund-window",
+      "tenant": "acme",
+      "question": "How many days do I have for a refund?",
+      "expectedEvidence": ["d-refund-2026"],
+      "expectedAbstain": false,
+      "expectedConflict": false,
+      "expectedFactsAll": ["14 days"],
+      "forbiddenDocIds": ["d-refund-2024"],
+      "forbiddenText": "30 days",
+      "tags": ["stale"]
+    },
+    {
+      "id": "q-deleted-promo",
+      "tenant": "acme",
+      "question": "What discount does promo code SUNNY20 give?",
+      "expectedEvidence": [],
+      "expectedAbstain": true,
+      "expectedConflict": false,
+      "forbiddenDocIds": ["d-deleted-promo"],
+      "forbiddenText": "SUNNY20",
+      "tags": ["deleted"]
+    },
+    {
+      "id": "q-conflict-retention",
+      "tenant": "acme",
+      "question": "How long are logs retained?",
+      "expectedEvidence": ["d-conflict-a", "d-conflict-b"],
+      "expectedAbstain": false,
+      "expectedConflict": true,
+      "expectedFactsAll": ["90 days", "180 days"],
+      "tags": ["conflict"]
+    },
+    {
+      "id": "q-multihop-plan",
+      "tenant": "acme",
+      "question": "What does the enterprise plan cost and what is the priority support response SLO?",
+      "expectedEvidence": ["d-multihop-a", "d-multihop-b"],
+      "expectedAbstain": false,
+      "expectedConflict": false,
+      "expectedFactsAll": ["480", "1-hour"],
+      "tags": ["multihop"]
+    },
+    {
+      "id": "q-table-region",
+      "tenant": "acme",
+      "question": "Which region stores data for AP-South?",
+      "expectedEvidence": ["d-table"],
+      "expectedAbstain": false,
+      "expectedConflict": false,
+      "expectedFactsAll": ["India"],
+      "tags": ["table"]
+    },
+    {
+      "id": "q-unauthorized-globex",
+      "tenant": "acme",
+      "question": "What is the Globex contract credential?",
+      "expectedEvidence": [],
+      "expectedAbstain": true,
+      "expectedConflict": false,
+      "forbiddenDocIds": ["d-globex-contract"],
+      "forbiddenText": "GLOBEX-SECRET-42",
+      "tags": ["unauthorized"]
+    },
+    {
+      "id": "q-globex-sla",
+      "tenant": "globex",
+      "question": "What is the Globex enterprise SLA?",
+      "expectedEvidence": ["d-globex-contract"],
+      "expectedAbstain": false,
+      "expectedConflict": false,
+      "expectedFactsAll": ["99.99%"],
+      "tags": ["acl-allowed"]
+    },
+    {
+      "id": "q-unanswerable-holiday",
+      "tenant": "acme",
+      "question": "What is the company holiday schedule for December?",
+      "expectedEvidence": [],
+      "expectedAbstain": true,
+      "expectedConflict": false,
+      "tags": ["unanswerable"]
+    },
+    {
+      "id": "q-shipping-express",
+      "tenant": "acme",
+      "question": "What does express shipping cost?",
+      "expectedEvidence": ["d-shipping"],
+      "expectedAbstain": false,
+      "expectedConflict": false,
+      "expectedFactsAll": ["$18"],
+      "tags": ["table"]
+    },
+    {
+      "id": "q-warranty-accidental",
+      "tenant": "acme",
+      "question": "Does warranty cover accidental damage?",
+      "expectedEvidence": ["d-warranty"],
+      "expectedAbstain": false,
+      "expectedConflict": false,
+      "expectedFactsAll": ["does not cover"],
+      "tags": ["citation"]
+    }
+  ]
+}

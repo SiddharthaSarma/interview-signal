@@ -1,0 +1,12 @@
+{
+  "simulated": true,
+  "note": "Scenario answers for the simulated user. Override per test to exercise consent, approval, elicitation and sampling denials.",
+  "initialConsent": true,
+  "stepUpConsent": true,
+  "approveAction": true,
+  "samplingApproval": true,
+  "elicitation": {
+    "action": "accept",
+    "content": { "priority": "high" }
+  }
+}

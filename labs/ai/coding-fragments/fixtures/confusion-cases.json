@@ -1,0 +1,585 @@
+{
+  "description": "Fixtures for src/metrics.mjs. Expected metrics are rounded to 12 decimals; tests compare with a 1e-9 tolerance. Convention: rows=actual, columns=predicted; macro averages over classes observed in yTrue or yPred; micro pools counts and equals accuracy for single-label multiclass.",
+  "valid": [
+    {
+      "name": "three-class asymmetric hand-checkable",
+      "description": "Rows=actual, columns=predicted. Macro differs from micro and weighted; verify by hand.",
+      "yTrue": [
+        0,
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        2
+      ],
+      "yPred": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        0,
+        1
+      ],
+      "nClasses": 3,
+      "expected": {
+        "matrix": [
+          [
+            2,
+            1,
+            0
+          ],
+          [
+            0,
+            1,
+            1
+          ],
+          [
+            1,
+            1,
+            2
+          ]
+        ],
+        "summary": {
+          "perClass": {
+            "precision": [
+              0.666666666667,
+              0.333333333333,
+              0.666666666667
+            ],
+            "recall": [
+              0.666666666667,
+              0.5,
+              0.5
+            ],
+            "f1": [
+              0.666666666667,
+              0.4,
+              0.571428571429
+            ],
+            "support": [
+              3,
+              2,
+              4
+            ]
+          },
+          "observed": [
+            true,
+            true,
+            true
+          ],
+          "macro": {
+            "precision": 0.555555555556,
+            "recall": 0.555555555556,
+            "f1": 0.546031746032
+          },
+          "weighted": {
+            "precision": 0.592592592593,
+            "recall": 0.555555555556,
+            "f1": 0.565079365079
+          },
+          "micro": {
+            "precision": 0.555555555556,
+            "recall": 0.555555555556,
+            "f1": 0.555555555556
+          },
+          "accuracy": 0.555555555556
+        }
+      }
+    },
+    {
+      "name": "absent class keeps zero denominators and is not macro-averaged",
+      "description": "Class 2 is absent from yTrue and yPred: its per-class metrics are 0, while macro averages observed classes 0 and 1 only.",
+      "yTrue": [
+        0,
+        0,
+        1,
+        1
+      ],
+      "yPred": [
+        0,
+        1,
+        1,
+        1
+      ],
+      "nClasses": 3,
+      "expected": {
+        "matrix": [
+          [
+            1,
+            1,
+            0
+          ],
+          [
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "summary": {
+          "perClass": {
+            "precision": [
+              1,
+              0.666666666667,
+              0
+            ],
+            "recall": [
+              0.5,
+              1,
+              0
+            ],
+            "f1": [
+              0.666666666667,
+              0.8,
+              0
+            ],
+            "support": [
+              2,
+              2,
+              0
+            ]
+          },
+          "observed": [
+            true,
+            true,
+            false
+          ],
+          "macro": {
+            "precision": 0.833333333333,
+            "recall": 0.75,
+            "f1": 0.733333333333
+          },
+          "weighted": {
+            "precision": 0.833333333333,
+            "recall": 0.75,
+            "f1": 0.733333333333
+          },
+          "micro": {
+            "precision": 0.75,
+            "recall": 0.75,
+            "f1": 0.75
+          },
+          "accuracy": 0.75
+        }
+      }
+    },
+    {
+      "name": "single-class input",
+      "description": "nClasses=1: every example is class 0; macro, micro, weighted, and accuracy are all 1.",
+      "yTrue": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "yPred": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "nClasses": 1,
+      "expected": {
+        "matrix": [
+          [
+            4
+          ]
+        ],
+        "summary": {
+          "perClass": {
+            "precision": [
+              1
+            ],
+            "recall": [
+              1
+            ],
+            "f1": [
+              1
+            ],
+            "support": [
+              4
+            ]
+          },
+          "observed": [
+            true
+          ],
+          "macro": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "weighted": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "micro": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "accuracy": 1
+        }
+      }
+    },
+    {
+      "name": "one observed class within a three-class schema",
+      "description": "Only class 1 is observed; absent classes report 0 per-class and are excluded from macro. Micro equals accuracy.",
+      "yTrue": [
+        1,
+        1,
+        1
+      ],
+      "yPred": [
+        1,
+        1,
+        1
+      ],
+      "nClasses": 3,
+      "expected": {
+        "matrix": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            3,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "summary": {
+          "perClass": {
+            "precision": [
+              0,
+              1,
+              0
+            ],
+            "recall": [
+              0,
+              1,
+              0
+            ],
+            "f1": [
+              0,
+              1,
+              0
+            ],
+            "support": [
+              0,
+              3,
+              0
+            ]
+          },
+          "observed": [
+            false,
+            true,
+            false
+          ],
+          "macro": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "weighted": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "micro": {
+            "precision": 1,
+            "recall": 1,
+            "f1": 1
+          },
+          "accuracy": 1
+        }
+      }
+    },
+    {
+      "name": "empty input",
+      "description": "Equal lengths (both empty) is valid: zero matrix; every metric is defined as 0 via zero denominators.",
+      "yTrue": [],
+      "yPred": [],
+      "nClasses": 3,
+      "expected": {
+        "matrix": [
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ],
+        "summary": {
+          "perClass": {
+            "precision": [
+              0,
+              0,
+              0
+            ],
+            "recall": [
+              0,
+              0,
+              0
+            ],
+            "f1": [
+              0,
+              0,
+              0
+            ],
+            "support": [
+              0,
+              0,
+              0
+            ]
+          },
+          "observed": [
+            false,
+            false,
+            false
+          ],
+          "macro": {
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "weighted": {
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "micro": {
+            "precision": 0,
+            "recall": 0,
+            "f1": 0
+          },
+          "accuracy": 0
+        }
+      }
+    },
+    {
+      "name": "predicted-only class joins the macro label set",
+      "description": "Class 1 is never actual but is predicted once: observed=[true,true], so macro includes class 1 (precision 0, recall 0/0 -> 0). Weighted ignores support 0.",
+      "yTrue": [
+        0,
+        0
+      ],
+      "yPred": [
+        0,
+        1
+      ],
+      "nClasses": 2,
+      "expected": {
+        "matrix": [
+          [
+            1,
+            1
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "summary": {
+          "perClass": {
+            "precision": [
+              1,
+              0
+            ],
+            "recall": [
+              0.5,
+              0
+            ],
+            "f1": [
+              0.666666666667,
+              0
+            ],
+            "support": [
+              2,
+              0
+            ]
+          },
+          "observed": [
+            true,
+            true
+          ],
+          "macro": {
+            "precision": 0.5,
+            "recall": 0.25,
+            "f1": 0.333333333333
+          },
+          "weighted": {
+            "precision": 1,
+            "recall": 0.5,
+            "f1": 0.666666666667
+          },
+          "micro": {
+            "precision": 0.5,
+            "recall": 0.5,
+            "f1": 0.5
+          },
+          "accuracy": 0.5
+        }
+      }
+    }
+  ],
+  "errors": [
+    {
+      "name": "yPred shorter than yTrue",
+      "yTrue": [
+        0,
+        1
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": 2,
+      "expectedError": "equal length"
+    },
+    {
+      "name": "yTrue shorter than yPred",
+      "yTrue": [
+        0
+      ],
+      "yPred": [
+        0,
+        1
+      ],
+      "nClasses": 2,
+      "expectedError": "equal length"
+    },
+    {
+      "name": "nClasses zero",
+      "yTrue": [
+        0
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": 0,
+      "expectedError": "nClasses must be a positive integer"
+    },
+    {
+      "name": "nClasses negative",
+      "yTrue": [
+        0
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": -2,
+      "expectedError": "nClasses must be a positive integer"
+    },
+    {
+      "name": "nClasses non-integer",
+      "yTrue": [
+        0
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": 2.5,
+      "expectedError": "nClasses must be a positive integer"
+    },
+    {
+      "name": "label equals nClasses (out of range high)",
+      "yTrue": [
+        2
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": 2,
+      "expectedError": "label out of range"
+    },
+    {
+      "name": "negative label",
+      "yTrue": [
+        -1
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": 2,
+      "expectedError": "label out of range"
+    },
+    {
+      "name": "predicted label out of range",
+      "yTrue": [
+        0
+      ],
+      "yPred": [
+        3
+      ],
+      "nClasses": 2,
+      "expectedError": "label out of range"
+    },
+    {
+      "name": "fractional label",
+      "yTrue": [
+        0.5
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": 2,
+      "expectedError": "labels must be integers"
+    },
+    {
+      "name": "string label",
+      "yTrue": [
+        "0"
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": 2,
+      "expectedError": "labels must be integers"
+    },
+    {
+      "name": "boolean label",
+      "yTrue": [
+        true
+      ],
+      "yPred": [
+        0
+      ],
+      "nClasses": 2,
+      "expectedError": "labels must be integers"
+    },
+    {
+      "name": "non-array yTrue",
+      "yTrue": "0",
+      "yPred": [
+        0
+      ],
+      "nClasses": 1,
+      "expectedError": "must be arrays"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+classical-ml-baseline | frozen-eval-v1 | SYNTHETIC DATA — not a production benchmark
+
+rows: 1261 | train=678 validation=219 test=364
+prevalence: train=8.4% validation=11.0% test=15.1%
+accounts: train=80 validation=26 test=42 | near-dup clusters kept whole: yes
+missing cells: 304 null numeric, 26 -1 sentinels, 249 numeric token cells, 152 numeric-as-string, 155 categorical case/space variants
+features: 26 (train fit only; test channel=partner unseen rows: 52)
+
+baselines (validation-selected cutoff reference; test operating point = capacity-controlled top-k from unlabeled test scores):
+model                     val_pr_auc  test_pr_auc  flagged/cap  test_thr  recall  precision  f1     cost_usd  savings_vs_never
+trivial-constant          0.110       0.151        0/36         1.0841    0.000   0.000      0.000  2475.00   0.00
+trivial-random-ranking    0.111       0.163        36/36        0.9161    0.109   0.167      0.132  2421.00   54.00
+logistic-regression       0.359       0.556        36/36        0.3042    0.418   0.639      0.505  1656.00   819.00
+gbdt-lite                 0.273       0.487        36/36        0.3134    0.309   0.472      0.374  1926.00   549.00
+
+selected model: logistic-regression (highest validation PR-AUC; test PR-AUC=0.556)
+operating point (capacity-controlled; no test labels): threshold=0.3042; flagged=36/36 capacity; expected-cost cutoff p>0.1333
+validation reference: threshold=0.2143 flags=21/21; expected cost $846.27 vs never-review $982.02; unconstrained expected-cost optimum would flag 63 (capacity binds: true)
+test confusion @ operating point: TP=23 FP=13 FN=32 TN=296 | precision=0.639 recall=0.418 f1=0.505
+test uncertainty (account-cluster bootstrap, B=500, groups=42): PR-AUC 0.404..0.686; recall 0.242..0.609; precision 0.500..0.823; cost $1039.28..$2415.15
+cost: operating $1656.00 | oracle@capacity $1071.00 | never-review $2475.00 | always-review $2184.00 (flags all 364 rows; violates capacity)
+  savings vs never-review $819.00; vs always-review $528.00 (not capacity-feasible)
+fixed validation cutoff drift check: threshold=0.2143 flags 87/36 on test (OVER capacity by 51: 23.9% of test rows vs 9.9% capacity; uncapped cost $1332.00, recall=0.673, precision=0.425; not deployable as-is)
+calibration: validation ECE=0.018 vs test ECE=0.059 | test Brier=0.100 | test mean predicted=0.155 vs observed=0.151
+
+drift: label +6.7pp (train->test); score PSI(test vs validation)=0.646 (significant); max feature PSI=1.792 on channel (significant)
+  - label prevalence shifted +6.7pp from train to test (8.4% -> 15.1%)
+  - feature channel PSI(test vs train)=1.792 (significant); unseen category rows in test: 52
+  - feature prior_tickets_30d PSI(test vs train)=1.323 (significant)
+  - feature avg_response_latency_min PSI(test vs train)=0.864 (significant)
+  - feature refund_amount_usd PSI(test vs train)=0.695 (significant)
+  - feature links_in_message PSI(test vs train)=0.691 (significant)
+  - feature account_age_days PSI(test vs train)=0.315 (significant)
+  - feature sentiment_score PSI(test vs train)=0.229 (moderate)
+  - feature message_length_chars PSI(test vs train)=0.137 (moderate)
+  - missing rate avg_response_latency_min shifted +7.1pp (test vs train)
+  - missing rate channel shifted +3.6pp (test vs train)
+  - missing rate refund_amount_usd shifted +3.3pp (test vs train)
+  - score PSI(test vs validation)=0.646 (significant)
+  - calibration gap widened: ECE 0.018 on validation -> 0.059 on test; mean predicted 0.155 vs observed 0.151
+
+slices (n>=25; small slices excluded): lowest recall prior_tickets_band=missing (5/5 missed, recall=0.000, n=38)
+  largest calibration gap: prior_tickets_band=high (5+) (+0.141, n=54)
+  unseen channel=partner: n=52, positives=12, tp=4, fn=8, fp=1, recall=0.333, precision=0.800
+  false negatives: 32 of 55 positives missed; false positives: 13
+
+Reminder: leaky/broken diagnostics live in run-leaky.mjs and are NOT valid evidence.
+Reference memo (do-not-ship-automation / pilot recommendation): memo/REFERENCE-MEMO.md

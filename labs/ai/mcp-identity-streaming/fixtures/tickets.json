@@ -1,0 +1,33 @@
+{
+  "simulated": true,
+  "note": "Synthetic ticket data owned by the simulated downstream tickets API. Tenants 'acme' and 'globex' never share rows through the MCP server.",
+  "tickets": {
+    "T-100": {
+      "ticket_id": "T-100",
+      "tenant": "acme",
+      "title": "Checkout latency spike",
+      "status": "open",
+      "priority": "medium",
+      "version": 1,
+      "comments": ["[simulated] p95 latency rose after deploy 42."]
+    },
+    "T-101": {
+      "ticket_id": "T-101",
+      "tenant": "acme",
+      "title": "Billing export fails",
+      "status": "open",
+      "priority": "low",
+      "version": 1,
+      "comments": ["[simulated] CSV export returns a truncated file."]
+    },
+    "T-200": {
+      "ticket_id": "T-200",
+      "tenant": "globex",
+      "title": "SSO redirect loop",
+      "status": "open",
+      "priority": "high",
+      "version": 1,
+      "comments": ["[simulated] Login loops after IdP metadata refresh."]
+    }
+  }
+}

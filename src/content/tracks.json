@@ -87,6 +87,12 @@
       "icon": "spark",
       "modules": [
         {
+          "id": "ai-data-foundations",
+          "title": "Data foundations",
+          "summary": "Start with the data contract: labels, agreement, lineage, leakage, feedback bias, and synthetic-data validation before touching a model.",
+          "lessons": ["data-centric-ai"]
+        },
+        {
           "id": "ai-applications",
           "title": "LLM applications that hold up",
           "summary": "Grounding, measuring, and constraining probabilistic systems in production.",

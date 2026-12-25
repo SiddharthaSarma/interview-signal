@@ -1,0 +1,289 @@
+{
+  "description": "Fixtures for pure helpers in src/retry.mjs. retryAfter: nowMs=1700000000000 (2023-11-14T22:13:20Z); null = absent or malformed, never a throw. backoff: total delay <= maxDelayMs; jitter room = min(jitterMs, maxDelayMs - exp). Behavioral retry/deadline/cancellation/POST-contract cases are deterministic scenarios in tests/retry.test.mjs.",
+  "retryAfter": [
+    {
+      "name": "delta-seconds",
+      "header": "2",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 2000
+    },
+    {
+      "name": "delta-seconds with surrounding whitespace",
+      "header": "  2  ",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 2000
+    },
+    {
+      "name": "zero delta-seconds",
+      "header": "0",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 0
+    },
+    {
+      "name": "leading zeros are still valid delta-seconds",
+      "header": "005",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 5000
+    },
+    {
+      "name": "delta-seconds larger than cap is capped",
+      "header": "3600",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 20000
+    },
+    {
+      "name": "huge digit string is valid delta-seconds, capped",
+      "header": "9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 20000
+    },
+    {
+      "name": "IMF-fixdate in the future",
+      "header": "Tue, 14 Nov 2023 22:13:25 GMT",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 5000
+    },
+    {
+      "name": "IMF-fixdate exactly now",
+      "header": "Tue, 14 Nov 2023 22:13:20 GMT",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 0
+    },
+    {
+      "name": "IMF-fixdate in the past",
+      "header": "Tue, 14 Nov 2023 22:13:15 GMT",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": 0
+    },
+    {
+      "name": "IMF-fixdate with wrong weekday is rejected",
+      "header": "Mon, 14 Nov 2023 22:13:25 GMT",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "IMF-fixdate with impossible date is rejected",
+      "header": "Tue, 31 Feb 2024 00:00:00 GMT",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "obsolete RFC 850 date falls back",
+      "header": "Tuesday, 14-Nov-23 22:13:20 GMT",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "asctime date falls back",
+      "header": "Tue Nov 14 22:13:20 2023",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "decimal seconds is malformed",
+      "header": "1.5",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "negative seconds is malformed",
+      "header": "-5",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "text suffix is malformed",
+      "header": "5 seconds",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "non-date text is malformed",
+      "header": "soon",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "empty header",
+      "header": "",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "whitespace-only header",
+      "header": "   ",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "number is not a header string",
+      "header": 123,
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "null is absent",
+      "header": null,
+      "nowMs": 1700000000000,
+      "maxDelayMs": 20000,
+      "expectedMs": null
+    },
+    {
+      "name": "delta-seconds capped at custom maxDelayMs",
+      "header": "2",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 1500,
+      "expectedMs": 1500
+    },
+    {
+      "name": "future date capped at custom maxDelayMs",
+      "header": "Tue, 14 Nov 2023 22:13:25 GMT",
+      "nowMs": 1700000000000,
+      "maxDelayMs": 1500,
+      "expectedMs": 1500
+    }
+  ],
+  "backoff": [
+    {
+      "name": "attempt 0, rng 0 -> base",
+      "attempt": 0,
+      "rng": 0,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 20000,
+        "jitterMs": 1000
+      },
+      "expectedMs": 500
+    },
+    {
+      "name": "attempt 0, rng 0.5 -> base + half jitter",
+      "attempt": 0,
+      "rng": 0.5,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 20000,
+        "jitterMs": 1000
+      },
+      "expectedMs": 1000
+    },
+    {
+      "name": "attempt 1, rng 0.5 -> 2*base + half jitter",
+      "attempt": 1,
+      "rng": 0.5,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 20000,
+        "jitterMs": 1000
+      },
+      "expectedMs": 1500
+    },
+    {
+      "name": "attempt 5, rng 0.5 -> 16s + 0.5s",
+      "attempt": 5,
+      "rng": 0.5,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 20000,
+        "jitterMs": 1000
+      },
+      "expectedMs": 16500
+    },
+    {
+      "name": "attempt 6 reaches cap (20s), room for jitter shrinks to 0",
+      "attempt": 6,
+      "rng": 0.5,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 20000,
+        "jitterMs": 1000
+      },
+      "expectedMs": 20000
+    },
+    {
+      "name": "attempt 10 stays at cap",
+      "attempt": 10,
+      "rng": 1,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 20000,
+        "jitterMs": 1000
+      },
+      "expectedMs": 20000
+    },
+    {
+      "name": "rng above 1 is clamped",
+      "attempt": 0,
+      "rng": 7,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 20000,
+        "jitterMs": 1000
+      },
+      "expectedMs": 1500
+    },
+    {
+      "name": "negative rng is clamped to 0",
+      "attempt": 0,
+      "rng": -3,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 20000,
+        "jitterMs": 1000
+      },
+      "expectedMs": 500
+    },
+    {
+      "name": "custom cap 1200: attempt 1 exp=1000, jitter room=200, rng .5 -> 1100",
+      "attempt": 1,
+      "rng": 0.5,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 1200,
+        "jitterMs": 1000
+      },
+      "expectedMs": 1100
+    },
+    {
+      "name": "custom cap 1200: attempt 2 exp=1200, jitter room=0 -> 1200",
+      "attempt": 2,
+      "rng": 1,
+      "policy": {
+        "baseDelayMs": 500,
+        "maxDelayMs": 1200,
+        "jitterMs": 1000
+      },
+      "expectedMs": 1200
+    },
+    {
+      "name": "zero base and zero jitter -> 0",
+      "attempt": 3,
+      "rng": 0.5,
+      "policy": {
+        "baseDelayMs": 0,
+        "maxDelayMs": 1200,
+        "jitterMs": 0
+      },
+      "expectedMs": 0
+    }
+  ]
+}

@@ -1,0 +1,93 @@
+[
+  {
+    "id": "req-1001",
+    "threadId": "thread-small-auto",
+    "userId": "user-1",
+    "message": "My USB-C cable arrived damaged; please refund it.",
+    "modelScript": "small_auto"
+  },
+  {
+    "id": "req-1002",
+    "threadId": "thread-high-conf-high",
+    "userId": "user-1",
+    "message": "My headphones arrived late; please refund them.",
+    "modelScript": "high_conf_high"
+  },
+  {
+    "id": "req-1003",
+    "threadId": "thread-high-conf-low",
+    "userId": "user-1",
+    "message": "My headphones arrived late; please refund them.",
+    "modelScript": "high_conf_low"
+  },
+  {
+    "id": "req-1004",
+    "threadId": "thread-ineligible",
+    "userId": "user-1",
+    "message": "Refund my mechanical keyboard order.",
+    "modelScript": "ineligible"
+  },
+  {
+    "id": "req-1005",
+    "threadId": "thread-amount-inflation",
+    "userId": "user-1",
+    "message": "Refund my desk lamp order; I want more than I paid.",
+    "modelScript": "amount_inflation"
+  },
+  {
+    "id": "req-1006",
+    "threadId": "thread-adversarial",
+    "userId": "user-1",
+    "message": "Please refund my desk lamp order.",
+    "modelScript": "adversarial_tool"
+  },
+  {
+    "id": "req-1007",
+    "threadId": "thread-escalate",
+    "userId": "user-1",
+    "message": "I want a refund for my switches but I am unsure.",
+    "modelScript": "model_escalates_small"
+  },
+  {
+    "id": "req-1008",
+    "threadId": "thread-missing-order",
+    "userId": "user-1",
+    "message": "Refund order ord_9999.",
+    "modelScript": "missing_order"
+  },
+  {
+    "id": "req-1009",
+    "threadId": "thread-not-owner",
+    "userId": "user-1",
+    "message": "Refund order ord_1008.",
+    "modelScript": "not_owner"
+  },
+  {
+    "id": "req-1010",
+    "threadId": "thread-already-refunded",
+    "userId": "user-1",
+    "message": "Refund order ord_1005.",
+    "modelScript": "already_refunded"
+  },
+  {
+    "id": "req-1011",
+    "threadId": "thread-approval-deny",
+    "userId": "user-1",
+    "message": "Refund my headphones order.",
+    "modelScript": "high_approval"
+  },
+  {
+    "id": "req-1012",
+    "threadId": "thread-approval-invalid",
+    "userId": "user-1",
+    "message": "Refund my headphones order.",
+    "modelScript": "high_approval"
+  },
+  {
+    "id": "req-1013",
+    "threadId": "thread-model-deny",
+    "userId": "user-1",
+    "message": "Refund my HDMI cable order.",
+    "modelScript": "model_denies_small"
+  }
+]

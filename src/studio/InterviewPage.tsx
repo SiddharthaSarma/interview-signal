@@ -172,7 +172,7 @@ export const InterviewPage: React.FC<InterviewPageProps> = ({ onStart }) => {
             </button>
           </div>
           <p className="mock-start-fineprint">
-            <Sparkles size={13} aria-hidden="true" /> Questions are drawn from this track&apos;s lesson prompts and question bank. The timer starts when you enter. Only completed mocks are saved.
+            <Sparkles size={13} aria-hidden="true" /> Questions are drawn from this track&apos;s lesson prompts and short-form bank prompts, with at most one variant per scenario family. Long timed designs and staff scenarios stay in the Answer lab. The timer starts when you enter. Only completed mocks are saved.
           </p>
         </section>
 

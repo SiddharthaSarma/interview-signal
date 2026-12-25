@@ -1,0 +1,10 @@
+{
+  "simulated": true,
+  "note": "Canned output for the deterministic fake model used behind sampling/createMessage. No real model is called.",
+  "model": "simulated-fake-model-v1",
+  "responses": {
+    "T-100": "[simulated model output] T-100 'Checkout latency spike' is open at medium priority; latency rose after simulated deploy 42.",
+    "T-101": "[simulated model output] T-101 'Billing export fails' is open at low priority; the simulated CSV export is truncated.",
+    "T-200": "[simulated model output] T-200 'SSO redirect loop' is open at high priority; login loops after an IdP metadata refresh."
+  }
+}

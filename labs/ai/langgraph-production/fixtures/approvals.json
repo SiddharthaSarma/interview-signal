@@ -1,0 +1,50 @@
+{
+  "approve_1002": {
+    "decision": "approve",
+    "reviewerId": "reviewer-7",
+    "orderId": "ord_1002",
+    "amountCents": 18000,
+    "policyVersion": "refund-policy-2026-12-24",
+    "note": "Verified late delivery; approve full refund."
+  },
+  "deny_1002": {
+    "decision": "deny",
+    "reviewerId": "reviewer-7",
+    "orderId": "ord_1002",
+    "amountCents": 18000,
+    "policyVersion": "refund-policy-2026-12-24",
+    "note": "Refund not approved."
+  },
+  "approve_wrong_amount_1002": {
+    "decision": "approve",
+    "reviewerId": "reviewer-7",
+    "orderId": "ord_1002",
+    "amountCents": 18001,
+    "policyVersion": "refund-policy-2026-12-24",
+    "note": "Wrong amount in approval payload."
+  },
+  "approve_wrong_order_1002": {
+    "decision": "approve",
+    "reviewerId": "reviewer-7",
+    "orderId": "ord_1001",
+    "amountCents": 18000,
+    "policyVersion": "refund-policy-2026-12-24",
+    "note": "Wrong order in approval payload."
+  },
+  "approve_1007": {
+    "decision": "approve",
+    "reviewerId": "reviewer-3",
+    "orderId": "ord_1007",
+    "amountCents": 2500,
+    "policyVersion": "refund-policy-2026-12-24",
+    "note": "Approved escalation."
+  },
+  "malformed_decision_1007": {
+    "decision": "approve_all",
+    "reviewerId": "reviewer-3",
+    "orderId": "ord_1007",
+    "amountCents": 2500,
+    "policyVersion": "refund-policy-2026-12-24",
+    "note": "Invalid decision value."
+  }
+}

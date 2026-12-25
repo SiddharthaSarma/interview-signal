@@ -1,0 +1,112 @@
+{
+  "_note": "Dated provider comparison for AP-20. Facts were checked against the linked official documentation pages on 2026-12-24 (sources[].accessed). Provider APIs, parameter names, model coverage, cancellation semantics and schema subsets are version-sensitive and change; re-verify against the pinned docs/versions you actually deploy. This is a differences map for interview reasoning, not a capability guarantee. The lab's fake model normalizes tool arguments as objects and emits tokens via a callback; real providers/adapters differ, especially in how streamed tool arguments arrive.",
+  "snapshotDate": "2026-12-24",
+  "frameworkNotes": [
+    "LangChain/LangGraph normalize chat-model and tool-call shapes, but they do not erase provider differences: argument delivery (parsed object vs JSON-string deltas), strict-schema support, streaming event shapes, terminal reasons and cancellation behavior remain provider/SDK-specific.",
+    "Treat every tool call as a proposal: validate arguments, authorize the action outside the model, use idempotency keys for side effects, and never execute a write proposed by the model directly.",
+    "Structured output is a provider/engine feature with versioned support; always validate outside the model and check semantics/policy separately.",
+    "A client stream closing is not proof that server-side generation/billing stopped, and never proves that a side effect did not happen. Reconcile ambiguous outcomes by idempotency key."
+  ],
+  "providers": [
+    {
+      "id": "openai",
+      "api": "OpenAI API (Responses/Chat Completions; docs accessed 2026-12-24)",
+      "toolCalling": "Tools are declared with JSON Schema parameter definitions; assistant messages can carry one or more tool calls whose arguments are JSON (and can arrive as fragments while streaming). The caller executes the tool and sends the result back; parallel tool calls are documented. Exact parameter/endpoint names are version-sensitive; verify the pinned docs.",
+      "structuredOutput": "Docs describe JSON-schema-constrained responses and strict tool schemas. These are provider/model/endpoint features, not a guarantee of semantic correctness; still validate schema and policy outside the model and track first-pass validity by model/schema.",
+      "streaming": "Server-sent events emit incremental deltas; tool-call arguments and structured fields can be fragmented across chunks. Accumulate and parse at boundaries, and inspect the terminal/finish reason before treating output as complete.",
+      "cancellation": "Client abort/close stops consuming the stream. Do not assume that closing the connection stops server-side generation/billing or prevents an already-dispatched side effect; server-side cancellation semantics differ by endpoint/version. Use idempotency keys and reconcile unknown outcomes.",
+      "sources": [
+        {
+          "title": "Function calling",
+          "url": "https://platform.openai.com/docs/guides/function-calling",
+          "accessed": "2026-12-24"
+        },
+        {
+          "title": "Structured outputs",
+          "url": "https://platform.openai.com/docs/guides/structured-outputs",
+          "accessed": "2026-12-24"
+        },
+        {
+          "title": "Streaming responses",
+          "url": "https://platform.openai.com/docs/guides/streaming-responses",
+          "accessed": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "api": "Anthropic Messages API (docs accessed 2026-12-24)",
+      "toolCalling": "Pass tools with a JSON-Schema `input_schema`; the response carries `stop_reason: \"tool_use\"` and one or more `tool_use` content blocks (`id`, `name`, `input`). Your code executes the tool and returns `tool_result` blocks in a follow-up request. Parallel tool use is documented; a tool_use block is a proposal, not authorization.",
+      "structuredOutput": "Docs (accessed 2026-12-24) describe structured outputs as JSON outputs (`output_config.format`) and strict tool use, usable independently or together; behavior differs for Claude 5.5 and earlier per the docs. Verify model/SDK support for your pinned version and still validate schema + semantics/policy outside the model.",
+      "streaming": "SSE with `content_block_delta` events: `text_delta` for text, and partial JSON strings for `tool_use.input` whose final `input` is an object. Accumulate JSON deltas and parse only after the block closes; partial bytes are not final.",
+      "cancellation": "Abort/close the request stream. Verify server-side stopping and billing behavior for your pinned API version; treat a disconnect as a stream failure and never rely on it to prevent or undo a write. Reconcile by idempotency key.",
+      "sources": [
+        {
+          "title": "How tool use works",
+          "url": "https://docs.anthropic.com/en/docs/build-with-claude/tool-use/overview",
+          "accessed": "2026-12-24"
+        },
+        {
+          "title": "Structured outputs",
+          "url": "https://docs.anthropic.com/en/docs/build-with-claude/structured-outputs",
+          "accessed": "2026-12-24"
+        },
+        {
+          "title": "Streaming messages",
+          "url": "https://docs.anthropic.com/en/docs/build-with-claude/streaming",
+          "accessed": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "google-gemini",
+      "api": "Google Gemini API (docs accessed 2026-12-24; API surface has evolved)",
+      "toolCalling": "Function declarations are supplied as tools; the model returns function-call steps/parts with a name and an arguments object, and the caller returns function results. The docs consulted on 2026-12-24 show the Interactions API with function-call/function-result steps; older generateContent surfaces use `functionCall`/`functionResponse` parts. Verify the exact shape against your pinned API version; function calls are proposals, not authorization.",
+      "structuredOutput": "Docs consulted on 2026-12-24 show `response_format` with `mime_type: application/json` and a `schema` in the Interactions API; older surfaces used `responseMimeType`/`responseSchema` (an OpenAPI-style subset) or `responseJsonSchema`. Parameter names and the supported schema subset are version-sensitive; validate outside the model.",
+      "streaming": "Streaming responses arrive as SSE events, including step/function-call argument deltas; partial JSON/tool arguments must be accumulated and parsed at boundaries, and terminal status must be checked before treating an object as complete.",
+      "cancellation": "Abort/close the stream or request. Server-side cancellation and billing behavior are version-dependent; keep side effects idempotent and gated by validation/authorization so a lost stream cannot lead to a duplicate write.",
+      "sources": [
+        {
+          "title": "Function calling",
+          "url": "https://ai.google.dev/gemini-api/docs/function-calling",
+          "accessed": "2026-12-24"
+        },
+        {
+          "title": "Structured output",
+          "url": "https://ai.google.dev/gemini-api/docs/structured-output",
+          "accessed": "2026-12-24"
+        },
+        {
+          "title": "Streaming",
+          "url": "https://ai.google.dev/gemini-api/docs/streaming",
+          "accessed": "2026-12-24"
+        }
+      ]
+    },
+    {
+      "id": "vllm-self-hosted",
+      "api": "vLLM self-hosted serving (OpenAI-compatible server; docs accessed 2026-12-24)",
+      "toolCalling": "Automatic tool calling requires `--enable-auto-tool-choice` plus a matching `--tool-call-parser` and chat template; parser support depends on the model/template. Tool calls produced by the engine remain proposals: validate arguments, authorize, and apply idempotency in your application.",
+      "structuredOutput": "Guided/structured output uses `structured_outputs` (json/regex/choice/grammar/structural_tag) with backends such as xgrammar/guidance/outlines. The docs consulted on 2026-12-24 note old `guided_json`/`guided_*` fields were removed in v0.12.0 and `guided_decoding_backend` was removed in v0.35.0. Compiler/grammar coverage and tokenizer alignment depend on the engine version and model tokenizer; see the constrained-decoding chapter and `labs/ai/structured-output/`.",
+      "streaming": "Streaming responses emit incremental deltas over SSE; tool-call arguments can be fragmented. Structured output enforces grammar per token in the engine, but truncation/terminal reason still determines validity; partial objects are not final.",
+      "cancellation": "Client disconnect/abort; whether the engine stops compute promptly and how billing is accounted are engine/version-specific \u2014 verify under load. Downstream writes must use idempotency keys and reconciliation, never blind retries after an ambiguous stream failure.",
+      "sources": [
+        {
+          "title": "Tool calling",
+          "url": "https://docs.vllm.ai/en/stable/features/tool_calling/",
+          "accessed": "2026-12-24"
+        },
+        {
+          "title": "Structured outputs",
+          "url": "https://docs.vllm.ai/en/stable/features/structured_outputs/",
+          "accessed": "2026-12-24"
+        },
+        {
+          "title": "Streaming (design)",
+          "url": "https://docs.vllm.ai/en/stable/design/streaming/",
+          "accessed": "2026-12-24"
+        }
+      ]
+    }
+  ]
+}

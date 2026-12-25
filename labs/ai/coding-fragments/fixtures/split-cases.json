@@ -1,0 +1,262 @@
+{
+  "description": "Fixtures for src/split.mjs. The lab uses a 32-bit mulberry32 PRNG + Fisher-Yates, not NumPy PCG64, so the exact index order is the lab reference output (not a NumPy output). val count uses round-half-to-even to match Python round(); n_val = min(max(1, round(n*valRatio)), n-1).",
+  "cases": [
+    {
+      "name": "ten examples, 20 percent, seed 42",
+      "n": 10,
+      "valRatio": 0.2,
+      "seed": 42,
+      "expected": {
+        "trainIdx": [
+          3,
+          5,
+          2,
+          1,
+          8,
+          9,
+          4,
+          6
+        ],
+        "valIdx": [
+          0,
+          7
+        ]
+      }
+    },
+    {
+      "name": "nine examples, 50 percent: 4.5 rounds half-to-even to 4 val",
+      "n": 9,
+      "valRatio": 0.5,
+      "seed": 7,
+      "expected": {
+        "trainIdx": [
+          2,
+          4,
+          6,
+          8,
+          0
+        ],
+        "valIdx": [
+          5,
+          7,
+          3,
+          1
+        ]
+      }
+    },
+    {
+      "name": "seven examples, 50 percent: 3.5 rounds half-to-even to 4 val",
+      "n": 7,
+      "valRatio": 0.5,
+      "seed": 7,
+      "expected": {
+        "trainIdx": [
+          4,
+          6,
+          0
+        ],
+        "valIdx": [
+          3,
+          5,
+          1,
+          2
+        ]
+      }
+    },
+    {
+      "name": "five examples, 30 percent: 1.5 rounds half-to-even to 2 val",
+      "n": 5,
+      "valRatio": 0.3,
+      "seed": 1,
+      "expected": {
+        "trainIdx": [
+          1,
+          0,
+          3
+        ],
+        "valIdx": [
+          4,
+          2
+        ]
+      }
+    },
+    {
+      "name": "two examples: at least one validation example, at most n-1",
+      "n": 2,
+      "valRatio": 0.2,
+      "seed": 0,
+      "expected": {
+        "trainIdx": [
+          0
+        ],
+        "valIdx": [
+          1
+        ]
+      }
+    },
+    {
+      "name": "twenty examples, 25 percent, seed 42",
+      "n": 20,
+      "valRatio": 0.25,
+      "seed": 42,
+      "expected": {
+        "trainIdx": [
+          1,
+          9,
+          16,
+          14,
+          17,
+          5,
+          10,
+          18,
+          3,
+          7,
+          2,
+          11,
+          15,
+          8,
+          12
+        ],
+        "valIdx": [
+          13,
+          0,
+          19,
+          4,
+          6
+        ]
+      }
+    },
+    {
+      "name": "twenty-five examples, 30 percent, seed 123",
+      "n": 25,
+      "valRatio": 0.3,
+      "seed": 123,
+      "expected": {
+        "trainIdx": [
+          23,
+          3,
+          15,
+          0,
+          2,
+          17,
+          9,
+          6,
+          13,
+          18,
+          24,
+          16,
+          7,
+          5,
+          11,
+          4,
+          19
+        ],
+        "valIdx": [
+          10,
+          12,
+          20,
+          22,
+          21,
+          14,
+          1,
+          8
+        ]
+      }
+    },
+    {
+      "name": "eleven examples, 30 percent, seed 1",
+      "n": 11,
+      "valRatio": 0.3,
+      "seed": 1,
+      "expected": {
+        "trainIdx": [
+          2,
+          3,
+          1,
+          10,
+          7,
+          4,
+          0,
+          6
+        ],
+        "valIdx": [
+          9,
+          8,
+          5
+        ]
+      }
+    }
+  ],
+  "errors": [
+    {
+      "name": "n too small (1)",
+      "n": 1,
+      "valRatio": 0.2,
+      "seed": 42,
+      "expectedError": "n must be an integer >= 2"
+    },
+    {
+      "name": "n zero",
+      "n": 0,
+      "valRatio": 0.2,
+      "seed": 42,
+      "expectedError": "n must be an integer >= 2"
+    },
+    {
+      "name": "n fractional",
+      "n": 10.5,
+      "valRatio": 0.2,
+      "seed": 42,
+      "expectedError": "n must be an integer >= 2"
+    },
+    {
+      "name": "valRatio zero",
+      "n": 10,
+      "valRatio": 0,
+      "seed": 42,
+      "expectedError": "valRatio must be in \\(0, 1\\)"
+    },
+    {
+      "name": "valRatio one",
+      "n": 10,
+      "valRatio": 1,
+      "seed": 42,
+      "expectedError": "valRatio must be in \\(0, 1\\)"
+    },
+    {
+      "name": "valRatio negative",
+      "n": 10,
+      "valRatio": -0.1,
+      "seed": 42,
+      "expectedError": "valRatio must be in \\(0, 1\\)"
+    },
+    {
+      "name": "valRatio string",
+      "n": 10,
+      "valRatio": "0.2",
+      "seed": 42,
+      "expectedError": "valRatio must be in \\(0, 1\\)"
+    },
+    {
+      "name": "seed negative",
+      "n": 10,
+      "valRatio": 0.2,
+      "seed": -1,
+      "expectedError": "seed must be an integer"
+    },
+    {
+      "name": "seed too large",
+      "n": 10,
+      "valRatio": 0.2,
+      "seed": 4294967296,
+      "expectedError": "seed must be an integer"
+    },
+    {
+      "name": "seed fractional",
+      "n": 10,
+      "valRatio": 0.2,
+      "seed": 1.5,
+      "expectedError": "seed must be an integer"
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "label": "Synthetic six-question, five-session support conversation for the long-horizon memory comparison. No real users, orders, addresses, or model calls. Facts are structured metadata on synthetic turns; a real extractor would be model-based and is out of scope.",
+  "schema_version": "long-horizon-sessions-v1",
+  "scope": { "tenant_id": "tenant_syn_a", "user_id": "user_syn_1" },
+  "start_now": 100000,
+  "sessions": [
+    {
+      "session_id": "s1",
+      "turns": [
+        {
+          "turn_id": "s1_t1", "event_id": "evt_s1_1", "role": "user",
+          "text": "Hi. My shipping address is 12 Old Mill Road and my preferred tone is formal.",
+          "facts": [
+            { "key": "shipping_address", "value": "12 Old Mill Road", "authority": "user_confirmed" },
+            { "key": "preferred_tone", "value": "formal", "authority": "user_confirmed" }
+          ]
+        },
+        { "turn_id": "s1_t2", "event_id": "evt_s1_2", "role": "assistant", "text": "Thanks, I have noted that." },
+        { "turn_id": "s1_t3", "event_id": "evt_s1_3", "role": "assistant", "text": "Is there anything else I can help with?" },
+        { "turn_id": "s1_t4", "event_id": "evt_s1_4", "role": "assistant", "text": "I will keep this session context in mind." },
+        {
+          "type": "question", "task_id": "q_tone_s1", "session_id": "s1",
+          "query": "What is my preferred tone?", "key": "preferred_tone", "expected_value": "formal"
+        }
+      ]
+    },
+    {
+      "session_id": "s2",
+      "turns": [
+        {
+          "turn_id": "s2_t1", "event_id": "evt_s2_1", "role": "user",
+          "text": "My order id is ord-4417 and I prefer email updates.",
+          "facts": [
+            { "key": "order_id", "value": "ord-4417", "authority": "user_confirmed" },
+            { "key": "update_channel", "value": "email", "authority": "user_confirmed" }
+          ]
+        },
+        { "turn_id": "s2_t2", "event_id": "evt_s2_2", "role": "assistant", "text": "Checking the synthetic order record." },
+        { "turn_id": "s2_t3", "event_id": "evt_s2_3", "role": "assistant", "text": "The synthetic order is marked as processing." },
+        { "turn_id": "s2_t4", "event_id": "evt_s2_4", "role": "assistant", "text": "I will use email for updates." },
+        { "turn_id": "s2_t5", "event_id": "evt_s2_5", "role": "assistant", "text": "Let me know if you need anything else about the order." },
+        { "turn_id": "s2_t6", "event_id": "evt_s2_6", "role": "assistant", "text": "Noted for this session." },
+        { "turn_id": "s2_t7", "event_id": "evt_s2_7", "role": "assistant", "text": "That completes the synthetic order check." },
+        { "turn_id": "s2_t8", "event_id": "evt_s2_8", "role": "assistant", "text": "Thanks for confirming." },
+        { "turn_id": "s2_t9", "event_id": "evt_s2_9", "role": "assistant", "text": "Ready when you are." },
+        {
+          "type": "question", "task_id": "q_addr_s2", "session_id": "s2",
+          "query": "What is my shipping address?", "key": "shipping_address", "expected_value": "12 Old Mill Road"
+        },
+        {
+          "type": "question", "task_id": "q_order_s2", "session_id": "s2",
+          "query": "What is my order ID?", "key": "order_id", "expected_value": "ord-4417"
+        }
+      ]
+    },
+    {
+      "session_id": "s3",
+      "turns": [
+        {
+          "turn_id": "s3_t1", "event_id": "evt_s3_1", "role": "user",
+          "text": "Please update my shipping address to 48 New Harbor Lane.",
+          "facts": [
+            { "key": "shipping_address", "value": "48 New Harbor Lane", "authority": "user_confirmed" }
+          ]
+        },
+        { "turn_id": "s3_t2", "event_id": "evt_s3_2", "role": "assistant", "text": "Updated the synthetic shipping address." },
+        { "turn_id": "s3_t3", "event_id": "evt_s3_3", "role": "assistant", "text": "I will use the new address going forward." },
+        {
+          "type": "question", "task_id": "q_addr_s3", "session_id": "s3",
+          "query": "What is my shipping address?", "key": "shipping_address", "expected_value": "48 New Harbor Lane"
+        }
+      ]
+    },
+    {
+      "session_id": "s4",
+      "turns": [
+        { "turn_id": "s4_t1", "event_id": "evt_s4_1", "role": "user", "text": "Can you confirm the order on file?" },
+        { "turn_id": "s4_t2", "event_id": "evt_s4_2", "role": "assistant", "text": "Checking the synthetic order record." },
+        {
+          "type": "question", "task_id": "q_order_s4", "session_id": "s4",
+          "query": "What is my order ID?", "key": "order_id", "expected_value": "ord-4417"
+        }
+      ]
+    },
+    {
+      "session_id": "s5",
+      "turns": [
+        { "turn_id": "s5_t1", "event_id": "evt_s5_1", "role": "user", "text": "One last question about how you will write to me." },
+        { "turn_id": "s5_t2", "event_id": "evt_s5_2", "role": "assistant", "text": "Happy to help." },
+        {
+          "type": "question", "task_id": "q_tone_s5", "session_id": "s5",
+          "query": "What is my preferred tone?", "key": "preferred_tone", "expected_value": "formal"
+        }
+      ]
+    }
+  ]
+}

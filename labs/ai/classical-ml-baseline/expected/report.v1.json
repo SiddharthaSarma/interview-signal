@@ -1,0 +1,3369 @@
+{
+  "schemaVersion": 1,
+  "lab": "classical-ml-baseline",
+  "synthetic": true,
+  "protocol": {
+    "name": "frozen-eval-v1",
+    "synthetic": true,
+    "disclaimer": "All rows, labels, costs, and metrics are synthetic teaching artifacts. This is not a production benchmark and says nothing about real ticket populations.",
+    "splits": {
+      "train": {
+        "day_start": 0,
+        "day_end": 27
+      },
+      "validation": {
+        "day_start": 28,
+        "day_end": 34
+      },
+      "test": {
+        "day_start": 35,
+        "day_end": 41
+      }
+    },
+    "splitRule": "Assign each row to exactly one split by its received_day window. Every account_id and every near_dup_cluster must occur in exactly one split; an account or cluster crossing windows is a protocol error (not silently dropped).",
+    "excludedAsFeatures": {
+      "record_id": "row identifier; no predictive meaning",
+      "account_id": "group identifier; using it directly or via full-data target encoding leaks label/group information, especially under a random split",
+      "received_day": "time coordinate; used for the frozen split, not as a feature (raw day extrapolates outside the training range and is confounded with drift)",
+      "near_dup_cluster": "synthetic provenance field used for duplicate-integrity audits; unknown at inference and a leakage shortcut if used",
+      "escalation": "label / target"
+    },
+    "decisionPolicy": {
+      "positiveClass": 1,
+      "scoreRule": "predict positive iff score >= threshold",
+      "capacityRate": 0.1,
+      "capacityScope": "fraction of tickets in an evaluation window that reviewers can inspect; capacity count = max(1, floor(capacityRate * n))",
+      "reviewCostUsd": 6,
+      "missedEscalationCostUsd": 45,
+      "costFormula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+      "expectedCostFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows): a flagged row costs one review; an unflagged row costs missedEscalationCostUsd with probability equal to its score",
+      "costOptimalProbability": "reviewCostUsd / missedEscalationCostUsd = 6 / 45 = 0.133333... before capacity; flagging a row with predicted probability p is expected-cost reducing iff p > 0.1333",
+      "thresholdRule": "Choose the operating threshold from SCORES ONLY (no labels) by minimizing expected cost under the model's own scores subject to flagged count <= capacity (capacity = max(1, floor(capacityRate * n))). Ties prefer the higher threshold (fewer reviews). The expected-cost optimum without the capacity cap is reported for capacity analysis. Model selection uses validation PR-AUC; threshold selection uses expected cost and capacity only.",
+      "servingRule": "The frozen policy is a capacity-controlled review queue: apply the expected-cost cutoff and cap at the reviewer capacity in force for the window. The validation split gives the pre-registered reference cutoff. Test evidence reports (a) the capacity-controlled operating point, re-derived from the unlabeled test scores using the frozen rule (no labels), and (b) the fixed validation cutoff applied to test as a drift diagnostic. If the fixed cutoff flags more than test capacity, it is not deployable as-is; that over-run is a drift finding, not permission to tune on test labels.",
+      "rationale": "Reviewer capacity is a hard staffing constraint; expected cost models the tradeoff between review time and missed escalations. Review cost is per reviewed ticket and missed-escalation cost is per missed positive, so with calibrated probabilities the expected-cost cutoff is reviewCost/missedCost = 13.33%; capacity limits how many high-probability tickets can be reviewed. Re-deriving the capacity cap from unlabeled window scores prevents drift from silently over-running the queue."
+    },
+    "modelSelection": {
+      "candidates": [
+        "logistic-regression",
+        "gbdt-lite"
+      ],
+      "rule": "Select the candidate with the highest validation PR-AUC (average precision). Ties prefer the simpler model (logistic-regression). The test split is not consulted for selection or thresholding."
+    },
+    "bootstrap": {
+      "method": "cluster bootstrap by account_id: resample test accounts with replacement (keeping all rows of each resampled account), refit nothing, reuse the frozen threshold",
+      "resamples": 500,
+      "seed": 20261259,
+      "ci": "95% percentile interval (linear interpolation between order statistics)",
+      "note": "Resampling accounts rather than rows respects within-account correlation; with ~42 test accounts the intervals are wide, and a degenerate resample with no positives is handled by the zero-denominator rules."
+    },
+    "calibration": {
+      "bins": 10,
+      "binning": "equal-width over [0, 1]; bin i covers [i/10, (i+1)/10) except the last bin also includes 1.0",
+      "ece": "count-weighted mean |observed - mean predicted| over non-empty bins",
+      "brier": "mean squared error of predicted probabilities"
+    },
+    "prAucDefinition": "Step-wise average precision: group tied scores, add (recall_i - recall_{i-1}) * precision_i whenever recall increases; a constant score yields prevalence; zero positives yields 0.",
+    "rocAucDefinition": "Rank-based Mann-Whitney AUC with average ranks for ties; null when a split/resample has only one class.",
+    "drift": {
+      "psiBins": 5,
+      "psiRule": "PSI uses train-derived equal-frequency bins (quintiles) for numeric features and train category frequencies for categoricals; zero proportions are smoothed with 1e-6. Heuristic labels only: PSI >= 0.10 moderate, >= 0.25 significant. PSI is not a hypothesis test.",
+      "scoreBaseline": "validation score distribution (out-of-sample, used for threshold selection); test is compared against it. Train scores are in-sample and not used as the drift baseline."
+    },
+    "nearDuplicateRule": "The frozen split keeps every near_dup_cluster in exactly one split. Random row-level splits violate this and are diagnosed as leakage, not used for reporting.",
+    "rounding": "Reported numbers are rounded to 6 decimal places for display; splits, thresholds, predictions, costs, and metrics are computed on full-precision values. Unrounded thresholds/scores are not included in the report."
+  },
+  "dataset": {
+    "synthetic": true,
+    "seed": 20261259,
+    "generator": "labs/ai/classical-ml-baseline/src/dataset.mjs",
+    "rows": 1261,
+    "label": "escalation",
+    "task": "predict whether a support ticket should be reviewed by a human escalation specialist",
+    "splits": {
+      "train": {
+        "split": "train",
+        "day_start": 0,
+        "day_end": 27,
+        "rows": 678,
+        "positives": 57,
+        "negatives": 621,
+        "prevalence": 0.084071,
+        "accounts": 80,
+        "clusters": 592,
+        "duplicateClusters": 86,
+        "rowsInNearDuplicateClusters": 172
+      },
+      "validation": {
+        "split": "validation",
+        "day_start": 28,
+        "day_end": 34,
+        "rows": 219,
+        "positives": 24,
+        "negatives": 195,
+        "prevalence": 0.109589,
+        "accounts": 26,
+        "clusters": 193,
+        "duplicateClusters": 26,
+        "rowsInNearDuplicateClusters": 52
+      },
+      "test": {
+        "split": "test",
+        "day_start": 35,
+        "day_end": 41,
+        "rows": 364,
+        "positives": 55,
+        "negatives": 309,
+        "prevalence": 0.151099,
+        "accounts": 42,
+        "clusters": 314,
+        "duplicateClusters": 50,
+        "rowsInNearDuplicateClusters": 100
+      }
+    },
+    "splitIntegrity": {
+      "rule": "Assign each row to exactly one split by its received_day window. Every account_id and every near_dup_cluster must occur in exactly one split; an account or cluster crossing windows is a protocol error (not silently dropped).",
+      "accountsCrossingSplits": 0,
+      "clustersCrossingSplits": 0,
+      "testRowsWithTrainAccount": 0,
+      "testRowsWithTrainCluster": 0,
+      "validationRowsWithTrainAccount": 0,
+      "validationRowsWithTrainCluster": 0
+    },
+    "nearDuplicates": {
+      "note": "Synthetic near-duplicate clusters are kept whole inside the frozen split; singleton rows are clusters of size 1. near_dup_cluster is provenance only and is never a feature.",
+      "duplicateClusters": {
+        "train": 86,
+        "validation": 26,
+        "test": 50
+      },
+      "rowsInNearDuplicateClusters": {
+        "train": 172,
+        "validation": 52,
+        "test": 100
+      }
+    },
+    "dataQuality": {
+      "rows": 1261,
+      "nullNumericCells": 304,
+      "sentinelNumericCells": 26,
+      "missingTokenNumericCells": 249,
+      "numericValuesEncodedAsStrings": 152,
+      "nullCategoricalCells": 63,
+      "missingTokenCategoricalCells": 31,
+      "categoricalCaseOrWhitespaceVariants": 155,
+      "rowsWithAtLeastOneDirtyValue": 490,
+      "rowsWithAtLeastOneMissingValue": 528
+    },
+    "unseenCategory": {
+      "field": "channel",
+      "value": "partner",
+      "trainRows": 0,
+      "validationRows": 0,
+      "testRows": 52
+    }
+  },
+  "preprocessing": {
+    "fitSplit": "train",
+    "fitRowCount": 678,
+    "numeric": [
+      {
+        "field": "prior_tickets_30d",
+        "median": 2,
+        "mean": 2.088496,
+        "std": 1.249596,
+        "missingRate": 0.075221
+      },
+      {
+        "field": "account_age_days",
+        "median": 329.5,
+        "mean": 352.672566,
+        "std": 264.460201,
+        "missingRate": 0.029499
+      },
+      {
+        "field": "avg_response_latency_min",
+        "median": 21.9,
+        "mean": 22.578171,
+        "std": 4.10123,
+        "missingRate": 0.079646
+      },
+      {
+        "field": "refund_amount_usd",
+        "median": 16.26,
+        "mean": 19.770693,
+        "std": 15.23456,
+        "missingRate": 0.054572
+      },
+      {
+        "field": "links_in_message",
+        "median": 1,
+        "mean": 0.817109,
+        "std": 0.744024,
+        "missingRate": 0.038348
+      },
+      {
+        "field": "sentiment_score",
+        "median": 0.011,
+        "mean": -0.014066,
+        "std": 0.474688,
+        "missingRate": 0.091445
+      },
+      {
+        "field": "message_length_chars",
+        "median": 196,
+        "mean": 204.566372,
+        "std": 62.720837,
+        "missingRate": 0.020649
+      }
+    ],
+    "categorical": [
+      {
+        "field": "channel",
+        "categories": [
+          "chat",
+          "email",
+          "phone",
+          "web"
+        ],
+        "missingRate": 0.022124,
+        "hasMissingColumn": true,
+        "hasUnseenColumn": true
+      },
+      {
+        "field": "plan_tier",
+        "categories": [
+          "enterprise",
+          "free",
+          "plus",
+          "pro"
+        ],
+        "missingRate": 0.030973,
+        "hasMissingColumn": true,
+        "hasUnseenColumn": true
+      }
+    ],
+    "featureNames": [
+      "prior_tickets_30d",
+      "prior_tickets_30d__missing",
+      "account_age_days",
+      "account_age_days__missing",
+      "avg_response_latency_min",
+      "avg_response_latency_min__missing",
+      "refund_amount_usd",
+      "refund_amount_usd__missing",
+      "links_in_message",
+      "links_in_message__missing",
+      "sentiment_score",
+      "sentiment_score__missing",
+      "message_length_chars",
+      "message_length_chars__missing",
+      "channel=chat",
+      "channel=email",
+      "channel=phone",
+      "channel=web",
+      "channel=__missing__",
+      "channel=__unseen__",
+      "plan_tier=enterprise",
+      "plan_tier=free",
+      "plan_tier=plus",
+      "plan_tier=pro",
+      "plan_tier=__missing__",
+      "plan_tier=__unseen__"
+    ],
+    "featureCount": 26,
+    "rule": "fit on train only: median imputation, train mean/std standardization (population std), train category vocabularies with explicit __missing__ and __unseen__ columns; no provenance or label fields.",
+    "fittedOnRows": 678,
+    "transformedRows": {
+      "train": 678,
+      "validation": 219,
+      "test": 364
+    }
+  },
+  "baselines": {
+    "trivial-constant": {
+      "family": "trivial",
+      "description": "No-skill ranker: every row receives the training prevalence as its score. Flagging costs $6 while the expected avoided missed-escalation cost is $45*p; for p≈0.084-0.15, p < 13.33%, so the expected-cost rule chooses the no-review threshold (flags 0). PR-AUC equals prevalence.",
+      "training": {
+        "notes": "No-skill ranker: every row receives the training prevalence as its score. Flagging costs $6 while the expected avoided missed-escalation cost is $45*p; for p≈0.084-0.15, p < 13.33%, so the expected-cost rule chooses the no-review threshold (flags 0). PR-AUC equals prevalence.",
+        "trainRows": 678,
+        "trainPrevalence": 0.084071,
+        "fittedParameters": 0
+      },
+      "capacityRate": 0.1,
+      "thresholdSelection": {
+        "validation": {
+          "decisionRule": "predict positive iff score >= threshold; minimize expected cost subject to flagged <= capacity; ties prefer higher threshold",
+          "expectedCostModel": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)",
+          "capacityRate": 0.1,
+          "capacityCount": 21,
+          "capacityBinds": false,
+          "costOptimalProbability": 0.133333,
+          "selected": {
+            "threshold": 1.084071,
+            "flagged": 0,
+            "flaggedRate": 0,
+            "withinCapacity": true,
+            "expectedUsd": 828.517699,
+            "expectedSavingsVsNeverReviewUsd": 0
+          },
+          "unconstrained": {
+            "threshold": 1.084071,
+            "flagged": 0,
+            "flaggedRate": 0,
+            "withinCapacity": true,
+            "expectedUsd": 828.517699,
+            "expectedSavingsVsNeverReviewUsd": 0
+          },
+          "referenceExpectedCosts": {
+            "neverReviewUsd": 828.517699,
+            "alwaysReviewUsd": 1314
+          }
+        },
+        "test": {
+          "decisionRule": "predict positive iff score >= threshold; minimize expected cost subject to flagged <= capacity; ties prefer higher threshold",
+          "expectedCostModel": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)",
+          "capacityRate": 0.1,
+          "capacityCount": 36,
+          "capacityBinds": false,
+          "costOptimalProbability": 0.133333,
+          "selected": {
+            "threshold": 1.084071,
+            "flagged": 0,
+            "flaggedRate": 0,
+            "withinCapacity": true,
+            "expectedUsd": 1377.079646,
+            "expectedSavingsVsNeverReviewUsd": 0
+          },
+          "unconstrained": {
+            "threshold": 1.084071,
+            "flagged": 0,
+            "flaggedRate": 0,
+            "withinCapacity": true,
+            "expectedUsd": 1377.079646,
+            "expectedSavingsVsNeverReviewUsd": 0
+          },
+          "referenceExpectedCosts": {
+            "neverReviewUsd": 1377.079646,
+            "alwaysReviewUsd": 2184
+          }
+        }
+      },
+      "validation": {
+        "threshold": 1.084071,
+        "prAuc": 0.109589,
+        "rocAuc": 0.5,
+        "prevalence": 0.109589,
+        "meanScore": 0.084071,
+        "confusion": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 24,
+          "tn": 195,
+          "n": 219
+        },
+        "metrics": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "specificity": 1,
+          "accuracy": 0.890411,
+          "falsePositiveRate": 0,
+          "predictedPositive": 0,
+          "predictedPositiveRate": 0,
+          "actualPositive": 24,
+          "prevalence": 0.109589
+        },
+        "cost": {
+          "reviewCostUsd": 6,
+          "missedEscalationCostUsd": 45,
+          "totalUsd": 1080,
+          "costPerRowUsd": 4.931507,
+          "neverReviewUsd": 1080,
+          "alwaysReviewUsd": 1314,
+          "savingsVsNeverReviewUsd": 0,
+          "savingsVsAlwaysReviewUsd": 234,
+          "formula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+          "expectedUsd": 828.517699,
+          "expectedNeverReviewUsd": 828.517699,
+          "expectedSavingsVsNeverReviewUsd": 0,
+          "expectedFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)"
+        },
+        "calibration": {
+          "ece": 0.025518,
+          "brier": 0.09823,
+          "bins": [
+            {
+              "bin": 0,
+              "lower": 0,
+              "upper": 0.1,
+              "count": 219,
+              "positives": 24,
+              "meanPredicted": 0.084071,
+              "observedRate": 0.109589,
+              "gap": 0.025518
+            },
+            {
+              "bin": 1,
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 2,
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 3,
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 4,
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 5,
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 6,
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 7,
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 8,
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 9,
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            }
+          ]
+        },
+        "uncertainty": null
+      },
+      "test": {
+        "threshold": 1.084071,
+        "prAuc": 0.151099,
+        "rocAuc": 0.5,
+        "prevalence": 0.151099,
+        "meanScore": 0.084071,
+        "confusion": {
+          "tp": 0,
+          "fp": 0,
+          "fn": 55,
+          "tn": 309,
+          "n": 364
+        },
+        "metrics": {
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "specificity": 1,
+          "accuracy": 0.848901,
+          "falsePositiveRate": 0,
+          "predictedPositive": 0,
+          "predictedPositiveRate": 0,
+          "actualPositive": 55,
+          "prevalence": 0.151099
+        },
+        "cost": {
+          "reviewCostUsd": 6,
+          "missedEscalationCostUsd": 45,
+          "totalUsd": 2475,
+          "costPerRowUsd": 6.799451,
+          "neverReviewUsd": 2475,
+          "alwaysReviewUsd": 2184,
+          "savingsVsNeverReviewUsd": 0,
+          "savingsVsAlwaysReviewUsd": -291,
+          "formula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+          "expectedUsd": 1377.079646,
+          "expectedNeverReviewUsd": 1377.079646,
+          "expectedSavingsVsNeverReviewUsd": 0,
+          "expectedFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)"
+        },
+        "calibration": {
+          "ece": 0.067028,
+          "brier": 0.132761,
+          "bins": [
+            {
+              "bin": 0,
+              "lower": 0,
+              "upper": 0.1,
+              "count": 364,
+              "positives": 55,
+              "meanPredicted": 0.084071,
+              "observedRate": 0.151099,
+              "gap": 0.067028
+            },
+            {
+              "bin": 1,
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 2,
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 3,
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 4,
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 5,
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 6,
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 7,
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 8,
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 9,
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            }
+          ]
+        },
+        "uncertainty": {
+          "method": "account-clustered bootstrap (resample accounts with replacement; keep all rows of each account)",
+          "unit": "account_id",
+          "resamples": 500,
+          "seed": 20261259,
+          "groups": 42,
+          "degenerateResamples": 0,
+          "ci95": {
+            "prAuc": [
+              0.098482,
+              0.212854
+            ],
+            "precision": [
+              0,
+              0
+            ],
+            "recall": [
+              0,
+              0
+            ],
+            "f1": [
+              0,
+              0
+            ],
+            "brier": [
+              0.088991,
+              0.184133
+            ],
+            "ece": [
+              0.014411,
+              0.128783
+            ],
+            "costUsd": [
+              1575,
+              3510
+            ]
+          },
+          "note": "Reuses frozen threshold and costs; no model refitting. Percentile interval; degenerate resamples with no positives contribute zero AP/recall and zero-denominator precision.",
+          "wilson95": {
+            "precision": null,
+            "recall": [
+              0,
+              0.065285
+            ]
+          }
+        },
+        "policy": "capacity-controlled: expected-cost cutoff + capacity cap re-derived from unlabeled test scores using the frozen rule (no test labels consulted)",
+        "flagged": 0,
+        "capacityCount": 36,
+        "withinCapacity": true,
+        "fixedValidationThreshold": {
+          "threshold": 1.084071,
+          "flagged": 0,
+          "capacityCount": 36,
+          "withinCapacity": true,
+          "overCapacityBy": 0,
+          "confusion": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 55,
+            "tn": 309,
+            "n": 364
+          },
+          "precision": 0,
+          "recall": 0,
+          "f1": 0,
+          "costUsd": 2475,
+          "expectedCostUsd": 1377.079646,
+          "note": "Applying the validation-selected cutoff unchanged to test stays within test capacity."
+        }
+      }
+    },
+    "trivial-random-ranking": {
+      "family": "trivial",
+      "description": "No-skill ranker with deterministic uniform pseudo-random priorities in [0,1). Because random priorities are not calibrated probabilities, the expected-cost rule treats them as high-risk scores and flags every row; the capacity cap then selects the top capacity-sized slice. Test precision should be near prevalence and recall near capacity; cost should be close to never-review.",
+      "training": {
+        "notes": "No-skill ranker with deterministic uniform pseudo-random priorities in [0,1). Because random priorities are not calibrated probabilities, the expected-cost rule treats them as high-risk scores and flags every row; the capacity cap then selects the top capacity-sized slice. Test precision should be near prevalence and recall near capacity; cost should be close to never-review.",
+        "seed": 20261260,
+        "trainRows": 678,
+        "trainPrevalence": 0.084071,
+        "fittedParameters": 0
+      },
+      "capacityRate": 0.1,
+      "thresholdSelection": {
+        "validation": {
+          "decisionRule": "predict positive iff score >= threshold; minimize expected cost subject to flagged <= capacity; ties prefer higher threshold",
+          "expectedCostModel": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)",
+          "capacityRate": 0.1,
+          "capacityCount": 21,
+          "capacityBinds": true,
+          "costOptimalProbability": 0.133333,
+          "selected": {
+            "threshold": 0.93164,
+            "flagged": 21,
+            "flaggedRate": 0.09589,
+            "withinCapacity": true,
+            "expectedUsd": 4061.093633,
+            "expectedSavingsVsNeverReviewUsd": 789.333718
+          },
+          "unconstrained": {
+            "threshold": 0.136745,
+            "flagged": 187,
+            "flaggedRate": 0.853881,
+            "withinCapacity": false,
+            "expectedUsd": 1225.642807,
+            "expectedSavingsVsNeverReviewUsd": 3624.784544
+          },
+          "referenceExpectedCosts": {
+            "neverReviewUsd": 4850.427351,
+            "alwaysReviewUsd": 1314
+          }
+        },
+        "test": {
+          "decisionRule": "predict positive iff score >= threshold; minimize expected cost subject to flagged <= capacity; ties prefer higher threshold",
+          "expectedCostModel": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)",
+          "capacityRate": 0.1,
+          "capacityCount": 36,
+          "capacityBinds": true,
+          "costOptimalProbability": 0.133333,
+          "selected": {
+            "threshold": 0.916111,
+            "flagged": 36,
+            "flaggedRate": 0.098901,
+            "withinCapacity": true,
+            "expectedUsd": 6911.625329,
+            "expectedSavingsVsNeverReviewUsd": 1335.881829
+          },
+          "unconstrained": {
+            "threshold": 0.134168,
+            "flagged": 315,
+            "flaggedRate": 0.865385,
+            "withinCapacity": false,
+            "expectedUsd": 2046.753543,
+            "expectedSavingsVsNeverReviewUsd": 6200.753614
+          },
+          "referenceExpectedCosts": {
+            "neverReviewUsd": 8247.507158,
+            "alwaysReviewUsd": 2184
+          }
+        }
+      },
+      "validation": {
+        "threshold": 0.93164,
+        "prAuc": 0.110973,
+        "rocAuc": 0.460684,
+        "prevalence": 0.109589,
+        "meanScore": 0.492179,
+        "confusion": {
+          "tp": 1,
+          "fp": 20,
+          "fn": 23,
+          "tn": 175,
+          "n": 219
+        },
+        "metrics": {
+          "precision": 0.047619,
+          "recall": 0.041667,
+          "f1": 0.044444,
+          "specificity": 0.897436,
+          "accuracy": 0.803653,
+          "falsePositiveRate": 0.102564,
+          "predictedPositive": 21,
+          "predictedPositiveRate": 0.09589,
+          "actualPositive": 24,
+          "prevalence": 0.109589
+        },
+        "cost": {
+          "reviewCostUsd": 6,
+          "missedEscalationCostUsd": 45,
+          "totalUsd": 1161,
+          "costPerRowUsd": 5.30137,
+          "neverReviewUsd": 1080,
+          "alwaysReviewUsd": 1314,
+          "savingsVsNeverReviewUsd": -81,
+          "savingsVsAlwaysReviewUsd": 153,
+          "formula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+          "expectedUsd": 4061.093633,
+          "expectedNeverReviewUsd": 4850.427351,
+          "expectedSavingsVsNeverReviewUsd": 789.333718,
+          "expectedFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)"
+        },
+        "calibration": {
+          "ece": 0.390596,
+          "brier": 0.345318,
+          "bins": [
+            {
+              "bin": 0,
+              "lower": 0,
+              "upper": 0.1,
+              "count": 22,
+              "positives": 2,
+              "meanPredicted": 0.051062,
+              "observedRate": 0.090909,
+              "gap": 0.039847
+            },
+            {
+              "bin": 1,
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 29,
+              "positives": 2,
+              "meanPredicted": 0.151843,
+              "observedRate": 0.068966,
+              "gap": -0.082877
+            },
+            {
+              "bin": 2,
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 25,
+              "positives": 5,
+              "meanPredicted": 0.245285,
+              "observedRate": 0.2,
+              "gap": -0.045285
+            },
+            {
+              "bin": 3,
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 19,
+              "positives": 3,
+              "meanPredicted": 0.348595,
+              "observedRate": 0.157895,
+              "gap": -0.190701
+            },
+            {
+              "bin": 4,
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 21,
+              "positives": 2,
+              "meanPredicted": 0.446499,
+              "observedRate": 0.095238,
+              "gap": -0.351261
+            },
+            {
+              "bin": 5,
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 18,
+              "positives": 2,
+              "meanPredicted": 0.551029,
+              "observedRate": 0.111111,
+              "gap": -0.439918
+            },
+            {
+              "bin": 6,
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 14,
+              "positives": 0,
+              "meanPredicted": 0.649602,
+              "observedRate": 0,
+              "gap": -0.649602
+            },
+            {
+              "bin": 7,
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 22,
+              "positives": 3,
+              "meanPredicted": 0.755285,
+              "observedRate": 0.136364,
+              "gap": -0.618921
+            },
+            {
+              "bin": 8,
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 21,
+              "positives": 4,
+              "meanPredicted": 0.843164,
+              "observedRate": 0.190476,
+              "gap": -0.652687
+            },
+            {
+              "bin": 9,
+              "lower": 0.9,
+              "upper": 1,
+              "count": 28,
+              "positives": 1,
+              "meanPredicted": 0.956889,
+              "observedRate": 0.035714,
+              "gap": -0.921175
+            }
+          ]
+        },
+        "uncertainty": null
+      },
+      "test": {
+        "threshold": 0.916111,
+        "prAuc": 0.162791,
+        "rocAuc": 0.524625,
+        "prevalence": 0.151099,
+        "meanScore": 0.503511,
+        "confusion": {
+          "tp": 6,
+          "fp": 30,
+          "fn": 49,
+          "tn": 279,
+          "n": 364
+        },
+        "metrics": {
+          "precision": 0.166667,
+          "recall": 0.109091,
+          "f1": 0.131868,
+          "specificity": 0.902913,
+          "accuracy": 0.782967,
+          "falsePositiveRate": 0.097087,
+          "predictedPositive": 36,
+          "predictedPositiveRate": 0.098901,
+          "actualPositive": 55,
+          "prevalence": 0.151099
+        },
+        "cost": {
+          "reviewCostUsd": 6,
+          "missedEscalationCostUsd": 45,
+          "totalUsd": 2421,
+          "costPerRowUsd": 6.651099,
+          "neverReviewUsd": 2475,
+          "alwaysReviewUsd": 2184,
+          "savingsVsNeverReviewUsd": 54,
+          "savingsVsAlwaysReviewUsd": -237,
+          "formula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+          "expectedUsd": 6911.625329,
+          "expectedNeverReviewUsd": 8247.507158,
+          "expectedSavingsVsNeverReviewUsd": 1335.881829,
+          "expectedFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)"
+        },
+        "calibration": {
+          "ece": 0.356345,
+          "brier": 0.335499,
+          "bins": [
+            {
+              "bin": 0,
+              "lower": 0,
+              "upper": 0.1,
+              "count": 33,
+              "positives": 1,
+              "meanPredicted": 0.049973,
+              "observedRate": 0.030303,
+              "gap": -0.01967
+            },
+            {
+              "bin": 1,
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 43,
+              "positives": 7,
+              "meanPredicted": 0.146143,
+              "observedRate": 0.162791,
+              "gap": 0.016648
+            },
+            {
+              "bin": 2,
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 40,
+              "positives": 9,
+              "meanPredicted": 0.243294,
+              "observedRate": 0.225,
+              "gap": -0.018294
+            },
+            {
+              "bin": 3,
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 35,
+              "positives": 7,
+              "meanPredicted": 0.351571,
+              "observedRate": 0.2,
+              "gap": -0.151571
+            },
+            {
+              "bin": 4,
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 30,
+              "positives": 5,
+              "meanPredicted": 0.450913,
+              "observedRate": 0.166667,
+              "gap": -0.284247
+            },
+            {
+              "bin": 5,
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 31,
+              "positives": 3,
+              "meanPredicted": 0.545596,
+              "observedRate": 0.096774,
+              "gap": -0.448822
+            },
+            {
+              "bin": 6,
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 35,
+              "positives": 3,
+              "meanPredicted": 0.649569,
+              "observedRate": 0.085714,
+              "gap": -0.563855
+            },
+            {
+              "bin": 7,
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 37,
+              "positives": 7,
+              "meanPredicted": 0.756395,
+              "observedRate": 0.189189,
+              "gap": -0.567206
+            },
+            {
+              "bin": 8,
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 38,
+              "positives": 5,
+              "meanPredicted": 0.846988,
+              "observedRate": 0.131579,
+              "gap": -0.715409
+            },
+            {
+              "bin": 9,
+              "lower": 0.9,
+              "upper": 1,
+              "count": 42,
+              "positives": 8,
+              "meanPredicted": 0.951428,
+              "observedRate": 0.190476,
+              "gap": -0.760952
+            }
+          ]
+        },
+        "uncertainty": {
+          "method": "account-clustered bootstrap (resample accounts with replacement; keep all rows of each account)",
+          "unit": "account_id",
+          "resamples": 500,
+          "seed": 20261259,
+          "groups": 42,
+          "degenerateResamples": 0,
+          "ci95": {
+            "prAuc": [
+              0.108603,
+              0.243676
+            ],
+            "precision": [
+              0.053307,
+              0.290323
+            ],
+            "recall": [
+              0.037736,
+              0.174076
+            ],
+            "f1": [
+              0.045455,
+              0.2
+            ],
+            "brier": [
+              0.30841,
+              0.364671
+            ],
+            "ece": [
+              0.311728,
+              0.417709
+            ],
+            "costUsd": [
+              1617.975,
+              3367.725
+            ]
+          },
+          "note": "Reuses frozen threshold and costs; no model refitting. Percentile interval; degenerate resamples with no positives contribute zero AP/recall and zero-denominator precision.",
+          "wilson95": {
+            "precision": [
+              0.078704,
+              0.318908
+            ],
+            "recall": [
+              0.050967,
+              0.218255
+            ]
+          }
+        },
+        "policy": "capacity-controlled: expected-cost cutoff + capacity cap re-derived from unlabeled test scores using the frozen rule (no test labels consulted)",
+        "flagged": 36,
+        "capacityCount": 36,
+        "withinCapacity": true,
+        "fixedValidationThreshold": {
+          "threshold": 0.93164,
+          "flagged": 30,
+          "capacityCount": 36,
+          "withinCapacity": true,
+          "overCapacityBy": 0,
+          "confusion": {
+            "tp": 4,
+            "fp": 26,
+            "fn": 51,
+            "tn": 283,
+            "n": 364
+          },
+          "precision": 0.133333,
+          "recall": 0.072727,
+          "f1": 0.094118,
+          "costUsd": 2475,
+          "expectedCostUsd": 7125.088726,
+          "note": "Applying the validation-selected cutoff unchanged to test stays within test capacity."
+        }
+      }
+    },
+    "logistic-regression": {
+      "family": "learned",
+      "description": "L2-regularized logistic regression on the leakage-safe encoded features; full-batch gradient descent, zero init, deterministic.",
+      "training": {
+        "notes": "L2-regularized logistic regression on the leakage-safe encoded features; full-batch gradient descent, zero init, deterministic.",
+        "trainRows": 678,
+        "trainPrevalence": 0.084071,
+        "featureCount": 26,
+        "fittedParameters": 27,
+        "hyperparameters": {
+          "l2": 0.05,
+          "learningRate": 0.5,
+          "maxIterations": 5000,
+          "tolerance": 0
+        },
+        "optimizer": {
+          "method": "full-batch gradient descent",
+          "iterations": 1066,
+          "converged": true,
+          "finalMaxAbsGradient": 0,
+          "stoppingRule": "stop when max(|gradW|, |gradB|) <= tolerance"
+        },
+        "trainLogLoss": 0.232762,
+        "trainObjective": 0.242862,
+        "bias": -2.739849,
+        "coefficients": [
+          {
+            "feature": "prior_tickets_30d",
+            "weight": 0.400744
+          },
+          {
+            "feature": "prior_tickets_30d__missing",
+            "weight": 0.067267
+          },
+          {
+            "feature": "account_age_days",
+            "weight": 0.148882
+          },
+          {
+            "feature": "account_age_days__missing",
+            "weight": 0.110824
+          },
+          {
+            "feature": "avg_response_latency_min",
+            "weight": 0.164533
+          },
+          {
+            "feature": "avg_response_latency_min__missing",
+            "weight": 0.0847
+          },
+          {
+            "feature": "refund_amount_usd",
+            "weight": 0.083253
+          },
+          {
+            "feature": "refund_amount_usd__missing",
+            "weight": 0.002086
+          },
+          {
+            "feature": "links_in_message",
+            "weight": 0.323015
+          },
+          {
+            "feature": "links_in_message__missing",
+            "weight": -0.069412
+          },
+          {
+            "feature": "sentiment_score",
+            "weight": -0.108943
+          },
+          {
+            "feature": "sentiment_score__missing",
+            "weight": -0.101156
+          },
+          {
+            "feature": "message_length_chars",
+            "weight": -0.006239
+          },
+          {
+            "feature": "message_length_chars__missing",
+            "weight": -0.027672
+          },
+          {
+            "feature": "channel=chat",
+            "weight": -0.03051
+          },
+          {
+            "feature": "channel=email",
+            "weight": -0.058015
+          },
+          {
+            "feature": "channel=phone",
+            "weight": 0.10355
+          },
+          {
+            "feature": "channel=web",
+            "weight": -0.045373
+          },
+          {
+            "feature": "channel=__missing__",
+            "weight": 0.030345
+          },
+          {
+            "feature": "channel=__unseen__",
+            "weight": 0
+          },
+          {
+            "feature": "plan_tier=enterprise",
+            "weight": -0.078829
+          },
+          {
+            "feature": "plan_tier=free",
+            "weight": -0.017079
+          },
+          {
+            "feature": "plan_tier=plus",
+            "weight": 0.0792
+          },
+          {
+            "feature": "plan_tier=pro",
+            "weight": -0.003218
+          },
+          {
+            "feature": "plan_tier=__missing__",
+            "weight": 0.019922
+          },
+          {
+            "feature": "plan_tier=__unseen__",
+            "weight": 0
+          }
+        ]
+      },
+      "capacityRate": 0.1,
+      "thresholdSelection": {
+        "validation": {
+          "decisionRule": "predict positive iff score >= threshold; minimize expected cost subject to flagged <= capacity; ties prefer higher threshold",
+          "expectedCostModel": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)",
+          "capacityRate": 0.1,
+          "capacityCount": 21,
+          "capacityBinds": true,
+          "costOptimalProbability": 0.133333,
+          "selected": {
+            "threshold": 0.214264,
+            "flagged": 21,
+            "flaggedRate": 0.09589,
+            "withinCapacity": true,
+            "expectedUsd": 846.274497,
+            "expectedSavingsVsNeverReviewUsd": 135.748441
+          },
+          "unconstrained": {
+            "threshold": 0.133695,
+            "flagged": 63,
+            "flaggedRate": 0.287671,
+            "withinCapacity": false,
+            "expectedUsd": 777.460705,
+            "expectedSavingsVsNeverReviewUsd": 204.562232
+          },
+          "referenceExpectedCosts": {
+            "neverReviewUsd": 982.022937,
+            "alwaysReviewUsd": 1314
+          }
+        },
+        "test": {
+          "decisionRule": "predict positive iff score >= threshold; minimize expected cost subject to flagged <= capacity; ties prefer higher threshold",
+          "expectedCostModel": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)",
+          "capacityRate": 0.1,
+          "capacityCount": 36,
+          "capacityBinds": true,
+          "costOptimalProbability": 0.133333,
+          "selected": {
+            "threshold": 0.304214,
+            "flagged": 36,
+            "flaggedRate": 0.098901,
+            "withinCapacity": true,
+            "expectedUsd": 2099.979277,
+            "expectedSavingsVsNeverReviewUsd": 434.379432
+          },
+          "unconstrained": {
+            "threshold": 0.133715,
+            "flagged": 160,
+            "flaggedRate": 0.43956,
+            "withinCapacity": false,
+            "expectedUsd": 1688.12347,
+            "expectedSavingsVsNeverReviewUsd": 846.235239
+          },
+          "referenceExpectedCosts": {
+            "neverReviewUsd": 2534.358709,
+            "alwaysReviewUsd": 2184
+          }
+        }
+      },
+      "validation": {
+        "threshold": 0.214264,
+        "prAuc": 0.3588,
+        "rocAuc": 0.814957,
+        "prevalence": 0.109589,
+        "meanScore": 0.099647,
+        "confusion": {
+          "tp": 6,
+          "fp": 15,
+          "fn": 18,
+          "tn": 180,
+          "n": 219
+        },
+        "metrics": {
+          "precision": 0.285714,
+          "recall": 0.25,
+          "f1": 0.266667,
+          "specificity": 0.923077,
+          "accuracy": 0.849315,
+          "falsePositiveRate": 0.076923,
+          "predictedPositive": 21,
+          "predictedPositiveRate": 0.09589,
+          "actualPositive": 24,
+          "prevalence": 0.109589
+        },
+        "cost": {
+          "reviewCostUsd": 6,
+          "missedEscalationCostUsd": 45,
+          "totalUsd": 936,
+          "costPerRowUsd": 4.273973,
+          "neverReviewUsd": 1080,
+          "alwaysReviewUsd": 1314,
+          "savingsVsNeverReviewUsd": 144,
+          "savingsVsAlwaysReviewUsd": 378,
+          "formula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+          "expectedUsd": 846.274497,
+          "expectedNeverReviewUsd": 982.022937,
+          "expectedSavingsVsNeverReviewUsd": 135.748441,
+          "expectedFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)"
+        },
+        "calibration": {
+          "ece": 0.017586,
+          "brier": 0.085048,
+          "bins": [
+            {
+              "bin": 0,
+              "lower": 0,
+              "upper": 0.1,
+              "count": 138,
+              "positives": 6,
+              "meanPredicted": 0.049105,
+              "observedRate": 0.043478,
+              "gap": -0.005626
+            },
+            {
+              "bin": 1,
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 57,
+              "positives": 11,
+              "meanPredicted": 0.151065,
+              "observedRate": 0.192982,
+              "gap": 0.041918
+            },
+            {
+              "bin": 2,
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 20,
+              "positives": 5,
+              "meanPredicted": 0.239148,
+              "observedRate": 0.25,
+              "gap": 0.010852
+            },
+            {
+              "bin": 3,
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 3,
+              "positives": 1,
+              "meanPredicted": 0.353524,
+              "observedRate": 0.333333,
+              "gap": -0.02019
+            },
+            {
+              "bin": 4,
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 5,
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 1,
+              "positives": 1,
+              "meanPredicted": 0.592064,
+              "observedRate": 1,
+              "gap": 0.407936
+            },
+            {
+              "bin": 6,
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 7,
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 8,
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 9,
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            }
+          ]
+        },
+        "uncertainty": null
+      },
+      "test": {
+        "threshold": 0.304214,
+        "prAuc": 0.555826,
+        "rocAuc": 0.846367,
+        "prevalence": 0.151099,
+        "meanScore": 0.154723,
+        "confusion": {
+          "tp": 23,
+          "fp": 13,
+          "fn": 32,
+          "tn": 296,
+          "n": 364
+        },
+        "metrics": {
+          "precision": 0.638889,
+          "recall": 0.418182,
+          "f1": 0.505495,
+          "specificity": 0.957929,
+          "accuracy": 0.876374,
+          "falsePositiveRate": 0.042071,
+          "predictedPositive": 36,
+          "predictedPositiveRate": 0.098901,
+          "actualPositive": 55,
+          "prevalence": 0.151099
+        },
+        "cost": {
+          "reviewCostUsd": 6,
+          "missedEscalationCostUsd": 45,
+          "totalUsd": 1656,
+          "costPerRowUsd": 4.549451,
+          "neverReviewUsd": 2475,
+          "alwaysReviewUsd": 2184,
+          "savingsVsNeverReviewUsd": 819,
+          "savingsVsAlwaysReviewUsd": 528,
+          "formula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+          "expectedUsd": 2099.979277,
+          "expectedNeverReviewUsd": 2534.358709,
+          "expectedSavingsVsNeverReviewUsd": 434.379432,
+          "expectedFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)"
+        },
+        "calibration": {
+          "ece": 0.059163,
+          "brier": 0.100245,
+          "bins": [
+            {
+              "bin": 0,
+              "lower": 0,
+              "upper": 0.1,
+              "count": 153,
+              "positives": 4,
+              "meanPredicted": 0.06793,
+              "observedRate": 0.026144,
+              "gap": -0.041786
+            },
+            {
+              "bin": 1,
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 113,
+              "positives": 11,
+              "meanPredicted": 0.141893,
+              "observedRate": 0.097345,
+              "gap": -0.044548
+            },
+            {
+              "bin": 2,
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 61,
+              "positives": 17,
+              "meanPredicted": 0.248149,
+              "observedRate": 0.278689,
+              "gap": 0.030539
+            },
+            {
+              "bin": 3,
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 21,
+              "positives": 11,
+              "meanPredicted": 0.335365,
+              "observedRate": 0.52381,
+              "gap": 0.188444
+            },
+            {
+              "bin": 4,
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 11,
+              "positives": 8,
+              "meanPredicted": 0.447213,
+              "observedRate": 0.727273,
+              "gap": 0.28006
+            },
+            {
+              "bin": 5,
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 4,
+              "positives": 3,
+              "meanPredicted": 0.539991,
+              "observedRate": 0.75,
+              "gap": 0.210009
+            },
+            {
+              "bin": 6,
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 1,
+              "positives": 1,
+              "meanPredicted": 0.632844,
+              "observedRate": 1,
+              "gap": 0.367156
+            },
+            {
+              "bin": 7,
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 8,
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 9,
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            }
+          ]
+        },
+        "uncertainty": {
+          "method": "account-clustered bootstrap (resample accounts with replacement; keep all rows of each account)",
+          "unit": "account_id",
+          "resamples": 500,
+          "seed": 20261259,
+          "groups": 42,
+          "degenerateResamples": 0,
+          "ci95": {
+            "prAuc": [
+              0.404034,
+              0.68624
+            ],
+            "precision": [
+              0.5,
+              0.823119
+            ],
+            "recall": [
+              0.242111,
+              0.608773
+            ],
+            "f1": [
+              0.345217,
+              0.634972
+            ],
+            "brier": [
+              0.070696,
+              0.133252
+            ],
+            "ece": [
+              0.039092,
+              0.092256
+            ],
+            "costUsd": [
+              1039.275,
+              2415.15
+            ]
+          },
+          "note": "Reuses frozen threshold and costs; no model refitting. Percentile interval; degenerate resamples with no positives contribute zero AP/recall and zero-denominator precision.",
+          "wilson95": {
+            "precision": [
+              0.475751,
+              0.775244
+            ],
+            "recall": [
+              0.297378,
+              0.549669
+            ]
+          }
+        },
+        "policy": "capacity-controlled: expected-cost cutoff + capacity cap re-derived from unlabeled test scores using the frozen rule (no test labels consulted)",
+        "flagged": 36,
+        "capacityCount": 36,
+        "withinCapacity": true,
+        "fixedValidationThreshold": {
+          "threshold": 0.214264,
+          "flagged": 87,
+          "capacityCount": 36,
+          "withinCapacity": false,
+          "overCapacityBy": 51,
+          "confusion": {
+            "tp": 37,
+            "fp": 50,
+            "fn": 18,
+            "tn": 259,
+            "n": 364
+          },
+          "precision": 0.425287,
+          "recall": 0.672727,
+          "f1": 0.521127,
+          "costUsd": 1332,
+          "expectedCostUsd": 1813.967357,
+          "note": "Applying the validation-selected cutoff unchanged to test exceeds test capacity (drift shifted scores upward); this fixed-cutoff point is a drift diagnostic and is not the deployable operating point."
+        }
+      }
+    },
+    "gbdt-lite": {
+      "family": "learned",
+      "description": "Small gradient-boosted regression trees on logistic loss, depth 2; deterministic exhaustive threshold search; pre-registered hyperparameters not tuned on validation or test.",
+      "training": {
+        "notes": "Small gradient-boosted regression trees on logistic loss, depth 2; deterministic exhaustive threshold search; pre-registered hyperparameters not tuned on validation or test.",
+        "trainRows": 678,
+        "trainPrevalence": 0.084071,
+        "featureCount": 26,
+        "fittedParameters": 416,
+        "structure": {
+          "nodeCount": 416,
+          "leafCount": 238,
+          "featuresUsed": 15,
+          "treeCount": 60
+        },
+        "hyperparameters": {
+          "rounds": 60,
+          "learningRate": 0.08,
+          "maxDepth": 2,
+          "minChildSamples": 8,
+          "l2Leaf": 2,
+          "minGain": 0
+        },
+        "baseScore": -2.38828,
+        "trainLogLoss": 0.187082
+      },
+      "capacityRate": 0.1,
+      "thresholdSelection": {
+        "validation": {
+          "decisionRule": "predict positive iff score >= threshold; minimize expected cost subject to flagged <= capacity; ties prefer higher threshold",
+          "expectedCostModel": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)",
+          "capacityRate": 0.1,
+          "capacityCount": 21,
+          "capacityBinds": true,
+          "costOptimalProbability": 0.133333,
+          "selected": {
+            "threshold": 0.215753,
+            "flagged": 21,
+            "flaggedRate": 0.09589,
+            "withinCapacity": true,
+            "expectedUsd": 747.435483,
+            "expectedSavingsVsNeverReviewUsd": 159.33775
+          },
+          "unconstrained": {
+            "threshold": 0.133404,
+            "flagged": 52,
+            "flaggedRate": 0.237443,
+            "withinCapacity": false,
+            "expectedUsd": 710.354903,
+            "expectedSavingsVsNeverReviewUsd": 196.41833
+          },
+          "referenceExpectedCosts": {
+            "neverReviewUsd": 906.773234,
+            "alwaysReviewUsd": 1314
+          }
+        },
+        "test": {
+          "decisionRule": "predict positive iff score >= threshold; minimize expected cost subject to flagged <= capacity; ties prefer higher threshold",
+          "expectedCostModel": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)",
+          "capacityRate": 0.1,
+          "capacityCount": 36,
+          "capacityBinds": true,
+          "costOptimalProbability": 0.133333,
+          "selected": {
+            "threshold": 0.313396,
+            "flagged": 36,
+            "flaggedRate": 0.098901,
+            "withinCapacity": true,
+            "expectedUsd": 1726.871997,
+            "expectedSavingsVsNeverReviewUsd": 435.405941
+          },
+          "unconstrained": {
+            "threshold": 0.134224,
+            "flagged": 129,
+            "flaggedRate": 0.354396,
+            "withinCapacity": false,
+            "expectedUsd": 1477.252787,
+            "expectedSavingsVsNeverReviewUsd": 685.025151
+          },
+          "referenceExpectedCosts": {
+            "neverReviewUsd": 2162.277937,
+            "alwaysReviewUsd": 2184
+          }
+        }
+      },
+      "validation": {
+        "threshold": 0.215753,
+        "prAuc": 0.272666,
+        "rocAuc": 0.754274,
+        "prevalence": 0.109589,
+        "meanScore": 0.092011,
+        "confusion": {
+          "tp": 6,
+          "fp": 15,
+          "fn": 18,
+          "tn": 180,
+          "n": 219
+        },
+        "metrics": {
+          "precision": 0.285714,
+          "recall": 0.25,
+          "f1": 0.266667,
+          "specificity": 0.923077,
+          "accuracy": 0.849315,
+          "falsePositiveRate": 0.076923,
+          "predictedPositive": 21,
+          "predictedPositiveRate": 0.09589,
+          "actualPositive": 24,
+          "prevalence": 0.109589
+        },
+        "cost": {
+          "reviewCostUsd": 6,
+          "missedEscalationCostUsd": 45,
+          "totalUsd": 936,
+          "costPerRowUsd": 4.273973,
+          "neverReviewUsd": 1080,
+          "alwaysReviewUsd": 1314,
+          "savingsVsNeverReviewUsd": 144,
+          "savingsVsAlwaysReviewUsd": 378,
+          "formula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+          "expectedUsd": 747.435483,
+          "expectedNeverReviewUsd": 906.773234,
+          "expectedSavingsVsNeverReviewUsd": 159.33775,
+          "expectedFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)"
+        },
+        "calibration": {
+          "ece": 0.02131,
+          "brier": 0.090594,
+          "bins": [
+            {
+              "bin": 0,
+              "lower": 0,
+              "upper": 0.1,
+              "count": 149,
+              "positives": 8,
+              "meanPredicted": 0.045676,
+              "observedRate": 0.053691,
+              "gap": 0.008016
+            },
+            {
+              "bin": 1,
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 45,
+              "positives": 9,
+              "meanPredicted": 0.137162,
+              "observedRate": 0.2,
+              "gap": 0.062838
+            },
+            {
+              "bin": 2,
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 17,
+              "positives": 4,
+              "meanPredicted": 0.240445,
+              "observedRate": 0.235294,
+              "gap": -0.005151
+            },
+            {
+              "bin": 3,
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 4,
+              "positives": 1,
+              "meanPredicted": 0.330294,
+              "observedRate": 0.25,
+              "gap": -0.080294
+            },
+            {
+              "bin": 4,
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 4,
+              "positives": 2,
+              "meanPredicted": 0.440945,
+              "observedRate": 0.5,
+              "gap": 0.059055
+            },
+            {
+              "bin": 5,
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 6,
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 7,
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 8,
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 9,
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            }
+          ]
+        },
+        "uncertainty": null
+      },
+      "test": {
+        "threshold": 0.313396,
+        "prAuc": 0.487324,
+        "rocAuc": 0.804737,
+        "prevalence": 0.151099,
+        "meanScore": 0.132007,
+        "confusion": {
+          "tp": 17,
+          "fp": 19,
+          "fn": 38,
+          "tn": 290,
+          "n": 364
+        },
+        "metrics": {
+          "precision": 0.472222,
+          "recall": 0.309091,
+          "f1": 0.373626,
+          "specificity": 0.938511,
+          "accuracy": 0.843407,
+          "falsePositiveRate": 0.061489,
+          "predictedPositive": 36,
+          "predictedPositiveRate": 0.098901,
+          "actualPositive": 55,
+          "prevalence": 0.151099
+        },
+        "cost": {
+          "reviewCostUsd": 6,
+          "missedEscalationCostUsd": 45,
+          "totalUsd": 1926,
+          "costPerRowUsd": 5.291209,
+          "neverReviewUsd": 2475,
+          "alwaysReviewUsd": 2184,
+          "savingsVsNeverReviewUsd": 549,
+          "savingsVsAlwaysReviewUsd": 258,
+          "formula": "reviewCostUsd * (TP + FP) + missedEscalationCostUsd * FN",
+          "expectedUsd": 1726.871997,
+          "expectedNeverReviewUsd": 2162.277937,
+          "expectedSavingsVsNeverReviewUsd": 435.405941,
+          "expectedFormula": "reviewCostUsd * flagged + missedEscalationCostUsd * sum(score for unflagged rows)"
+        },
+        "calibration": {
+          "ece": 0.034382,
+          "brier": 0.106644,
+          "bins": [
+            {
+              "bin": 0,
+              "lower": 0,
+              "upper": 0.1,
+              "count": 190,
+              "positives": 9,
+              "meanPredicted": 0.055109,
+              "observedRate": 0.047368,
+              "gap": -0.00774
+            },
+            {
+              "bin": 1,
+              "lower": 0.1,
+              "upper": 0.2,
+              "count": 102,
+              "positives": 20,
+              "meanPredicted": 0.139546,
+              "observedRate": 0.196078,
+              "gap": 0.056532
+            },
+            {
+              "bin": 2,
+              "lower": 0.2,
+              "upper": 0.3,
+              "count": 33,
+              "positives": 7,
+              "meanPredicted": 0.240811,
+              "observedRate": 0.212121,
+              "gap": -0.028689
+            },
+            {
+              "bin": 3,
+              "lower": 0.3,
+              "upper": 0.4,
+              "count": 27,
+              "positives": 9,
+              "meanPredicted": 0.346868,
+              "observedRate": 0.333333,
+              "gap": -0.013535
+            },
+            {
+              "bin": 4,
+              "lower": 0.4,
+              "upper": 0.5,
+              "count": 5,
+              "positives": 5,
+              "meanPredicted": 0.441823,
+              "observedRate": 1,
+              "gap": 0.558177
+            },
+            {
+              "bin": 5,
+              "lower": 0.5,
+              "upper": 0.6,
+              "count": 7,
+              "positives": 5,
+              "meanPredicted": 0.54642,
+              "observedRate": 0.714286,
+              "gap": 0.167866
+            },
+            {
+              "bin": 6,
+              "lower": 0.6,
+              "upper": 0.7,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 7,
+              "lower": 0.7,
+              "upper": 0.8,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 8,
+              "lower": 0.8,
+              "upper": 0.9,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            },
+            {
+              "bin": 9,
+              "lower": 0.9,
+              "upper": 1,
+              "count": 0,
+              "positives": 0,
+              "meanPredicted": null,
+              "observedRate": null,
+              "gap": null
+            }
+          ]
+        },
+        "uncertainty": {
+          "method": "account-clustered bootstrap (resample accounts with replacement; keep all rows of each account)",
+          "unit": "account_id",
+          "resamples": 500,
+          "seed": 20261259,
+          "groups": 42,
+          "degenerateResamples": 0,
+          "ci95": {
+            "prAuc": [
+              0.320327,
+              0.629327
+            ],
+            "precision": [
+              0.254398,
+              0.63625
+            ],
+            "recall": [
+              0.139922,
+              0.472238
+            ],
+            "f1": [
+              0.185377,
+              0.516461
+            ],
+            "brier": [
+              0.073318,
+              0.142409
+            ],
+            "ece": [
+              0.022779,
+              0.082237
+            ],
+            "costUsd": [
+              1229.85,
+              2745.6
+            ]
+          },
+          "note": "Reuses frozen threshold and costs; no model refitting. Percentile interval; degenerate resamples with no positives contribute zero AP/recall and zero-denominator precision.",
+          "wilson95": {
+            "precision": [
+              0.31986,
+              0.629941
+            ],
+            "recall": [
+              0.202823,
+              0.440286
+            ]
+          }
+        },
+        "policy": "capacity-controlled: expected-cost cutoff + capacity cap re-derived from unlabeled test scores using the frozen rule (no test labels consulted)",
+        "flagged": 36,
+        "capacityCount": 36,
+        "withinCapacity": true,
+        "fixedValidationThreshold": {
+          "threshold": 0.215753,
+          "flagged": 66,
+          "capacityCount": 36,
+          "withinCapacity": false,
+          "overCapacityBy": 30,
+          "confusion": {
+            "tp": 25,
+            "fp": 41,
+            "fn": 30,
+            "tn": 268,
+            "n": 364
+          },
+          "precision": 0.378788,
+          "recall": 0.454545,
+          "f1": 0.413223,
+          "costUsd": 1746,
+          "expectedCostUsd": 1562.755693,
+          "note": "Applying the validation-selected cutoff unchanged to test exceeds test capacity (drift shifted scores upward); this fixed-cutoff point is a drift diagnostic and is not the deployable operating point."
+        }
+      }
+    }
+  },
+  "modelSelection": {
+    "rule": "Select the candidate with the highest validation PR-AUC (average precision). Ties prefer the simpler model (logistic-regression). The test split is not consulted for selection or thresholding.",
+    "candidates": [
+      {
+        "model": "logistic-regression",
+        "validationPrAuc": 0.3588,
+        "testPrAuc": 0.555826
+      },
+      {
+        "model": "gbdt-lite",
+        "validationPrAuc": 0.272666,
+        "testPrAuc": 0.487324
+      }
+    ],
+    "selected": "logistic-regression",
+    "selectedValidationPrAuc": 0.3588
+  },
+  "decision": {
+    "model": "logistic-regression",
+    "operatingPoint": "capacity-controlled expected-cost selection on unlabeled test scores (frozen rule); test labels are not consulted",
+    "validationCutoff": 0.214264,
+    "threshold": 0.304214,
+    "capacityRate": 0.1,
+    "capacityCount": 36,
+    "capacityCountUnit": "test rows (floor(capacityRate * n))",
+    "flaggedOnTest": 36,
+    "withinTestCapacity": true,
+    "selectedCostUsd": 1656,
+    "neverReviewCostUsd": 2475,
+    "alwaysReviewCostUsd": 2184,
+    "oracleAtCapacityCostUsd": 1071,
+    "savingsVsNeverReviewUsd": 819,
+    "savingsVsAlwaysReviewUsd": 528,
+    "oracle": {
+      "capacity": 36,
+      "confusion": {
+        "tp": 36,
+        "fp": 0,
+        "fn": 19,
+        "tn": 309,
+        "n": 364
+      },
+      "recall": 0.654545,
+      "precision": 1,
+      "costUsd": 1071,
+      "note": "Oracle ceiling: perfect ranking, same capacity budget and review/missed costs; not deployable."
+    },
+    "fixedValidationThresholdDrift": {
+      "threshold": 0.214264,
+      "flaggedOnTest": 87,
+      "capacityCount": 36,
+      "withinTestCapacity": false,
+      "overCapacityBy": 51,
+      "costUsd": 1332,
+      "recall": 0.672727,
+      "precision": 0.425287,
+      "note": "Applying the validation-selected cutoff unchanged to test exceeds test capacity (drift shifted scores upward); this fixed-cutoff point is a drift diagnostic and is not the deployable operating point."
+    },
+    "referencePoliciesNote": "never-review (flags 0) respects capacity; always-review (flags all test rows) and an uncapped fixed validation cutoff violate capacity and are reference/diagnostic points only. The oracle is a perfect-ranking ceiling at the same capacity and costs.",
+    "note": "Cost alone is not the ship decision: weigh capacity compliance, drift, calibration, slice weak spots, and cluster-bootstrap uncertainty."
+  },
+  "slices": {
+    "minSliceSize": 25,
+    "minPositivesForRanking": 5,
+    "minSliceRule": "Slices with n < 25 are flagged smallSample, and slices with fewer than 5 positives are excluded from recall/calibration/error rankings; zero-denominator recall/precision are 0.",
+    "tables": [
+      {
+        "group": "channel",
+        "description": "Cleaned channel. \"missing\" = null after cleaning; \"partner\" is a channel that never appears in training (unseen category).",
+        "slices": [
+          {
+            "slice": "email",
+            "n": 108,
+            "positives": 13,
+            "predictedPositive": 11,
+            "tp": 6,
+            "fp": 5,
+            "fn": 7,
+            "tn": 90,
+            "recall": 0.461538,
+            "precision": 0.545455,
+            "f1": 0.5,
+            "observedPrevalence": 0.12037,
+            "meanScore": 0.154916,
+            "reviewRate": 0.101852,
+            "calibrationGap": -0.034546,
+            "smallSample": false
+          },
+          {
+            "slice": "chat",
+            "n": 103,
+            "positives": 18,
+            "predictedPositive": 12,
+            "tp": 8,
+            "fp": 4,
+            "fn": 10,
+            "tn": 81,
+            "recall": 0.444444,
+            "precision": 0.666667,
+            "f1": 0.533333,
+            "observedPrevalence": 0.174757,
+            "meanScore": 0.160107,
+            "reviewRate": 0.116505,
+            "calibrationGap": 0.014651,
+            "smallSample": false
+          },
+          {
+            "slice": "phone",
+            "n": 43,
+            "positives": 5,
+            "predictedPositive": 3,
+            "tp": 2,
+            "fp": 1,
+            "fn": 3,
+            "tn": 37,
+            "recall": 0.4,
+            "precision": 0.666667,
+            "f1": 0.5,
+            "observedPrevalence": 0.116279,
+            "meanScore": 0.149554,
+            "reviewRate": 0.069767,
+            "calibrationGap": -0.033275,
+            "smallSample": false
+          },
+          {
+            "slice": "web",
+            "n": 37,
+            "positives": 3,
+            "predictedPositive": 3,
+            "tp": 1,
+            "fp": 2,
+            "fn": 2,
+            "tn": 32,
+            "recall": 0.333333,
+            "precision": 0.333333,
+            "f1": 0.333333,
+            "observedPrevalence": 0.081081,
+            "meanScore": 0.117973,
+            "reviewRate": 0.081081,
+            "calibrationGap": -0.036892,
+            "smallSample": false
+          },
+          {
+            "slice": "partner",
+            "n": 52,
+            "positives": 12,
+            "predictedPositive": 5,
+            "tp": 4,
+            "fp": 1,
+            "fn": 8,
+            "tn": 39,
+            "recall": 0.333333,
+            "precision": 0.8,
+            "f1": 0.470588,
+            "observedPrevalence": 0.230769,
+            "meanScore": 0.174494,
+            "reviewRate": 0.096154,
+            "calibrationGap": 0.056275,
+            "smallSample": false
+          },
+          {
+            "slice": "missing",
+            "n": 21,
+            "positives": 4,
+            "predictedPositive": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 2,
+            "tn": 17,
+            "recall": 0.5,
+            "precision": 1,
+            "f1": 0.666667,
+            "observedPrevalence": 0.190476,
+            "meanScore": 0.153695,
+            "reviewRate": 0.095238,
+            "calibrationGap": 0.036781,
+            "smallSample": true
+          }
+        ]
+      },
+      {
+        "group": "plan_tier",
+        "description": "Cleaned plan tier; \"missing\" = null after cleaning.",
+        "slices": [
+          {
+            "slice": "free",
+            "n": 177,
+            "positives": 24,
+            "predictedPositive": 15,
+            "tp": 9,
+            "fp": 6,
+            "fn": 15,
+            "tn": 147,
+            "recall": 0.375,
+            "precision": 0.6,
+            "f1": 0.461538,
+            "observedPrevalence": 0.135593,
+            "meanScore": 0.144916,
+            "reviewRate": 0.084746,
+            "calibrationGap": -0.009323,
+            "smallSample": false
+          },
+          {
+            "slice": "plus",
+            "n": 86,
+            "positives": 15,
+            "predictedPositive": 12,
+            "tp": 7,
+            "fp": 5,
+            "fn": 8,
+            "tn": 66,
+            "recall": 0.466667,
+            "precision": 0.583333,
+            "f1": 0.518519,
+            "observedPrevalence": 0.174419,
+            "meanScore": 0.176515,
+            "reviewRate": 0.139535,
+            "calibrationGap": -0.002096,
+            "smallSample": false
+          },
+          {
+            "slice": "pro",
+            "n": 42,
+            "positives": 8,
+            "predictedPositive": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 5,
+            "tn": 34,
+            "recall": 0.375,
+            "precision": 1,
+            "f1": 0.545455,
+            "observedPrevalence": 0.190476,
+            "meanScore": 0.158315,
+            "reviewRate": 0.071429,
+            "calibrationGap": 0.032161,
+            "smallSample": false
+          },
+          {
+            "slice": "enterprise",
+            "n": 39,
+            "positives": 3,
+            "predictedPositive": 3,
+            "tp": 2,
+            "fp": 1,
+            "fn": 1,
+            "tn": 35,
+            "recall": 0.666667,
+            "precision": 0.666667,
+            "f1": 0.666667,
+            "observedPrevalence": 0.076923,
+            "meanScore": 0.152032,
+            "reviewRate": 0.076923,
+            "calibrationGap": -0.075109,
+            "smallSample": false
+          },
+          {
+            "slice": "missing",
+            "n": 20,
+            "positives": 5,
+            "predictedPositive": 3,
+            "tp": 2,
+            "fp": 1,
+            "fn": 3,
+            "tn": 14,
+            "recall": 0.4,
+            "precision": 0.666667,
+            "f1": 0.5,
+            "observedPrevalence": 0.25,
+            "meanScore": 0.145506,
+            "reviewRate": 0.15,
+            "calibrationGap": 0.104494,
+            "smallSample": true
+          }
+        ]
+      },
+      {
+        "group": "refund_band",
+        "description": "Observed refund amount in USD with fixed bands <15, 15-30, >=30; missing values are their own band.",
+        "slices": [
+          {
+            "slice": "low (<15)",
+            "n": 57,
+            "positives": 2,
+            "predictedPositive": 1,
+            "tp": 0,
+            "fp": 1,
+            "fn": 2,
+            "tn": 54,
+            "recall": 0,
+            "precision": 0,
+            "f1": 0,
+            "observedPrevalence": 0.035088,
+            "meanScore": 0.085801,
+            "reviewRate": 0.017544,
+            "calibrationGap": -0.050713,
+            "smallSample": false
+          },
+          {
+            "slice": "mid (15-30)",
+            "n": 133,
+            "positives": 11,
+            "predictedPositive": 3,
+            "tp": 3,
+            "fp": 0,
+            "fn": 8,
+            "tn": 122,
+            "recall": 0.272727,
+            "precision": 1,
+            "f1": 0.428571,
+            "observedPrevalence": 0.082707,
+            "meanScore": 0.12717,
+            "reviewRate": 0.022556,
+            "calibrationGap": -0.044463,
+            "smallSample": false
+          },
+          {
+            "slice": "high (>=30)",
+            "n": 142,
+            "positives": 34,
+            "predictedPositive": 31,
+            "tp": 19,
+            "fp": 12,
+            "fn": 15,
+            "tn": 96,
+            "recall": 0.558824,
+            "precision": 0.612903,
+            "f1": 0.584615,
+            "observedPrevalence": 0.239437,
+            "meanScore": 0.214708,
+            "reviewRate": 0.21831,
+            "calibrationGap": 0.024728,
+            "smallSample": false
+          },
+          {
+            "slice": "missing",
+            "n": 32,
+            "positives": 8,
+            "predictedPositive": 1,
+            "tp": 1,
+            "fp": 0,
+            "fn": 7,
+            "tn": 24,
+            "recall": 0.125,
+            "precision": 1,
+            "f1": 0.222222,
+            "observedPrevalence": 0.25,
+            "meanScore": 0.12582,
+            "reviewRate": 0.03125,
+            "calibrationGap": 0.12418,
+            "smallSample": false
+          }
+        ]
+      },
+      {
+        "group": "account_age_band",
+        "description": "Observed account age in days with fixed bands <100, 100-400, >400; missing values are their own band.",
+        "slices": [
+          {
+            "slice": "short (<100)",
+            "n": 134,
+            "positives": 5,
+            "predictedPositive": 1,
+            "tp": 1,
+            "fp": 0,
+            "fn": 4,
+            "tn": 129,
+            "recall": 0.2,
+            "precision": 1,
+            "f1": 0.333333,
+            "observedPrevalence": 0.037313,
+            "meanScore": 0.088165,
+            "reviewRate": 0.007463,
+            "calibrationGap": -0.050851,
+            "smallSample": false
+          },
+          {
+            "slice": "mid (100-400)",
+            "n": 145,
+            "positives": 25,
+            "predictedPositive": 8,
+            "tp": 8,
+            "fp": 0,
+            "fn": 17,
+            "tn": 120,
+            "recall": 0.32,
+            "precision": 1,
+            "f1": 0.484848,
+            "observedPrevalence": 0.172414,
+            "meanScore": 0.158373,
+            "reviewRate": 0.055172,
+            "calibrationGap": 0.014041,
+            "smallSample": false
+          },
+          {
+            "slice": "long (>400)",
+            "n": 65,
+            "positives": 22,
+            "predictedPositive": 25,
+            "tp": 12,
+            "fp": 13,
+            "fn": 10,
+            "tn": 30,
+            "recall": 0.545455,
+            "precision": 0.48,
+            "f1": 0.510638,
+            "observedPrevalence": 0.338462,
+            "meanScore": 0.288524,
+            "reviewRate": 0.384615,
+            "calibrationGap": 0.049937,
+            "smallSample": false
+          },
+          {
+            "slice": "missing",
+            "n": 20,
+            "positives": 3,
+            "predictedPositive": 2,
+            "tp": 2,
+            "fp": 0,
+            "fn": 1,
+            "tn": 17,
+            "recall": 0.666667,
+            "precision": 1,
+            "f1": 0.8,
+            "observedPrevalence": 0.15,
+            "meanScore": 0.139341,
+            "reviewRate": 0.1,
+            "calibrationGap": 0.010659,
+            "smallSample": true
+          }
+        ]
+      },
+      {
+        "group": "prior_tickets_band",
+        "description": "Observed prior tickets (30d) with fixed bands 0-2, 3-4, 5+; missing values are their own band.",
+        "slices": [
+          {
+            "slice": "low (0-2)",
+            "n": 57,
+            "positives": 1,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 1,
+            "tn": 56,
+            "recall": 0,
+            "precision": 0,
+            "f1": 0,
+            "observedPrevalence": 0.017544,
+            "meanScore": 0.061264,
+            "reviewRate": 0,
+            "calibrationGap": -0.04372,
+            "smallSample": false
+          },
+          {
+            "slice": "mid (3-4)",
+            "n": 215,
+            "positives": 24,
+            "predictedPositive": 9,
+            "tp": 5,
+            "fp": 4,
+            "fn": 19,
+            "tn": 187,
+            "recall": 0.208333,
+            "precision": 0.555556,
+            "f1": 0.30303,
+            "observedPrevalence": 0.111628,
+            "meanScore": 0.147048,
+            "reviewRate": 0.04186,
+            "calibrationGap": -0.03542,
+            "smallSample": false
+          },
+          {
+            "slice": "high (5+)",
+            "n": 54,
+            "positives": 25,
+            "predictedPositive": 27,
+            "tp": 18,
+            "fp": 9,
+            "fn": 7,
+            "tn": 20,
+            "recall": 0.72,
+            "precision": 0.666667,
+            "f1": 0.692308,
+            "observedPrevalence": 0.462963,
+            "meanScore": 0.32232,
+            "reviewRate": 0.5,
+            "calibrationGap": 0.140643,
+            "smallSample": false
+          },
+          {
+            "slice": "missing",
+            "n": 38,
+            "positives": 5,
+            "predictedPositive": 0,
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "tn": 33,
+            "recall": 0,
+            "precision": 0,
+            "f1": 0,
+            "observedPrevalence": 0.131579,
+            "meanScore": 0.100168,
+            "reviewRate": 0,
+            "calibrationGap": 0.031411,
+            "smallSample": false
+          }
+        ]
+      },
+      {
+        "group": "missing_fields",
+        "description": "Number of numeric cells missing in the row (out of 7): none, one, two or more.",
+        "slices": [
+          {
+            "slice": "none",
+            "n": 206,
+            "positives": 27,
+            "predictedPositive": 29,
+            "tp": 16,
+            "fp": 13,
+            "fn": 11,
+            "tn": 166,
+            "recall": 0.592593,
+            "precision": 0.551724,
+            "f1": 0.571429,
+            "observedPrevalence": 0.131068,
+            "meanScore": 0.170499,
+            "reviewRate": 0.140777,
+            "calibrationGap": -0.039431,
+            "smallSample": false
+          },
+          {
+            "slice": "one",
+            "n": 114,
+            "positives": 20,
+            "predictedPositive": 6,
+            "tp": 6,
+            "fp": 0,
+            "fn": 14,
+            "tn": 94,
+            "recall": 0.3,
+            "precision": 1,
+            "f1": 0.461538,
+            "observedPrevalence": 0.175439,
+            "meanScore": 0.146399,
+            "reviewRate": 0.052632,
+            "calibrationGap": 0.029039,
+            "smallSample": false
+          },
+          {
+            "slice": "two_plus",
+            "n": 44,
+            "positives": 8,
+            "predictedPositive": 1,
+            "tp": 1,
+            "fp": 0,
+            "fn": 7,
+            "tn": 36,
+            "recall": 0.125,
+            "precision": 1,
+            "f1": 0.222222,
+            "observedPrevalence": 0.181818,
+            "meanScore": 0.102426,
+            "reviewRate": 0.022727,
+            "calibrationGap": 0.079393,
+            "smallSample": false
+          }
+        ]
+      }
+    ],
+    "summary": {
+      "overall": {
+        "n": 364,
+        "positives": 55,
+        "tp": 23,
+        "fp": 13,
+        "fn": 32,
+        "tn": 296,
+        "recall": 0.418182,
+        "precision": 0.638889,
+        "f1": 0.505495,
+        "observedPrevalence": 0.151099,
+        "meanScore": 0.154723,
+        "calibrationGap": -0.003624
+      },
+      "lowestRecall": [
+        {
+          "group": "prior_tickets_band",
+          "slice": "missing",
+          "n": 38,
+          "positives": 5,
+          "tp": 0,
+          "fp": 0,
+          "fn": 5,
+          "recall": 0,
+          "precision": 0,
+          "f1": 0,
+          "observedPrevalence": 0.131579,
+          "meanScore": 0.100168,
+          "calibrationGap": 0.031411,
+          "reviewRate": 0,
+          "fnShare": 0.15625,
+          "positiveShare": 0.090909
+        },
+        {
+          "group": "missing_fields",
+          "slice": "two_plus",
+          "n": 44,
+          "positives": 8,
+          "tp": 1,
+          "fp": 0,
+          "fn": 7,
+          "recall": 0.125,
+          "precision": 1,
+          "f1": 0.222222,
+          "observedPrevalence": 0.181818,
+          "meanScore": 0.102426,
+          "calibrationGap": 0.079393,
+          "reviewRate": 0.022727,
+          "fnShare": 0.21875,
+          "positiveShare": 0.145455
+        },
+        {
+          "group": "refund_band",
+          "slice": "missing",
+          "n": 32,
+          "positives": 8,
+          "tp": 1,
+          "fp": 0,
+          "fn": 7,
+          "recall": 0.125,
+          "precision": 1,
+          "f1": 0.222222,
+          "observedPrevalence": 0.25,
+          "meanScore": 0.12582,
+          "calibrationGap": 0.12418,
+          "reviewRate": 0.03125,
+          "fnShare": 0.21875,
+          "positiveShare": 0.145455
+        },
+        {
+          "group": "account_age_band",
+          "slice": "short (<100)",
+          "n": 134,
+          "positives": 5,
+          "tp": 1,
+          "fp": 0,
+          "fn": 4,
+          "recall": 0.2,
+          "precision": 1,
+          "f1": 0.333333,
+          "observedPrevalence": 0.037313,
+          "meanScore": 0.088165,
+          "calibrationGap": -0.050851,
+          "reviewRate": 0.007463,
+          "fnShare": 0.125,
+          "positiveShare": 0.090909
+        }
+      ],
+      "largestCalibrationGap": [
+        {
+          "group": "prior_tickets_band",
+          "slice": "high (5+)",
+          "n": 54,
+          "positives": 25,
+          "tp": 18,
+          "fp": 9,
+          "fn": 7,
+          "recall": 0.72,
+          "precision": 0.666667,
+          "f1": 0.692308,
+          "observedPrevalence": 0.462963,
+          "meanScore": 0.32232,
+          "calibrationGap": 0.140643,
+          "reviewRate": 0.5,
+          "fnShare": 0.21875,
+          "positiveShare": 0.454545
+        },
+        {
+          "group": "refund_band",
+          "slice": "missing",
+          "n": 32,
+          "positives": 8,
+          "tp": 1,
+          "fp": 0,
+          "fn": 7,
+          "recall": 0.125,
+          "precision": 1,
+          "f1": 0.222222,
+          "observedPrevalence": 0.25,
+          "meanScore": 0.12582,
+          "calibrationGap": 0.12418,
+          "reviewRate": 0.03125,
+          "fnShare": 0.21875,
+          "positiveShare": 0.145455
+        },
+        {
+          "group": "missing_fields",
+          "slice": "two_plus",
+          "n": 44,
+          "positives": 8,
+          "tp": 1,
+          "fp": 0,
+          "fn": 7,
+          "recall": 0.125,
+          "precision": 1,
+          "f1": 0.222222,
+          "observedPrevalence": 0.181818,
+          "meanScore": 0.102426,
+          "calibrationGap": 0.079393,
+          "reviewRate": 0.022727,
+          "fnShare": 0.21875,
+          "positiveShare": 0.145455
+        },
+        {
+          "group": "channel",
+          "slice": "partner",
+          "n": 52,
+          "positives": 12,
+          "tp": 4,
+          "fp": 1,
+          "fn": 8,
+          "recall": 0.333333,
+          "precision": 0.8,
+          "f1": 0.470588,
+          "observedPrevalence": 0.230769,
+          "meanScore": 0.174494,
+          "calibrationGap": 0.056275,
+          "reviewRate": 0.096154,
+          "fnShare": 0.25,
+          "positiveShare": 0.218182
+        }
+      ],
+      "topFalseNegativeSlices": [
+        {
+          "group": "prior_tickets_band",
+          "slice": "mid (3-4)",
+          "n": 215,
+          "positives": 24,
+          "tp": 5,
+          "fp": 4,
+          "fn": 19,
+          "recall": 0.208333,
+          "precision": 0.555556,
+          "f1": 0.30303,
+          "observedPrevalence": 0.111628,
+          "meanScore": 0.147048,
+          "calibrationGap": -0.03542,
+          "reviewRate": 0.04186,
+          "fnShare": 0.59375,
+          "positiveShare": 0.436364
+        },
+        {
+          "group": "account_age_band",
+          "slice": "mid (100-400)",
+          "n": 145,
+          "positives": 25,
+          "tp": 8,
+          "fp": 0,
+          "fn": 17,
+          "recall": 0.32,
+          "precision": 1,
+          "f1": 0.484848,
+          "observedPrevalence": 0.172414,
+          "meanScore": 0.158373,
+          "calibrationGap": 0.014041,
+          "reviewRate": 0.055172,
+          "fnShare": 0.53125,
+          "positiveShare": 0.454545
+        },
+        {
+          "group": "plan_tier",
+          "slice": "free",
+          "n": 177,
+          "positives": 24,
+          "tp": 9,
+          "fp": 6,
+          "fn": 15,
+          "recall": 0.375,
+          "precision": 0.6,
+          "f1": 0.461538,
+          "observedPrevalence": 0.135593,
+          "meanScore": 0.144916,
+          "calibrationGap": -0.009323,
+          "reviewRate": 0.084746,
+          "fnShare": 0.46875,
+          "positiveShare": 0.436364
+        },
+        {
+          "group": "refund_band",
+          "slice": "high (>=30)",
+          "n": 142,
+          "positives": 34,
+          "tp": 19,
+          "fp": 12,
+          "fn": 15,
+          "recall": 0.558824,
+          "precision": 0.612903,
+          "f1": 0.584615,
+          "observedPrevalence": 0.239437,
+          "meanScore": 0.214708,
+          "calibrationGap": 0.024728,
+          "reviewRate": 0.21831,
+          "fnShare": 0.46875,
+          "positiveShare": 0.618182
+        }
+      ],
+      "topFalsePositiveSlices": [
+        {
+          "group": "account_age_band",
+          "slice": "long (>400)",
+          "n": 65,
+          "positives": 22,
+          "tp": 12,
+          "fp": 13,
+          "fn": 10,
+          "recall": 0.545455,
+          "precision": 0.48,
+          "f1": 0.510638,
+          "observedPrevalence": 0.338462,
+          "meanScore": 0.288524,
+          "calibrationGap": 0.049937,
+          "reviewRate": 0.384615,
+          "fnShare": 0.3125,
+          "positiveShare": 0.4
+        },
+        {
+          "group": "missing_fields",
+          "slice": "none",
+          "n": 206,
+          "positives": 27,
+          "tp": 16,
+          "fp": 13,
+          "fn": 11,
+          "recall": 0.592593,
+          "precision": 0.551724,
+          "f1": 0.571429,
+          "observedPrevalence": 0.131068,
+          "meanScore": 0.170499,
+          "calibrationGap": -0.039431,
+          "reviewRate": 0.140777,
+          "fnShare": 0.34375,
+          "positiveShare": 0.490909
+        },
+        {
+          "group": "refund_band",
+          "slice": "high (>=30)",
+          "n": 142,
+          "positives": 34,
+          "tp": 19,
+          "fp": 12,
+          "fn": 15,
+          "recall": 0.558824,
+          "precision": 0.612903,
+          "f1": 0.584615,
+          "observedPrevalence": 0.239437,
+          "meanScore": 0.214708,
+          "calibrationGap": 0.024728,
+          "reviewRate": 0.21831,
+          "fnShare": 0.46875,
+          "positiveShare": 0.618182
+        },
+        {
+          "group": "prior_tickets_band",
+          "slice": "high (5+)",
+          "n": 54,
+          "positives": 25,
+          "tp": 18,
+          "fp": 9,
+          "fn": 7,
+          "recall": 0.72,
+          "precision": 0.666667,
+          "f1": 0.692308,
+          "observedPrevalence": 0.462963,
+          "meanScore": 0.32232,
+          "calibrationGap": 0.140643,
+          "reviewRate": 0.5,
+          "fnShare": 0.21875,
+          "positiveShare": 0.454545
+        }
+      ],
+      "unseenChannelPartner": {
+        "n": 52,
+        "positives": 12,
+        "tp": 4,
+        "fn": 8,
+        "fp": 1,
+        "recall": 0.333333,
+        "precision": 0.8,
+        "smallSample": false
+      },
+      "missingChannel": {
+        "n": 21,
+        "positives": 4,
+        "recall": 0.5,
+        "precision": 1,
+        "smallSample": true
+      },
+      "smallSlices": [
+        {
+          "group": "channel",
+          "slice": "missing",
+          "n": 21,
+          "positives": 4
+        },
+        {
+          "group": "plan_tier",
+          "slice": "missing",
+          "n": 20,
+          "positives": 5
+        },
+        {
+          "group": "account_age_band",
+          "slice": "missing",
+          "n": 20,
+          "positives": 3
+        }
+      ]
+    }
+  },
+  "drift": {
+    "label": {
+      "train": {
+        "rows": 678,
+        "positives": 57,
+        "prevalence": 0.084071
+      },
+      "validation": {
+        "rows": 219,
+        "positives": 24,
+        "prevalence": 0.109589
+      },
+      "test": {
+        "rows": 364,
+        "positives": 55,
+        "prevalence": 0.151099
+      },
+      "testMinusTrainPp": 6.70281,
+      "validationMinusTrainPp": 2.551824,
+      "testMinusValidationPp": 4.150986,
+      "testVsTrainRatio": 1.797282
+    },
+    "features": [
+      {
+        "field": "prior_tickets_30d",
+        "type": "numeric",
+        "trainMissingRate": 0.075221,
+        "validationMissingRate": 0.082192,
+        "testMissingRate": 0.104396,
+        "missingDeltaTestVsTrainPp": 2.917437,
+        "trainMean": 2.095694,
+        "trainStd": 1.299158,
+        "validationMean": 2.502488,
+        "testMean": 3.447853,
+        "validationStandardizedMeanShift": 0.313121,
+        "testStandardizedMeanShift": 1.040796,
+        "psiValidationVsTrain": 0.101197,
+        "psiTestVsTrain": 1.322633,
+        "psiLevelTestVsTrain": "significant"
+      },
+      {
+        "field": "account_age_days",
+        "type": "numeric",
+        "trainMissingRate": 0.029499,
+        "validationMissingRate": 0.068493,
+        "testMissingRate": 0.054945,
+        "missingDeltaTestVsTrainPp": 2.544653,
+        "trainMean": 353.3769,
+        "trainStd": 268.417943,
+        "validationMean": 272.039216,
+        "testMean": 217.325581,
+        "validationStandardizedMeanShift": -0.303026,
+        "testStandardizedMeanShift": -0.506864,
+        "psiValidationVsTrain": 0.121193,
+        "psiTestVsTrain": 0.31472,
+        "psiLevelTestVsTrain": "significant"
+      },
+      {
+        "field": "avg_response_latency_min",
+        "type": "numeric",
+        "trainMissingRate": 0.079646,
+        "validationMissingRate": 0.09589,
+        "testMissingRate": 0.151099,
+        "missingDeltaTestVsTrainPp": 7.145288,
+        "trainMean": 22.636859,
+        "trainStd": 4.269944,
+        "validationMean": 23.379798,
+        "testMean": 26.92945,
+        "validationStandardizedMeanShift": 0.173993,
+        "testStandardizedMeanShift": 1.005304,
+        "psiValidationVsTrain": 0.079109,
+        "psiTestVsTrain": 0.863881,
+        "psiLevelTestVsTrain": "significant"
+      },
+      {
+        "field": "refund_amount_usd",
+        "type": "numeric",
+        "trainMissingRate": 0.054572,
+        "validationMissingRate": 0.086758,
+        "testMissingRate": 0.087912,
+        "missingDeltaTestVsTrainPp": 3.333982,
+        "trainMean": 19.973339,
+        "trainStd": 15.644047,
+        "validationMean": 25.12165,
+        "testMean": 33.525211,
+        "validationStandardizedMeanShift": 0.329091,
+        "testStandardizedMeanShift": 0.866264,
+        "psiValidationVsTrain": 0.077401,
+        "psiTestVsTrain": 0.694702,
+        "psiLevelTestVsTrain": "significant"
+      },
+      {
+        "field": "links_in_message",
+        "type": "numeric",
+        "trainMissingRate": 0.038348,
+        "validationMissingRate": 0.050228,
+        "testMissingRate": 0.03022,
+        "missingDeltaTestVsTrainPp": -0.81283,
+        "trainMean": 0.809816,
+        "trainStd": 0.757799,
+        "validationMean": 1.033654,
+        "testMean": 1.422096,
+        "validationStandardizedMeanShift": 0.295379,
+        "testStandardizedMeanShift": 0.807972,
+        "psiValidationVsTrain": 0.100722,
+        "psiTestVsTrain": 0.691311,
+        "psiLevelTestVsTrain": "significant"
+      },
+      {
+        "field": "sentiment_score",
+        "type": "numeric",
+        "trainMissingRate": 0.091445,
+        "validationMissingRate": 0.086758,
+        "testMissingRate": 0.118132,
+        "missingDeltaTestVsTrainPp": 2.668644,
+        "trainMean": -0.016589,
+        "trainStd": 0.497934,
+        "validationMean": -0.056275,
+        "testMean": -0.245399,
+        "validationStandardizedMeanShift": -0.079701,
+        "testStandardizedMeanShift": -0.459518,
+        "psiValidationVsTrain": 0.039356,
+        "psiTestVsTrain": 0.229109,
+        "psiLevelTestVsTrain": "moderate"
+      },
+      {
+        "field": "message_length_chars",
+        "type": "numeric",
+        "trainMissingRate": 0.020649,
+        "validationMissingRate": 0.018265,
+        "testMissingRate": 0.024725,
+        "missingDeltaTestVsTrainPp": 0.407631,
+        "trainMean": 204.746988,
+        "trainStd": 63.366137,
+        "validationMean": 208.581395,
+        "testMean": 226.994366,
+        "validationStandardizedMeanShift": 0.060512,
+        "testStandardizedMeanShift": 0.351093,
+        "psiValidationVsTrain": 0.052932,
+        "psiTestVsTrain": 0.136962,
+        "psiLevelTestVsTrain": "moderate"
+      },
+      {
+        "field": "channel",
+        "type": "categorical",
+        "categories": [
+          "chat",
+          "email",
+          "phone",
+          "web"
+        ],
+        "trainMissingRate": 0.022124,
+        "validationMissingRate": 0.045662,
+        "testMissingRate": 0.057692,
+        "missingDeltaTestVsTrainPp": 3.556841,
+        "validationUnseenRows": 0,
+        "testUnseenRows": 52,
+        "psiValidationVsTrain": 0.050188,
+        "psiTestVsTrain": 1.792089,
+        "psiLevelTestVsTrain": "significant"
+      },
+      {
+        "field": "plan_tier",
+        "type": "categorical",
+        "categories": [
+          "enterprise",
+          "free",
+          "plus",
+          "pro"
+        ],
+        "trainMissingRate": 0.030973,
+        "validationMissingRate": 0.031963,
+        "testMissingRate": 0.054945,
+        "missingDeltaTestVsTrainPp": 2.39716,
+        "validationUnseenRows": 0,
+        "testUnseenRows": 0,
+        "psiValidationVsTrain": 0.026076,
+        "psiTestVsTrain": 0.074054,
+        "psiLevelTestVsTrain": "low"
+      }
+    ],
+    "score": {
+      "psiTestVsValidation": 0.645829,
+      "psiLevel": "significant",
+      "expectedCounts": [
+        44,
+        44,
+        43,
+        44,
+        44
+      ],
+      "actualCounts": [
+        6,
+        38,
+        93,
+        99,
+        128
+      ],
+      "edges": [
+        0.03187,
+        0.055213,
+        0.094576,
+        0.167346
+      ],
+      "validationMean": 0.099647,
+      "validationStd": 0.08199,
+      "testMean": 0.154723,
+      "testStd": 0.109923,
+      "standardizedMeanShift": 0.671732,
+      "calibration": {
+        "validationEce": 0.017586,
+        "testEce": 0.059163,
+        "eceDelta": 0.041577,
+        "validationMeanPredicted": 0.099647,
+        "testMeanPredicted": 0.154723,
+        "validationObservedPrevalence": 0.109589,
+        "testObservedPrevalence": 0.151099,
+        "validationCalibrationGap": 0.009942,
+        "testCalibrationGap": -0.003624
+      }
+    },
+    "summary": {
+      "labelDriftPp": 6.70281,
+      "labelDriftRatio": 1.797282,
+      "maxFeaturePsi": {
+        "field": "channel",
+        "type": "categorical",
+        "psi": 1.792089,
+        "level": "significant"
+      },
+      "maxMissingRateDelta": {
+        "field": "avg_response_latency_min",
+        "deltaPp": 7.145288
+      },
+      "scorePsi": {
+        "psi": 0.645829,
+        "level": "significant"
+      },
+      "calibration": {
+        "validationEce": 0.017586,
+        "testEce": 0.059163,
+        "eceDelta": 0.041577,
+        "validationMeanPredicted": 0.099647,
+        "testMeanPredicted": 0.154723,
+        "validationObservedPrevalence": 0.109589,
+        "testObservedPrevalence": 0.151099,
+        "validationCalibrationGap": 0.009942,
+        "testCalibrationGap": -0.003624
+      },
+      "flags": [
+        "label prevalence shifted +6.7pp from train to test (8.4% -> 15.1%)",
+        "feature channel PSI(test vs train)=1.792 (significant); unseen category rows in test: 52",
+        "feature prior_tickets_30d PSI(test vs train)=1.323 (significant)",
+        "feature avg_response_latency_min PSI(test vs train)=0.864 (significant)",
+        "feature refund_amount_usd PSI(test vs train)=0.695 (significant)",
+        "feature links_in_message PSI(test vs train)=0.691 (significant)",
+        "feature account_age_days PSI(test vs train)=0.315 (significant)",
+        "feature sentiment_score PSI(test vs train)=0.229 (moderate)",
+        "feature message_length_chars PSI(test vs train)=0.137 (moderate)",
+        "missing rate avg_response_latency_min shifted +7.1pp (test vs train)",
+        "missing rate channel shifted +3.6pp (test vs train)",
+        "missing rate refund_amount_usd shifted +3.3pp (test vs train)",
+        "score PSI(test vs validation)=0.646 (significant)",
+        "calibration gap widened: ECE 0.018 on validation -> 0.059 on test; mean predicted 0.155 vs observed 0.151"
+      ]
+    }
+  },
+  "limitations": [
+    "All rows, labels, costs, and metrics are synthetic; absolute numbers describe the generator, not a real triage queue.",
+    "The synthetic drift is deliberately strong and monotone across three cohorts; real drift is often subtler, non-monotone, and partially unobserved.",
+    "Capacity rate (10% of tickets) and the $6 review / $45 missed-escalation costs are hypothetical. Different costs or capacity move the cost-optimal cutoff and the operating point.",
+    "One frozen split, not cross-validation or repeated time folds. The account-clustered bootstrap reflects test-account sampling variation only, not model-selection or threshold-selection variance.",
+    "Only two simple learned baselines with pre-registered hyperparameters; no calibration recalibration, feature engineering, or hyperparameter search is attempted.",
+    "Near-duplicate clusters and cohort membership are synthetic construction metadata; real duplicate detection is approximate and would require its own audit.",
+    "Slices smaller than 25 rows are flagged and excluded from rankings; no formal subgroup significance test or multiple-comparison correction is done.",
+    "The decision is whether a human reviewer should inspect a ticket, not an automated adverse action; legal/fairness/regulatory review is out of scope for this lab.",
+    "Leaky variants in src/broken.mjs are diagnostic only and are never valid evidence for the ship decision."
+  ]
+}

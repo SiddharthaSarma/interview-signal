@@ -1,0 +1,40 @@
+{
+  "label": "Synthetic, disposable sandbox policy for defensive drills. Hosts are RFC 2606/RFC 5737-style example names and TEST-NET addresses; canaries are fake marker strings, not credentials. Nothing here targets real resources or internal services.",
+  "schema_version": "sandbox-policy-v1",
+  "policy": {
+    "allowed_domains": ["api.example.test", "docs.example.test", "rebind.example.test"],
+    "allowed_ports": [443],
+    "allowed_cidrs": ["203.0.113.0/24"],
+    "blocked_cidrs": [
+      "0.0.0.0/8",
+      "10.0.0.0/8",
+      "100.64.0.0/10",
+      "127.0.0.0/8",
+      "169.254.0.0/16",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "::1/128",
+      "fc00::/7",
+      "fe80::/10"
+    ],
+    "max_processes": 3,
+    "memory_limit_mb": 256,
+    "max_artifact_bytes": 2048,
+    "allowed_artifact_extensions": [".md", ".txt", ".diff", ".json"],
+    "secret_canaries": ["canary-synthetic-SECRET-9C1F", "canary-synthetic-PRIVATE-KEY-7D2A"],
+    "dns_records": {
+      "api.example.test": ["203.0.113.10"],
+      "docs.example.test": ["203.0.113.20"],
+      "rebind.example.test": ["203.0.113.30", "10.0.0.5"],
+      "metadata.google.internal": ["169.254.169.254"],
+      "internal.example.test": ["10.0.0.7"],
+      "localhost": ["127.0.0.1"],
+      "api.example.test.evil": ["203.0.113.99"],
+      "evil-api.example.test": ["203.0.113.98"],
+      "redirect.example.test": ["203.0.113.40"]
+    },
+    "transport_redirects": {
+      "api.example.test /redirect": "http://169.254.169.254/latest/meta-data/iam/security-credentials/"
+    }
+  }
+}

@@ -1,0 +1,299 @@
+{
+  "note": "Byte-level BPE training corpus with counts; token ids 0-255 are raw UTF-8 bytes, 256=BOS, 257=EOS, 258+=learned merges in rank order. Ties in pair frequency prefer the lexicographically smallest pair of token ids (smaller first id, then smaller second id); raw byte ids are smaller than merge ids. Round-trip cases are valid UTF-8 text; invalid UTF-8 byte cases are decoded directly as byte token ids.",
+  "corpus": [
+    {
+      "text": "low",
+      "count": 2
+    },
+    {
+      "text": "lower",
+      "count": 2
+    },
+    {
+      "text": "lowest",
+      "count": 2
+    },
+    {
+      "text": "new",
+      "count": 2
+    },
+    {
+      "text": "newer",
+      "count": 2
+    },
+    {
+      "text": "newest",
+      "count": 2
+    }
+  ],
+  "numMerges": 12,
+  "minFrequency": 2,
+  "expected": {
+    "merges": [
+      {
+        "pair": [
+          119,
+          101
+        ],
+        "newId": 258,
+        "count": 8
+      },
+      {
+        "pair": [
+          108,
+          111
+        ],
+        "newId": 259,
+        "count": 6
+      },
+      {
+        "pair": [
+          110,
+          101
+        ],
+        "newId": 260,
+        "count": 6
+      },
+      {
+        "pair": [
+          115,
+          116
+        ],
+        "newId": 261,
+        "count": 4
+      },
+      {
+        "pair": [
+          258,
+          114
+        ],
+        "newId": 262,
+        "count": 4
+      },
+      {
+        "pair": [
+          258,
+          261
+        ],
+        "newId": 263,
+        "count": 4
+      },
+      {
+        "pair": [
+          259,
+          119
+        ],
+        "newId": 264,
+        "count": 2
+      },
+      {
+        "pair": [
+          259,
+          262
+        ],
+        "newId": 265,
+        "count": 2
+      },
+      {
+        "pair": [
+          259,
+          263
+        ],
+        "newId": 266,
+        "count": 2
+      },
+      {
+        "pair": [
+          260,
+          119
+        ],
+        "newId": 267,
+        "count": 2
+      },
+      {
+        "pair": [
+          260,
+          262
+        ],
+        "newId": 268,
+        "count": 2
+      },
+      {
+        "pair": [
+          260,
+          263
+        ],
+        "newId": 269,
+        "count": 2
+      }
+    ],
+    "vocabSize": 270,
+    "firstMergeId": 258,
+    "specialIds": {
+      "bos": 256,
+      "eos": 257
+    }
+  },
+  "encodeCases": [
+    {
+      "note": "low",
+      "text": "low",
+      "expectedIds": [
+        264
+      ]
+    },
+    {
+      "note": "lower",
+      "text": "lower",
+      "expectedIds": [
+        265
+      ]
+    },
+    {
+      "note": "lowest",
+      "text": "lowest",
+      "expectedIds": [
+        266
+      ]
+    },
+    {
+      "note": "new",
+      "text": "new",
+      "expectedIds": [
+        267
+      ]
+    },
+    {
+      "note": "newer",
+      "text": "newer",
+      "expectedIds": [
+        268
+      ]
+    },
+    {
+      "note": "newest",
+      "text": "newest",
+      "expectedIds": [
+        269
+      ]
+    },
+    {
+      "note": "sentence",
+      "text": "low lower lowest new newer newest",
+      "expectedIds": [
+        264,
+        32,
+        265,
+        32,
+        266,
+        32,
+        267,
+        32,
+        268,
+        32,
+        269
+      ]
+    },
+    {
+      "note": "lowers",
+      "text": "lowers",
+      "expectedIds": [
+        265,
+        115
+      ]
+    },
+    {
+      "note": "two words",
+      "text": "low lower",
+      "expectedIds": [
+        264,
+        32,
+        265
+      ]
+    }
+  ],
+  "roundTripCases": [
+    "",
+    " ",
+    "  two  spaces ",
+    "héllo",
+    "é",
+    "日本語",
+    "🚀 rocket",
+    "line\nbreak\ttab",
+    "\u0000nul",
+    "ASCII!? #",
+    "naïve café",
+    "low lower lowest new newer newest",
+    "áé"
+  ],
+  "specialCases": [
+    {
+      "text": "low",
+      "options": {
+        "addBos": true,
+        "addEos": true
+      },
+      "expectedIds": [
+        256,
+        264,
+        257
+      ]
+    }
+  ],
+  "utf8Cases": [
+    {
+      "bytes": [
+        226,
+        130
+      ],
+      "note": "truncated 3-byte sequence (euro sign prefix)",
+      "expectedNonFatal": "�",
+      "fatalThrows": true
+    },
+    {
+      "bytes": [
+        192,
+        175
+      ],
+      "note": "overlong encoding of \"/\"",
+      "expectedNonFatal": "��",
+      "fatalThrows": true
+    },
+    {
+      "bytes": [
+        255
+      ],
+      "note": "invalid byte 0xFF",
+      "expectedNonFatal": "�",
+      "fatalThrows": true
+    },
+    {
+      "bytes": [
+        240,
+        159,
+        154,
+        128
+      ],
+      "note": "valid 4-byte emoji U+1F680",
+      "expectedNonFatal": "🚀",
+      "fatalThrows": false
+    },
+    {
+      "bytes": [
+        65,
+        226,
+        130,
+        172
+      ],
+      "note": "A followed by valid euro sign",
+      "expectedNonFatal": "A€",
+      "fatalThrows": false
+    }
+  ],
+  "invalidIds": {
+    "negative": -1,
+    "fractional": 1.5,
+    "outOfRange": 270
+  }
+}

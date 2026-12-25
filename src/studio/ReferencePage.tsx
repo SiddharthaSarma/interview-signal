@@ -22,6 +22,9 @@ import {
   listReferenceTopics,
   questionAnswerTimeLabel,
   questionDifficultyLabel,
+  questionFormatLabel,
+  questionLevelLabel,
+  questionLevelTitle,
   questionMinutesLabel,
   resolveReference,
   type ReferenceBank,
@@ -97,12 +100,22 @@ const QuestionTags: React.FC<{ tags?: string[] }> = ({ tags }) => {
 
 const QuestionMeta: React.FC<{ question: StudioQuestion; number: number }> = ({ question, number }) => {
   const minutes = questionMinutesLabel(question);
+  const format = questionFormatLabel(question);
+  const level = questionLevelLabel(question);
   return (
     <div className="reference-question-meta">
       <span className="reference-question-num">Question {pad2(number)}</span>
       <span className="reference-meta-pill">
         <Target size={12} aria-hidden="true" /> {questionDifficultyLabel(question)}
       </span>
+      <span className="reference-meta-pill" title={`Rubric level: ${questionLevelTitle(question)}`} aria-label={`Rubric level: ${questionLevelTitle(question)}`}>
+        {level}
+      </span>
+      {format && (
+        <span className="reference-meta-pill" title={`Format: ${format}`}>
+          {format}
+        </span>
+      )}
       {minutes && (
         <span className="reference-meta-pill">
           <Clock3 size={12} aria-hidden="true" /> {minutes}

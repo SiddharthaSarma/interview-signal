@@ -2,7 +2,7 @@
 
 Cluster and fleet engineering turns inference into an infrastructure business: choose accelerators, fit models to them, and operate pools of capacity without overpaying for idle GPUs or missing latency objectives. This chapter covers hardware selection, model fit, capacity, autoscaling signals, health and maintenance, multi-tenancy, and cost accounting. It assumes the byte, KV, and roofline fundamentals from [Napkin Math](ai-inference-napkin-math.md); if you are new to the book, the [overview](ai-inference-overview.md) maps the chapters and their dependencies.
 
-**Scope.** The focus here is hardware, capacity, and fleet operations. Rank placement, collectives, P/D transfer, and intra-replica parallelism are covered in [Distributed Inference and Parallelism](ai-inference-distributed.md). Vendor specifications are peak figures at the time of writing and vary by SKU and generation; re-verify current datasheets before designing or purchasing.
+**Scope.** The focus here is hardware, capacity, and fleet operations. Rank placement, collectives, P/D transfer, and intra-replica parallelism are covered in [Distributed Inference and Parallelism](ai-inference-distributed.md). Vendor specifications are peak figures as of 24 December 2026 and vary by SKU and generation; re-verify current datasheets before designing or purchasing.
 
 ## Table of Contents
 
@@ -53,9 +53,11 @@ Model classes map to pools: small models such as Phi-3-mini or TinyLlama, which 
 |---|---|---|---|
 | **HBM** | 3.35 to 5.3 TB/s per GPU | Weight, KV, activation traffic | Capacity and bandwidth are separate limits |
 | **NVLink/NVSwitch** | 900 GB/s per H100/H200 GPU; DGX B200 14.4 TB/s aggregate; GB200 NVL72 130 TB/s | Scale-up TP/EP and peer KV | Keep TP groups inside one domain |
-| **PCIe Gen5 x16** | 128 GB/s per H100/H200 GPU | Host-GPU, NIC, storage | Shared with host traffic; not for collectives |
+| **PCIe Gen5 x16** | 128 GB/s per H100/H200 GPU | Host-GPU, NIC, storage; slower fallback for GPU-GPU transfers | Shared with host traffic; avoid for performance-critical TP collectives when NVLink/RDMA is available |
 | **Scale-out IB or Ethernet with RDMA** | 400 Gb/s = 50 GB/s per port; 800 Gb/s = 100 GB/s; multi-rail aggregates | PP handoffs, EP all-to-all, P/D KV, replicas | Oversubscription, congestion, rail alignment; keep frontend traffic off east-west links |
 | **Local NVMe and shared storage** | Cluster-dependent | Weight cache, images, logs, KV offload | Cold-start stampedes |
+
+**PCIe is not incapable of collectives — it is the slow fallback.** NCCL and other runtimes can carry GPU-to-GPU collectives over PCIe, and can fall back further to shared-memory or socket transports when direct peer transfer or RDMA is unavailable (`NET/Socket` in NCCL logs is the warning sign; see GPUDirect RDMA below). But PCIe is shared with host traffic and offers far less bandwidth than an NVLink domain, so performance-critical TP collectives should normally use an appropriately sized NVLink fabric inside the node or RDMA between nodes; otherwise collective latency and congestion can dominate TPOT. Treat transport selection as something to validate rather than assume; the topology and transport checks below exist to keep collectives on the intended path.
 
 **Storage sizing follows weight size.** A 70B BF16 checkpoint is about 140 GB, 405B FP8 about 405 GB, and 671B FP8 MoE about 671 GB before scales and metadata. At an assumed 25 GB/s effective shared-storage read, 405 GB loads in about 16 seconds before initialization and warmup; at 10 GB/s, about 40.5 seconds. Ten replicas starting at once read 4 TB, so cache weights on local NVMe, prefetch to warm pools, rate-limit rollouts, and include image pulls in cold-start budgets; version and content-address model artifacts and tokenizers.
 
@@ -95,6 +97,8 @@ The 60% peak policy and N+1 spare below are explicit and not silently multiplied
 ## Worked Sizing Example for 70B
 
 **Assumptions (illustrative, not measured):** 70B-class dense BF16 on 8 x H100 SXM nodes (80 GB, 3.35 TB/s, 989 TFLOPS dense BF16 peak). For continuity with the placement examples in [Distributed Inference and Parallelism](ai-inference-distributed.md), assume 80 layers, hidden 8,192, GQA with 8 KV heads, head dim 128; weights 140 GB; KV 0.328 MB per token per sequence; 12 GB reserve per GPU, leaving about 404 GB of KV headroom per node. Peak traffic 20 requests/s, average request 1,500 prompt plus 500 output tokens; p95 TTFT at most 3 s and p95 TPOT at most 50 ms. Assume effective compute at 30% of dense BF16 peak, ignoring attention FLOPs and kernel overhead; peak-to-average traffic 2.5x; growth 30% over 12 months; GPU cost an assumed USD 2.50 per GPU-hour (not a market quote).
+
+This is a separate illustrative assumption set from [Napkin Math](ai-inference-napkin-math.md) ledger L1 and [Production System Design Case 1](ai-inference-system-design.md): it changes the pool (8×H100 nodes), arrival rate (20 req/s), prompt mix (1,500/500), and assumed efficiency (30%). Do not combine its concurrency, KV, or verdict numbers with theirs; the shared method is the two-lens capacity check.
 
 | Step | Calculation | Result |
 |---|---|---|
@@ -230,7 +234,7 @@ print(decode_step(70, 140, 327680, 70, 1750, 8))
 
 ## Practice Questions
 
-1. **A product manager asks for "500 concurrent users on 4 x H100s." How do you turn that into a capacity plan?** Users are not simultaneous decodes. Establish think time and request rate, prompt/output lengths, and SLOs; convert to tokens/s and in-flight sequences with Little's law. Four H100s give 320 GB HBM: 70B BF16 weights (about 140 GB) leave limited KV after reserve; smaller or quantized models change the picture. Load-test for goodput per replica and state what fits and what SLO it implies.
+1. **A product manager asks for "500 concurrent users on 4 x H100s." How do you turn that into a capacity plan?** Users are not simultaneous decodes. Establish think time and request rate, prompt/output lengths, and SLOs; convert to tokens/s and in-flight sequences with Little's law, then check **both** ceilings — HBM capacity/KV and prefill compute — on the offered prompt mix. Four H100s give 320 GB HBM: 70B BF16 weights (about 140 GB) leave limited KV after reserve, and prefill can bind before memory does. In [Production System Design Case 1](ai-inference-system-design.md), the 30 s-think, mean-1,340-prompt mix needs ≈156% of four H100s' effective prefill compute at average demand (≈3.1× at 2× burst) and about three TP=4 replicas; under the lighter 180 s think-time ledger in [Napkin Math](ai-inference-napkin-math.md), twice-average peak sits near 49% prefill share and is feasible but tight. State which workload you were given, never quote "fits comfortably" from user count alone, and load-test for goodput per replica.
 2. **Pool A shows 55% GPU utilization, 85% KV occupancy, and rising queue age. Pool B shows 95% utilization, 30% KV occupancy, and rising TTFT. What signals and actions do you use?** Pool A is KV-capacity-bound: scale on KV occupancy and queue age, bound admission, consider more HBM or KV compression. Pool B is likely compute- or prefill-bound: inspect prefill backlog and batch shape, then add replicas or prefill capacity. GPU utilization alone looks healthy in both.
 3. **You must serve a 405B dense model. What do you evaluate before choosing H200, MI300X, or two H100 nodes?** Whether BF16 fits (about 810 GB) or FP8 (about 405 GB) is acceptable; KV headroom at target context and concurrency; memory bandwidth; engine and kernel support per vendor and precision; fabric for TP plus PP; power and facility fit; availability and price. Quantify placement first, then benchmark the actual engine.
 4. **Fleet A has 40 GPUs at 80% average utilization and meets its SLO; Fleet B has 24 GPUs at 100% and misses its SLO. Which is cheaper per good token?** Compare fully loaded cost divided by SLO-satisfying tokens, including spares and idle capacity. Fleet B may be cheaper per GPU-hour yet costlier per good token once SLO violations, retries, and abandoned requests count; 100% utilization with rising latency is saturation.
@@ -248,7 +252,7 @@ print(decode_step(70, 140, 327680, 70, 1750, 8))
 
 ## Sources and Further Reading
 
-Vendor figures are peak specifications at the time of writing and change with SKUs and generations; consult current datasheets and benchmark your workload before purchase or design decisions.
+Vendor figures are peak specifications as of 24 December 2026 and change with SKUs and generations; consult current datasheets and benchmark your workload before purchase or design decisions.
 
 - [NVIDIA H100 Tensor Core GPU](https://www.nvidia.com/en-us/data-center/h100/) — H100 SXM and H100 NVL memory, bandwidth, dense and sparse Tensor Core figures, TDP, interconnect, and MIG.
 - [NVIDIA H200 Tensor Core GPU](https://www.nvidia.com/en-us/data-center/h200/) — 141 GB HBM3e at 4.8 TB/s, H200 SXM and NVL power and interconnect, and the shared Hopper compute table.

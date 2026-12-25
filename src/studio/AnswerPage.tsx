@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   ALL_QUESTIONS,
+  QUESTION_FORMAT_LABELS,
   TRACKS,
   getLessonById,
   getQuestionById,
@@ -445,6 +446,11 @@ const AnswerSession: React.FC<AnswerSessionProps> = ({ initialQueue, mode, track
           <div className="answer-badges">
             <span className={`badge badge--track tone-${tone}`}>{qTrack?.shortTitle ?? 'Interview'}</span>
             <span className="badge badge--soft">{current.difficulty ?? 'Core'}</span>
+            {current.format && current.format !== 'explain' && (
+              <span className="badge badge--ghost" title={`Question format: ${QUESTION_FORMAT_LABELS[current.format]}`}>
+                {QUESTION_FORMAT_LABELS[current.format]}
+              </span>
+            )}
             {current.tags.slice(0, 2).map((tag) => (
               <span className="badge badge--ghost" key={tag}>{tag}</span>
             ))}

@@ -1,0 +1,976 @@
+{
+  "schemaVersion": 1,
+  "lab": "dl-llm-mechanics",
+  "synthetic": true,
+  "disclaimer": "SYNTHETIC known-answer fixture: toy values, formula arithmetic for hypothetical configs, and hand-checkable examples. No hardware measurements, no real model weights, no network/GPU. Not a benchmark.",
+  "targets": [
+    "numerical gradient checks",
+    "one optimizer update",
+    "causal attention with KV reuse",
+    "stable softmax",
+    "tokenizer/decoding edge fixtures",
+    "memory/parameter/optimizer arithmetic",
+    "shape/dtype/mask assertions",
+    "broken-implementation diagnosis"
+  ],
+  "softmax": {
+    "note": "stable max-shifted softmax; JSON null decodes to -Infinity; all--Infinity rows raise (tests/softmax.test.mjs)",
+    "cases": [
+      {
+        "name": "unit",
+        "input": [
+          0,
+          0
+        ],
+        "output": [
+          0.5,
+          0.5
+        ],
+        "sum": 1,
+        "stable": true,
+        "matchesExpected": true
+      },
+      {
+        "name": "increasing",
+        "input": [
+          1,
+          2,
+          3
+        ],
+        "output": [
+          0.09003057317,
+          0.244728471055,
+          0.665240955775
+        ],
+        "sum": 1,
+        "stable": true,
+        "matchesExpected": true
+      },
+      {
+        "name": "large-shift",
+        "input": [
+          1000,
+          1001
+        ],
+        "output": [
+          0.26894142137,
+          0.73105857863
+        ],
+        "sum": 1,
+        "stable": true,
+        "matchesExpected": true
+      },
+      {
+        "name": "negative-large",
+        "input": [
+          -1000,
+          -1001
+        ],
+        "output": [
+          0.73105857863,
+          0.26894142137
+        ],
+        "sum": 1,
+        "stable": true,
+        "matchesExpected": true
+      },
+      {
+        "name": "masked-middle",
+        "input": [
+          0,
+          null,
+          0
+        ],
+        "output": [
+          0.5,
+          0,
+          0.5
+        ],
+        "sum": 1,
+        "stable": true,
+        "matchesExpected": true
+      },
+      {
+        "name": "dominant-low",
+        "input": [
+          0,
+          -1000
+        ],
+        "output": [
+          1,
+          0
+        ],
+        "sum": 1,
+        "stable": true,
+        "matchesExpected": true
+      },
+      {
+        "name": "equal-large",
+        "input": [
+          1000,
+          1000
+        ],
+        "output": [
+          0.5,
+          0.5
+        ],
+        "sum": 1,
+        "stable": true,
+        "matchesExpected": true
+      },
+      {
+        "name": "tiny-difference",
+        "input": [
+          -1000000,
+          -999999
+        ],
+        "output": [
+          0.26894142137,
+          0.73105857863
+        ],
+        "sum": 1,
+        "stable": true,
+        "matchesExpected": true
+      }
+    ],
+    "logSumExp": {
+      "unit": 0.69314718056,
+      "increasing": 3.407605964444
+    },
+    "logSoftmaxMasked": [
+      -0.69314718056,
+      null,
+      -0.69314718056
+    ]
+  },
+  "attention": {
+    "handD1": {
+      "note": "q=[[1],[1]], k=[[1],[2],[3]], v=[[10],[20],[30]]; d=1 so scale=1; row 0 sees only key 0, row 1 sees keys 0-1 (see KNOWN_ANSWERS.md)",
+      "output": [
+        [
+          10
+        ],
+        [
+          17.3105857863
+        ]
+      ],
+      "weights": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0.26894142137,
+          0.73105857863,
+          0
+        ]
+      ]
+    },
+    "scaledD2": {
+      "note": "q=k=[[1,0],[0,1],[1,1]], v=[[1,2],[3,4],[5,6]]; scale=sqrt(2); full causal weights",
+      "fixtureCase": "scaled-d2"
+    },
+    "kvReuse": {
+      "note": "prefill with 2 tokens, then append one K/V row and query one token per step; incremental outputs must equal one full causal attention call",
+      "fullOutput": [
+        [
+          2,
+          -1
+        ],
+        [
+          1.174958001679,
+          0.650083996642
+        ],
+        [
+          1.709227474187,
+          2.666708192292
+        ],
+        [
+          2.835950575131,
+          2.361797790829
+        ]
+      ],
+      "incrementalOutput": [
+        [
+          2,
+          -1
+        ],
+        [
+          1.174958001679,
+          0.650083996642
+        ],
+        [
+          1.709227474187,
+          2.666708192292
+        ],
+        [
+          2.835950575131,
+          2.361797790829
+        ]
+      ],
+      "keyCounts": [
+        2,
+        3,
+        4
+      ],
+      "matchesFull": true,
+      "cacheLengths": [
+        2,
+        3,
+        4
+      ],
+      "finalCacheLength": 4
+    },
+    "leakChecks": {
+      "note": "causal query row 0 must be unchanged by perturbing future keys/values; the deliberately non-causal attention must change (leak)",
+      "causalRow0Stable": true,
+      "nonCausalRow0Changed": true,
+      "maskedKeyValueIgnored": true,
+      "causalOutputRow0": [
+        2,
+        -1
+      ],
+      "causalPerturbedOutputRow0": [
+        2,
+        -1
+      ],
+      "nonCausalOutputRow0": [
+        2.800818320007,
+        1.744363034991
+      ],
+      "nonCausalPerturbedOutputRow0": [
+        55.485352711337,
+        54.647599301074
+      ]
+    }
+  },
+  "gradient": {
+    "handOneSample": {
+      "note": "single-sample tanh MLP derived by hand in KNOWN_ANSWERS.md",
+      "loss": 0.728450719955,
+      "maxAbsError": 1.7e-11,
+      "maxRelError": 4.8e-11,
+      "passed": true,
+      "leavesChecked": 12
+    },
+    "batch": {
+      "note": "4-sample batch, 3 classes; central-difference epsilon 1e-5 compared with analytic gradients (atol 1e-6, rtol 1e-5)",
+      "loss": 1.053415618774,
+      "maxAbsError": 9e-12,
+      "maxRelError": 4.362e-9,
+      "passed": true,
+      "leavesChecked": 21
+    },
+    "brokenGradient": {
+      "note": "brokenGradients omits the 1/N mean: analytic gradient is N=4 times the numerical gradient of the mean loss",
+      "passed": false,
+      "maxAbsError": 0.921103417657,
+      "maxRelError": 0.750000000073,
+      "worstParameter": "W2"
+    },
+    "xorTraining": {
+      "note": "toy XOR [-1,-1],[-1,1],[1,-1],[1,1] -> [0,1,1,0]; tanh MLP 2-3-2; full-batch SGD 300 steps, lr 0.5 from fixed fixture init",
+      "initialLoss": 0.731258181885,
+      "finalLoss": 0.009196601852,
+      "predictions": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "expectedLabels": [
+        0,
+        1,
+        1,
+        0
+      ],
+      "accuracy": 1
+    }
+  },
+  "optimizer": {
+    "note": "known-answer one/two-step updates; bias-corrected Adam step 1 moves every parameter by ~learningRate*sign(g); uncorrected Adam moves ~3.162x further",
+    "sgd": {
+      "params": [
+        0.95,
+        -1.975,
+        0.5
+      ],
+      "expected": [
+        0.95,
+        -1.975,
+        0.5
+      ]
+    },
+    "adamStep1": {
+      "params": [
+        0.900000002,
+        -1.900000004,
+        0.5
+      ],
+      "state": {
+        "t": 1,
+        "m": [
+          0.05,
+          -0.025,
+          0
+        ],
+        "v": [
+          0.00025,
+          0.0000625,
+          0
+        ]
+      },
+      "expectedParams": [
+        0.900000002,
+        -1.900000004,
+        0.5
+      ]
+    },
+    "adamStep2": {
+      "params": [
+        0.806782040477,
+        -1.905263161684,
+        0.574413680252
+      ],
+      "state": {
+        "t": 2,
+        "m": [
+          0.07,
+          0.0025,
+          -0.05
+        ],
+        "v": [
+          0.00031225,
+          0.0001249375,
+          0.00025
+        ]
+      },
+      "expectedParams": [
+        0.806782040477,
+        -1.905263161684,
+        0.574413680252
+      ]
+    },
+    "brokenAdamStep1": {
+      "params": [
+        0.683772433983,
+        -1.683772633983,
+        0.5
+      ],
+      "expectedParams": [
+        0.683772433983,
+        -1.683772633983,
+        0.5
+      ],
+      "moveRatioVsCorrected": 3.162275723415
+    },
+    "correctedMove": 0.099999998,
+    "brokenMove": 0.316227566017
+  },
+  "memory": {
+    "note": "HYPOTHETICAL config arithmetic only (no biases, no learned positional embeddings, 2 pre-norm LayerNorms/layer, 2-matrix MLP, untied head). Bytes exact; GB=1e9 B, GiB=2^30 B. Training footprint excludes activations/attention-score buffers/allocator overhead/scale-zero metadata (lower bound). Not a hardware measurement or a real checkpoint.",
+    "parameterCounts": {
+      "tiny": {
+        "config": {
+          "vocab": 8,
+          "dModel": 4,
+          "nLayers": 2,
+          "dFF": 8,
+          "nHeads": 2,
+          "nKvHeads": 2,
+          "headDim": 2,
+          "tiedEmbeddings": true
+        },
+        "breakdown": {
+          "assumption": "hypothetical dense decoder: no linear biases, no learned positional embeddings, 2 pre-norm LayerNorms/layer, 2-matrix MLP, output head untied unless tiedEmbeddings",
+          "embedding": 32,
+          "perLayer": {
+            "attention": 64,
+            "mlp": 64,
+            "layerNorm": 16,
+            "total": 144
+          },
+          "layers": 288,
+          "finalNorm": 8,
+          "outputHead": 0,
+          "total": 328
+        }
+      },
+      "illustrative": {
+        "config": {
+          "vocab": 32000,
+          "dModel": 4096,
+          "nLayers": 32,
+          "dFF": 16384,
+          "nHeads": 32,
+          "nKvHeads": 32,
+          "headDim": 128,
+          "tiedEmbeddings": false
+        },
+        "breakdown": {
+          "assumption": "hypothetical dense decoder: no linear biases, no learned positional embeddings, 2 pre-norm LayerNorms/layer, 2-matrix MLP, output head untied unless tiedEmbeddings",
+          "embedding": 131072000,
+          "perLayer": {
+            "attention": 67108864,
+            "mlp": 134217728,
+            "layerNorm": 16384,
+            "total": 201342976
+          },
+          "layers": 6442975232,
+          "finalNorm": 8192,
+          "outputHead": 131072000,
+          "total": 6705127424
+        }
+      }
+    },
+    "trainingFootprints": {
+      "adamMixedPrecision": {
+        "bytes": 107282038784,
+        "decimalGB": 107.282,
+        "GiB": 99.914,
+        "breakdown": {
+          "weightBytes": 13410254848,
+          "gradientBytes": 13410254848,
+          "masterWeightBytes": 26820509696,
+          "optimizerStateBytes": 53641019392
+        },
+        "optimizer": "adam",
+        "weightDtype": "fp16",
+        "gradDtype": "fp16"
+      },
+      "sgdNoMasterNoState": {
+        "bytes": 26820509696,
+        "decimalGB": 26.821,
+        "GiB": 24.979
+      },
+      "fp16OnlyWeightsAndGrads": {
+        "bytes": 26820509696,
+        "decimalGB": 26.821,
+        "GiB": 24.979
+      }
+    },
+    "kvCache": {
+      "illustrativeBatch1Seq4096": {
+        "bytes": 2147483648,
+        "decimalGB": 2.147,
+        "GiB": 2
+      },
+      "illustrativeBatch8Seq4096": {
+        "bytes": 17179869184,
+        "decimalGB": 17.18,
+        "GiB": 16
+      },
+      "gqaBatch1Seq4096": {
+        "bytes": 536870912,
+        "decimalGB": 0.537,
+        "GiB": 0.5
+      },
+      "gqaBatch8Seq4096": {
+        "bytes": 4294967296,
+        "decimalGB": 4.295,
+        "GiB": 4
+      },
+      "perTokenBytes": {
+        "fullHeads": 524288,
+        "gqaKvHeads8": 131072
+      },
+      "gqaReductionVsFullHeads": 4
+    },
+    "attentionScores": {
+      "illustrativeBatch1Seq4096": {
+        "bytes": 1073741824,
+        "decimalGB": 1.074,
+        "GiB": 1
+      },
+      "illustrativeBatch8Seq4096": {
+        "bytes": 8589934592,
+        "decimalGB": 8.59,
+        "GiB": 8
+      }
+    },
+    "illustrativeDeviceBudget": {
+      "budgetBytes": 80000000000,
+      "budgetGB": 80,
+      "exceeds": true,
+      "overByBytes": 27282038784,
+      "overByGB": 27.282,
+      "utilization": 1.341,
+      "note": "compared arithmetically with an illustrative 80 GB (decimal) budget; not a hardware claim. Activations and score buffers would add further memory."
+    }
+  },
+  "tokenizer": {
+    "note": "byte-level BPE trained on 6 synthetic words (counts 2 each); ids 0-255 bytes, 256 BOS, 257 EOS, 258+ merges. Merges ordered by pair frequency (weighted), ties by smallest (first id, second id); raw byte ids are smaller than merge ids.",
+    "vocabSize": 270,
+    "merges": [
+      {
+        "pair": [
+          119,
+          101
+        ],
+        "newId": 258,
+        "count": 8
+      },
+      {
+        "pair": [
+          108,
+          111
+        ],
+        "newId": 259,
+        "count": 6
+      },
+      {
+        "pair": [
+          110,
+          101
+        ],
+        "newId": 260,
+        "count": 6
+      },
+      {
+        "pair": [
+          115,
+          116
+        ],
+        "newId": 261,
+        "count": 4
+      },
+      {
+        "pair": [
+          258,
+          114
+        ],
+        "newId": 262,
+        "count": 4
+      },
+      {
+        "pair": [
+          258,
+          261
+        ],
+        "newId": 263,
+        "count": 4
+      },
+      {
+        "pair": [
+          259,
+          119
+        ],
+        "newId": 264,
+        "count": 2
+      },
+      {
+        "pair": [
+          259,
+          262
+        ],
+        "newId": 265,
+        "count": 2
+      },
+      {
+        "pair": [
+          259,
+          263
+        ],
+        "newId": 266,
+        "count": 2
+      },
+      {
+        "pair": [
+          260,
+          119
+        ],
+        "newId": 267,
+        "count": 2
+      },
+      {
+        "pair": [
+          260,
+          262
+        ],
+        "newId": 268,
+        "count": 2
+      },
+      {
+        "pair": [
+          260,
+          263
+        ],
+        "newId": 269,
+        "count": 2
+      }
+    ],
+    "training": {
+      "entries": 6,
+      "totalWeight": 12,
+      "numMerges": 12,
+      "minFrequency": 2
+    },
+    "encodeSamples": [
+      {
+        "text": "low",
+        "ids": [
+          264
+        ],
+        "note": "low"
+      },
+      {
+        "text": "lower",
+        "ids": [
+          265
+        ],
+        "note": "lower"
+      },
+      {
+        "text": "lowest",
+        "ids": [
+          266
+        ],
+        "note": "lowest"
+      },
+      {
+        "text": "new",
+        "ids": [
+          267
+        ],
+        "note": "new"
+      },
+      {
+        "text": "newer",
+        "ids": [
+          268
+        ],
+        "note": "newer"
+      },
+      {
+        "text": "newest",
+        "ids": [
+          269
+        ],
+        "note": "newest"
+      },
+      {
+        "text": "low lower lowest new newer newest",
+        "ids": [
+          264,
+          32,
+          265,
+          32,
+          266,
+          32,
+          267,
+          32,
+          268,
+          32,
+          269
+        ],
+        "note": "sentence"
+      },
+      {
+        "text": "lowers",
+        "ids": [
+          265,
+          115
+        ],
+        "note": "lowers"
+      },
+      {
+        "text": "low lower",
+        "ids": [
+          264,
+          32,
+          265
+        ],
+        "note": "two words"
+      }
+    ],
+    "roundTripCount": 13,
+    "roundTripFailures": 0,
+    "specials": [
+      {
+        "text": "low",
+        "options": {
+          "addBos": true,
+          "addEos": true
+        },
+        "ids": [
+          256,
+          264,
+          257
+        ],
+        "decoded": "low",
+        "expectedIds": [
+          256,
+          264,
+          257
+        ]
+      }
+    ],
+    "utf8": [
+      {
+        "bytes": [
+          226,
+          130
+        ],
+        "note": "truncated 3-byte sequence (euro sign prefix)",
+        "nonFatal": "�",
+        "fatalThrows": true,
+        "expectedNonFatal": "�"
+      },
+      {
+        "bytes": [
+          192,
+          175
+        ],
+        "note": "overlong encoding of \"/\"",
+        "nonFatal": "��",
+        "fatalThrows": true,
+        "expectedNonFatal": "��"
+      },
+      {
+        "bytes": [
+          255
+        ],
+        "note": "invalid byte 0xFF",
+        "nonFatal": "�",
+        "fatalThrows": true,
+        "expectedNonFatal": "�"
+      },
+      {
+        "bytes": [
+          240,
+          159,
+          154,
+          128
+        ],
+        "note": "valid 4-byte emoji U+1F680",
+        "nonFatal": "🚀",
+        "fatalThrows": false,
+        "expectedNonFatal": "🚀"
+      },
+      {
+        "bytes": [
+          65,
+          226,
+          130,
+          172
+        ],
+        "note": "A followed by valid euro sign",
+        "nonFatal": "A€",
+        "fatalThrows": false,
+        "expectedNonFatal": "A€"
+      }
+    ],
+    "invalidIdChecks": [
+      "negative",
+      "fractional",
+      "out-of-vocab ids are rejected by assertTokenIds (see tests/tokenizer.test.mjs)"
+    ]
+  },
+  "decoding": {
+    "note": "greedy = argmax (ties smallest id); sample = temperature softmax -> topK -> topP -> renormalize -> one seeded rng draw walked in ascending token-id order. Logits fixtures encode -Infinity as null.",
+    "cases": [
+      {
+        "name": "greedy-tie-lowest-id",
+        "tokenId": 1,
+        "probability": 1,
+        "keptIds": [
+          1
+        ],
+        "rngDraw": null,
+        "expectedTokenId": 1,
+        "matchesFixture": true
+      },
+      {
+        "name": "greedy-masked-middle",
+        "tokenId": 0,
+        "probability": 1,
+        "keptIds": [
+          0
+        ],
+        "rngDraw": null,
+        "expectedTokenId": 0,
+        "matchesFixture": true
+      },
+      {
+        "name": "greedy-ignores-sampling-options",
+        "tokenId": 2,
+        "probability": 1,
+        "keptIds": [
+          2
+        ],
+        "rngDraw": null,
+        "expectedTokenId": 2,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-uniform-seed7",
+        "tokenId": 0,
+        "probability": 0.333333333333,
+        "keptIds": [
+          0,
+          1,
+          2
+        ],
+        "rngDraw": 0.011704753153,
+        "expectedTokenId": 0,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-topk2-seed11",
+        "tokenId": 3,
+        "probability": 0.73105857863,
+        "keptIds": [
+          2,
+          3
+        ],
+        "rngDraw": 0.511587048648,
+        "expectedTokenId": 3,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-topp0.8-seed13",
+        "tokenId": 0,
+        "probability": 0.73105857863,
+        "keptIds": [
+          0,
+          1
+        ],
+        "rngDraw": 0.566322649363,
+        "expectedTokenId": 0,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-topp0.5-tie-seed3",
+        "tokenId": 0,
+        "probability": 1,
+        "keptIds": [
+          0
+        ],
+        "rngDraw": 0.720226783771,
+        "expectedTokenId": 0,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-topp1-no-filter-seed5",
+        "tokenId": 2,
+        "probability": 0.333333333333,
+        "keptIds": [
+          0,
+          1,
+          2
+        ],
+        "rngDraw": 0.689774910919,
+        "expectedTokenId": 2,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-topk-clamped-seed5",
+        "tokenId": 2,
+        "probability": 0.333333333333,
+        "keptIds": [
+          0,
+          1,
+          2
+        ],
+        "rngDraw": 0.689774910919,
+        "expectedTokenId": 2,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-temp0.5-sharpens-seed17",
+        "tokenId": 1,
+        "probability": 0.964663155972,
+        "keptIds": [
+          0,
+          1,
+          2
+        ],
+        "rngDraw": 0.677150296047,
+        "expectedTokenId": 1,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-temp2-flattens-seed17",
+        "tokenId": 1,
+        "probability": 0.576116884766,
+        "keptIds": [
+          0,
+          1,
+          2
+        ],
+        "rngDraw": 0.677150296047,
+        "expectedTokenId": 1,
+        "matchesFixture": true
+      },
+      {
+        "name": "sample-topk-tie-seed2",
+        "tokenId": 1,
+        "probability": 0.5,
+        "keptIds": [
+          0,
+          1
+        ],
+        "rngDraw": 0.734250944341,
+        "expectedTokenId": 1,
+        "matchesFixture": true
+      }
+    ],
+    "allCasesMatchFixtures": true
+  },
+  "brokenDiagnosis": {
+    "note": "DIAGNOSIS ONLY: broken implementations live in src/broken.mjs and are never used by the report/known-answer reference. tests/broken.test.mjs asserts both the wrong behavior and the correct counterpart.",
+    "defects": [
+      {
+        "defect": "naiveSoftmax",
+        "bug": "exp(logits) without subtracting the row max",
+        "symptom": "overflow/underflow: [1000,1001] or [-1000,-1001] returns [NaN,NaN]; all--Infinity returns NaNs instead of raising",
+        "correct": "softmax (max-shifted, validates masked rows)"
+      },
+      {
+        "defect": "nonCausalAttention",
+        "bug": "attends to all keys with no causal mask",
+        "symptom": "query row 0 output changes when future keys/values are perturbed; leaks future tokens",
+        "correct": "causalAttention (position i sees only keys j <= queryOffset + i)"
+      },
+      {
+        "defect": "brokenGradients",
+        "bug": "omits the 1/N batch mean in dlogits",
+        "symptom": "analytic gradients are N times the numerical gradient of the mean loss; gradientCheck fails",
+        "correct": "mlpGradients (batch-mean backprop)"
+      },
+      {
+        "defect": "brokenAdamStep",
+        "bug": "Adam without bias correction (uses raw m/sqrt(v))",
+        "symptom": "step 1 moves each parameter ~3.162*lr*sign(g) instead of ~lr*sign(g); m/v state is also left uncorrected for the next call",
+        "correct": "adamStep (mHat=m/(1-beta1^t), vHat=v/(1-beta2^t))"
+      },
+      {
+        "defect": "naiveDecodeUtf8",
+        "bug": "String.fromCharCode on raw UTF-8 bytes (Latin-1)",
+        "symptom": "multi-byte UTF-8 such as \"é\", CJK, or emoji decodes to mojibake instead of the original text",
+        "correct": "decodeUtf8 / TextDecoder UTF-8 (with fatal or replacement behavior)"
+      }
+    ],
+    "probe": {
+      "naiveSoftmaxLarge": [
+        true,
+        true
+      ],
+      "stableSoftmaxLargeFinite": true,
+      "nonCausalLeaksFuture": true,
+      "naiveDecodeEmoji": "ð",
+      "correctDecodeEmoji": "🚀"
+    }
+  },
+  "limitations": [
+    "All fixtures are synthetic and tiny; numerical-gradient errors are float64 central-difference artifacts, not a proof of a production autograd engine.",
+    "JS numbers are float64; no float32/bf16 storage path or GPU kernel is exercised. Dtype assertions are logical (plain numeric arrays = float64, booleans = bool, typed arrays per constructor).",
+    "Softmax/attention support 1-D softmax and single-head 2-D attention only; batched/3-D attention, RoPE, GQA kernel layout, flash attention, dropout, and masking beyond additive 0/-Infinity are out of scope.",
+    "Memory arithmetic is formula evaluation for HYPOTHETICAL configs (no biases, no learned positional embeddings, 2 pre-norm LayerNorms/layer, 2-matrix MLP, untied head). It excludes activations, attention-score buffers, step temporaries, allocator fragmentation, communication buffers, and quantization scale/zero metadata; int4/int8 bytes are lower bounds.",
+    "Optimizer/training evidence is toy-scale: one/two Adam steps and 300 SGD steps on 4 XOR points; no convergence, wall-clock, large-batch, mixed-precision, or distributed training claims.",
+    "Tokenizer is byte-level BPE with a grammar-free corpus and tie-break by token id; it is not GPT-2/tiktoken/SentencePiece (no regex pre-tokenization, byte fallback, or production speed).",
+    "Decoding covers greedy, temperature, top-k, top-p, and seeded sampling with one token step; beam search, repetition penalties, stop conditions, logit bias, and EOS handling in a loop are not implemented.",
+    "Broken implementations are diagnosis artifacts and must never be imported by production code or cited as reference results."
+  ]
+}

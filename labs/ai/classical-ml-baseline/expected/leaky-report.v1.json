@@ -1,0 +1,656 @@
+{
+  "schemaVersion": 1,
+  "lab": "classical-ml-baseline",
+  "evidenceValid": false,
+  "synthetic": true,
+  "disclaimer": "INVALID EVIDENCE: these variants are deliberately leaky or broken diagnostics. Never cite them as model performance or use them for the ship decision; the frozen-protocol report is the only valid evidence for the next-cohort decision.",
+  "howToUse": "Read this alongside the frozen-protocol report. Reproduce the overlap counts, the paired honest-vs-leaky comparison on the same group-holdout test rows, the preprocessing-vocabulary shift, and the test-tuned threshold optimism; explain each mechanism; never quote these variants in the ship memo as if they were model performance. Only the frozen-protocol report is valid evidence for the next-cohort decision.",
+  "frozenEvidence": {
+    "valid": true,
+    "selectedModel": "logistic-regression",
+    "testPrAuc": 0.555826,
+    "testRecall": 0.418182,
+    "testPrecision": 0.638889,
+    "testCostUsd": 1656,
+    "note": "Reference values copied from the frozen-protocol report; see expected/report.v1.json."
+  },
+  "splitDiagnostics": {
+    "seed": 20261259,
+    "ratios": {
+      "train": 0.7,
+      "validation": 0.15,
+      "test": 0.15
+    },
+    "sizes": {
+      "frozen": {
+        "train": 678,
+        "validation": 219,
+        "test": 364
+      },
+      "groupRandom": {
+        "train": 885,
+        "validation": 192,
+        "test": 184
+      },
+      "leakyOwnRandomSplit": {
+        "train": 882,
+        "validation": 189,
+        "test": 190
+      },
+      "leakyPaired": {
+        "train": 882,
+        "validation": 189,
+        "test": 184
+      }
+    },
+    "frozenOverlap": {
+      "accountsInMultipleSplits": 0,
+      "clustersInMultipleSplits": 0,
+      "validationRowsWithTrainAccount": 0,
+      "validationRowsWithTrainCluster": 0,
+      "testRowsWithTrainAccount": 0,
+      "testRowsWithTrainCluster": 0,
+      "clean": true
+    },
+    "groupRandomOverlap": {
+      "accountsInMultipleSplits": 0,
+      "clustersInMultipleSplits": 0,
+      "validationRowsWithTrainAccount": 0,
+      "validationRowsWithTrainCluster": 0,
+      "testRowsWithTrainAccount": 0,
+      "testRowsWithTrainCluster": 0,
+      "clean": true
+    },
+    "leakyOwnRandomOverlap": {
+      "accountsInMultipleSplits": 141,
+      "clustersInMultipleSplits": 85,
+      "validationRowsWithTrainAccount": 189,
+      "validationRowsWithTrainCluster": 35,
+      "testRowsWithTrainAccount": 190,
+      "testRowsWithTrainCluster": 41,
+      "clean": false
+    },
+    "pairedLeakOverlap": {
+      "accountsInMultipleSplits": 119,
+      "clustersInMultipleSplits": 163,
+      "validationRowsWithTrainAccount": 189,
+      "validationRowsWithTrainCluster": 35,
+      "testRowsWithTrainAccount": 184,
+      "testRowsWithTrainCluster": 140,
+      "clean": false
+    },
+    "note": "The common paired test set is the group-random split test set (whole accounts, disjoint from the group-random training accounts). The leaky variants train on the row-random split and are scored on those same rows; the row-random split's own test rows are shown only to expose overlap and are not used for paired metrics."
+  },
+  "preprocessingLeak": {
+    "frozen": {
+      "fitOn": "train only",
+      "fitRowCount": 678,
+      "channelCategories": [
+        "chat",
+        "email",
+        "phone",
+        "web"
+      ],
+      "unseenChannelColumn": true
+    },
+    "groupRandom": {
+      "fitOn": "group-split train only",
+      "fitRowCount": 885,
+      "channelCategories": [
+        "chat",
+        "email",
+        "partner",
+        "phone",
+        "web"
+      ],
+      "unseenChannelColumn": true
+    },
+    "leakyTrainOnly": {
+      "fitOn": "row-split train only",
+      "fitRowCount": 882,
+      "channelCategories": [
+        "chat",
+        "email",
+        "partner",
+        "phone",
+        "web"
+      ],
+      "unseenChannelColumn": true
+    },
+    "leakyAllRows": {
+      "fitOn": "all rows (train + validation + test)",
+      "fitRowCount": 1261,
+      "channelCategories": [
+        "chat",
+        "email",
+        "partner",
+        "phone",
+        "web"
+      ],
+      "unseenChannelColumn": true
+    },
+    "medianDiffs": [
+      {
+        "field": "prior_tickets_30d",
+        "frozenTrainMedian": 2,
+        "leakyAllRowsMedian": 3,
+        "absoluteDiff": 1
+      },
+      {
+        "field": "account_age_days",
+        "frozenTrainMedian": 329.5,
+        "leakyAllRowsMedian": 253,
+        "absoluteDiff": 76.5
+      },
+      {
+        "field": "avg_response_latency_min",
+        "frozenTrainMedian": 21.9,
+        "leakyAllRowsMedian": 23.1,
+        "absoluteDiff": 1.2
+      },
+      {
+        "field": "refund_amount_usd",
+        "frozenTrainMedian": 16.26,
+        "leakyAllRowsMedian": 19.09,
+        "absoluteDiff": 2.83
+      },
+      {
+        "field": "sentiment_score",
+        "frozenTrainMedian": 0.011,
+        "leakyAllRowsMedian": -0.104,
+        "absoluteDiff": 0.115
+      },
+      {
+        "field": "message_length_chars",
+        "frozenTrainMedian": 196,
+        "leakyAllRowsMedian": 201,
+        "absoluteDiff": 5
+      }
+    ]
+  },
+  "accountTargetEncoding": {
+    "feature": "account_target_rate__leaky_full_data",
+    "smoothing": 1,
+    "globalPrevalence": 0.107851,
+    "rowsWhoseOwnLabelEntersFeature": 1261,
+    "computedOnRows": 1261,
+    "accounts": 148,
+    "note": "A leakage-safe alternative would compute out-of-fold rates on train only or omit the account feature; the frozen protocol excludes account_id entirely."
+  },
+  "pairedComparison": {
+    "testRows": 184,
+    "testPositives": 26,
+    "testPrevalence": 0.141304,
+    "testAccounts": 21,
+    "note": "All four variants below are trained and evaluated on the SAME group-holdout test rows (same prevalence, 21 whole accounts), and the honest and leaky training sets have comparable size (885 vs 882 rows), so paired differences isolate leakage rather than data volume or test-set sampling noise. The leaky training set still contains other rows from the test accounts and near-duplicate copies, exactly as a row-level random split would.",
+    "results": [
+      {
+        "variant": "group-random-split",
+        "valid": "random-population only; ignores time drift and is not a substitute for the frozen time split",
+        "logisticRegression": {
+          "testPrAuc": 0.45251,
+          "testRocAuc": 0.757546
+        },
+        "gbdtLite": {
+          "testPrAuc": 0.400989,
+          "testRocAuc": 0.749148
+        }
+      },
+      {
+        "variant": "leaky-row-split-trainprep",
+        "valid": false,
+        "logisticRegression": {
+          "testPrAuc": 0.492923,
+          "testRocAuc": 0.762902
+        },
+        "gbdtLite": {
+          "testPrAuc": 0.560994,
+          "testRocAuc": 0.802824
+        }
+      },
+      {
+        "variant": "leaky-random-split",
+        "valid": false,
+        "logisticRegression": {
+          "testPrAuc": 0.493475,
+          "testRocAuc": 0.763145
+        },
+        "gbdtLite": {
+          "testPrAuc": 0.563438,
+          "testRocAuc": 0.80538
+        }
+      },
+      {
+        "variant": "leaky-target-encoding",
+        "valid": false,
+        "logisticRegression": {
+          "testPrAuc": 0.509857,
+          "testRocAuc": 0.770448
+        },
+        "gbdtLite": {
+          "testPrAuc": 0.626986,
+          "testRocAuc": 0.893622
+        }
+      }
+    ],
+    "deltasVsHonest": [
+      {
+        "variant": "leaky-row-split-trainprep",
+        "logisticRegression": {
+          "prAucDeltaVsHonest": 0.040413,
+          "rocAucDeltaVsHonest": 0.005355
+        },
+        "gbdtLite": {
+          "prAucDeltaVsHonest": 0.160005,
+          "rocAucDeltaVsHonest": 0.053676
+        }
+      },
+      {
+        "variant": "leaky-random-split",
+        "logisticRegression": {
+          "prAucDeltaVsHonest": 0.040965,
+          "rocAucDeltaVsHonest": 0.005599
+        },
+        "gbdtLite": {
+          "prAucDeltaVsHonest": 0.162449,
+          "rocAucDeltaVsHonest": 0.056232
+        }
+      },
+      {
+        "variant": "leaky-target-encoding",
+        "logisticRegression": {
+          "prAucDeltaVsHonest": 0.057348,
+          "rocAucDeltaVsHonest": 0.012902
+        },
+        "gbdtLite": {
+          "prAucDeltaVsHonest": 0.225997,
+          "rocAucDeltaVsHonest": 0.144474
+        }
+      }
+    ]
+  },
+  "variants": {
+    "frozen-protocol": {
+      "label": "frozen-protocol",
+      "evidenceValid": true,
+      "scope": "Honest estimate for the next-cohort decision: group+time split, account/cluster integrity, train-only preprocessing, capacity-controlled operating point re-derived from unlabeled test scores.",
+      "description": "Frozen protocol: group+time split with account/cluster integrity, train-only preprocessing, test labels untouched by fitting/selection/thresholding, capacity-controlled expected-cost cutoff.",
+      "selectedModel": "logistic-regression",
+      "trainRows": 678,
+      "validationRows": 219,
+      "testRows": 364,
+      "testPositives": 55,
+      "testPrevalence": 0.151099,
+      "models": {
+        "logistic-regression": {
+          "validationThreshold": 0.214264,
+          "validationPrAuc": 0.3588,
+          "testThreshold": 0.304214,
+          "capacityCount": 36,
+          "flagged": 36,
+          "testPrAuc": 0.555826,
+          "testRocAuc": 0.846367,
+          "confusion": {
+            "tp": 23,
+            "fp": 13,
+            "fn": 32,
+            "tn": 296,
+            "n": 364
+          },
+          "precision": 0.638889,
+          "recall": 0.418182,
+          "f1": 0.505495,
+          "costUsd": 1656,
+          "savingsVsNeverReviewUsd": 819,
+          "ece": 0.059163
+        },
+        "gbdt-lite": {
+          "validationThreshold": 0.215753,
+          "validationPrAuc": 0.272666,
+          "testThreshold": 0.313396,
+          "capacityCount": 36,
+          "flagged": 36,
+          "testPrAuc": 0.487324,
+          "testRocAuc": 0.804737,
+          "confusion": {
+            "tp": 17,
+            "fp": 19,
+            "fn": 38,
+            "tn": 290,
+            "n": 364
+          },
+          "precision": 0.472222,
+          "recall": 0.309091,
+          "f1": 0.373626,
+          "costUsd": 1926,
+          "savingsVsNeverReviewUsd": 549,
+          "ece": 0.034382
+        }
+      }
+    },
+    "group-random-split": {
+      "label": "group-random-split",
+      "description": "Random split at the ACCOUNT level (whole accounts / near-duplicate clusters assigned to one split) with train-only preprocessing. Honest for a random-population split, but train and test mix all time cohorts, so it does not estimate next-cohort performance and cannot replace the frozen protocol. Serves as the honest baseline for the paired leakage comparison.",
+      "evidenceValid": "random-population only; ignores time drift and is not a substitute for the frozen time split",
+      "accountLevelSplit": true,
+      "timeCohortsMixedAcrossSplits": true,
+      "seed": 20261260,
+      "overlap": {
+        "accountsInMultipleSplits": 0,
+        "clustersInMultipleSplits": 0,
+        "validationRowsWithTrainAccount": 0,
+        "validationRowsWithTrainCluster": 0,
+        "testRowsWithTrainAccount": 0,
+        "testRowsWithTrainCluster": 0,
+        "clean": true
+      },
+      "featureCount": 27,
+      "testSetSharedWithLeaky": true,
+      "trainRows": 885,
+      "validationRows": 192,
+      "testRows": 184,
+      "testPositives": 26,
+      "testPrevalence": 0.141304,
+      "models": {
+        "logistic-regression": {
+          "validationThreshold": 0.297141,
+          "validationPrAuc": 0.306506,
+          "testThreshold": 0.310537,
+          "capacityCount": 18,
+          "flagged": 18,
+          "testPrAuc": 0.45251,
+          "testRocAuc": 0.757546,
+          "confusion": {
+            "tp": 9,
+            "fp": 9,
+            "fn": 17,
+            "tn": 149,
+            "n": 184
+          },
+          "precision": 0.5,
+          "recall": 0.346154,
+          "f1": 0.409091,
+          "costUsd": 873,
+          "savingsVsNeverReviewUsd": 297,
+          "ece": 0.02268
+        },
+        "gbdt-lite": {
+          "validationThreshold": 0.291869,
+          "validationPrAuc": 0.328747,
+          "testThreshold": 0.358806,
+          "capacityCount": 18,
+          "flagged": 18,
+          "testPrAuc": 0.400989,
+          "testRocAuc": 0.749148,
+          "confusion": {
+            "tp": 9,
+            "fp": 9,
+            "fn": 17,
+            "tn": 149,
+            "n": 184
+          },
+          "precision": 0.5,
+          "recall": 0.346154,
+          "f1": 0.409091,
+          "costUsd": 873,
+          "savingsVsNeverReviewUsd": 297,
+          "ece": 0.043337
+        }
+      }
+    },
+    "leaky-row-split-trainprep": {
+      "label": "leaky-row-split-trainprep",
+      "description": "Row-random 70/15/15 split: train on 882 random rows and score the SAME 184 group-holdout test rows as the honest comparator. Accounts and near-duplicate clusters are shared across train/test; preprocessing is fit on train only, isolating the split leak.",
+      "evidenceValid": false,
+      "rowLevelSplit": true,
+      "allRowPreprocessing": false,
+      "seed": 20261259,
+      "overlap": {
+        "accountsInMultipleSplits": 119,
+        "clustersInMultipleSplits": 163,
+        "validationRowsWithTrainAccount": 189,
+        "validationRowsWithTrainCluster": 35,
+        "testRowsWithTrainAccount": 184,
+        "testRowsWithTrainCluster": 140,
+        "clean": false
+      },
+      "featureCount": 27,
+      "testSetSharedWithLeaky": true,
+      "trainRows": 882,
+      "validationRows": 189,
+      "testRows": 184,
+      "testPositives": 26,
+      "testPrevalence": 0.141304,
+      "models": {
+        "logistic-regression": {
+          "validationThreshold": 0.286159,
+          "validationPrAuc": 0.409437,
+          "testThreshold": 0.308144,
+          "capacityCount": 18,
+          "flagged": 18,
+          "testPrAuc": 0.492923,
+          "testRocAuc": 0.762902,
+          "confusion": {
+            "tp": 10,
+            "fp": 8,
+            "fn": 16,
+            "tn": 150,
+            "n": 184
+          },
+          "precision": 0.555556,
+          "recall": 0.384615,
+          "f1": 0.454545,
+          "costUsd": 828,
+          "savingsVsNeverReviewUsd": 342,
+          "ece": 0.052966
+        },
+        "gbdt-lite": {
+          "validationThreshold": 0.330698,
+          "validationPrAuc": 0.340567,
+          "testThreshold": 0.359975,
+          "capacityCount": 18,
+          "flagged": 18,
+          "testPrAuc": 0.560994,
+          "testRocAuc": 0.802824,
+          "confusion": {
+            "tp": 10,
+            "fp": 8,
+            "fn": 16,
+            "tn": 150,
+            "n": 184
+          },
+          "precision": 0.555556,
+          "recall": 0.384615,
+          "f1": 0.454545,
+          "costUsd": 828,
+          "savingsVsNeverReviewUsd": 342,
+          "ece": 0.037828
+        }
+      }
+    },
+    "leaky-random-split": {
+      "label": "leaky-random-split",
+      "description": "Row-random 70/15/15 split scored on the SAME 184 group-holdout test rows, and imputers, scalers, and vocabularies fit on ALL 1261 rows (train+validation+test) instead of train only.",
+      "evidenceValid": false,
+      "rowLevelSplit": true,
+      "allRowPreprocessing": true,
+      "seed": 20261259,
+      "overlap": {
+        "accountsInMultipleSplits": 119,
+        "clustersInMultipleSplits": 163,
+        "validationRowsWithTrainAccount": 189,
+        "validationRowsWithTrainCluster": 35,
+        "testRowsWithTrainAccount": 184,
+        "testRowsWithTrainCluster": 140,
+        "clean": false
+      },
+      "featureCount": 27,
+      "testSetSharedWithLeaky": true,
+      "trainRows": 882,
+      "validationRows": 189,
+      "testRows": 184,
+      "testPositives": 26,
+      "testPrevalence": 0.141304,
+      "models": {
+        "logistic-regression": {
+          "validationThreshold": 0.28622,
+          "validationPrAuc": 0.419124,
+          "testThreshold": 0.308347,
+          "capacityCount": 18,
+          "flagged": 18,
+          "testPrAuc": 0.493475,
+          "testRocAuc": 0.763145,
+          "confusion": {
+            "tp": 10,
+            "fp": 8,
+            "fn": 16,
+            "tn": 150,
+            "n": 184
+          },
+          "precision": 0.555556,
+          "recall": 0.384615,
+          "f1": 0.454545,
+          "costUsd": 828,
+          "savingsVsNeverReviewUsd": 342,
+          "ece": 0.052974
+        },
+        "gbdt-lite": {
+          "validationThreshold": 0.33877,
+          "validationPrAuc": 0.343837,
+          "testThreshold": 0.363086,
+          "capacityCount": 18,
+          "flagged": 18,
+          "testPrAuc": 0.563438,
+          "testRocAuc": 0.80538,
+          "confusion": {
+            "tp": 10,
+            "fp": 8,
+            "fn": 16,
+            "tn": 150,
+            "n": 184
+          },
+          "precision": 0.555556,
+          "recall": 0.384615,
+          "f1": 0.454545,
+          "costUsd": 828,
+          "savingsVsNeverReviewUsd": 342,
+          "ece": 0.050066
+        }
+      }
+    },
+    "leaky-target-encoding": {
+      "label": "leaky-target-encoding",
+      "description": "Row-random split scored on the SAME 184 group-holdout test rows, all-row preprocessing, plus an account-level smoothed escalation rate computed on ALL 1261 rows before splitting. Every row's own label enters its feature and accounts are shared across splits: label leakage, not a usable feature.",
+      "evidenceValid": false,
+      "rowLevelSplit": true,
+      "allRowPreprocessing": true,
+      "targetEncoding": {
+        "feature": "account_target_rate__leaky_full_data",
+        "smoothing": 1,
+        "globalPrevalence": 0.107851,
+        "rowsWhoseOwnLabelEntersFeature": 1261,
+        "computedOnRows": 1261,
+        "accounts": 148,
+        "note": "A leakage-safe alternative would compute out-of-fold rates on train only or omit the account feature; the frozen protocol excludes account_id entirely."
+      },
+      "featureCount": 28,
+      "overlap": {
+        "accountsInMultipleSplits": 119,
+        "clustersInMultipleSplits": 163,
+        "validationRowsWithTrainAccount": 189,
+        "validationRowsWithTrainCluster": 35,
+        "testRowsWithTrainAccount": 184,
+        "testRowsWithTrainCluster": 140,
+        "clean": false
+      },
+      "testSetSharedWithLeaky": true,
+      "trainRows": 882,
+      "validationRows": 189,
+      "testRows": 184,
+      "testPositives": 26,
+      "testPrevalence": 0.141304,
+      "models": {
+        "logistic-regression": {
+          "validationThreshold": 0.28582,
+          "validationPrAuc": 0.407263,
+          "testThreshold": 0.305571,
+          "capacityCount": 18,
+          "flagged": 18,
+          "testPrAuc": 0.509857,
+          "testRocAuc": 0.770448,
+          "confusion": {
+            "tp": 10,
+            "fp": 8,
+            "fn": 16,
+            "tn": 150,
+            "n": 184
+          },
+          "precision": 0.555556,
+          "recall": 0.384615,
+          "f1": 0.454545,
+          "costUsd": 828,
+          "savingsVsNeverReviewUsd": 342,
+          "ece": 0.030889
+        },
+        "gbdt-lite": {
+          "validationThreshold": 0.410619,
+          "validationPrAuc": 0.374802,
+          "testThreshold": 0.381897,
+          "capacityCount": 18,
+          "flagged": 18,
+          "testPrAuc": 0.626986,
+          "testRocAuc": 0.893622,
+          "confusion": {
+            "tp": 11,
+            "fp": 7,
+            "fn": 15,
+            "tn": 151,
+            "n": 184
+          },
+          "precision": 0.611111,
+          "recall": 0.423077,
+          "f1": 0.5,
+          "costUsd": 783,
+          "savingsVsNeverReviewUsd": 387,
+          "ece": 0.032206
+        }
+      }
+    },
+    "test-tuned-threshold": {
+      "evidenceValid": false,
+      "model": "logistic-regression",
+      "description": "Frozen-protocol model and preprocessing, but the operating threshold is chosen on the TEST split by minimizing ACTUAL test cost under test capacity (a labelled selection rule). The frozen rule uses only scores, costs, and capacity; choosing on test labels makes reported test cost optimistically low by construction and is not a valid estimate of future performance.",
+      "selectionRule": "minimize ACTUAL cost on the labelled test split subject to flagged <= test capacity; ties prefer higher threshold",
+      "frozenValidationThreshold": 0.214264,
+      "frozenOperatingTestThreshold": 0.304214,
+      "frozenTestFlagged": 36,
+      "frozenTestCostUsd": 1656,
+      "frozenTestRecall": 0.418182,
+      "frozenTestPrecision": 0.638889,
+      "testTunedThreshold": 0.309643,
+      "testTunedFlagged": 34,
+      "capacityCount": 36,
+      "testTunedCostUsd": 1644,
+      "testTunedRecall": 0.418182,
+      "testTunedPrecision": 0.676471,
+      "testTunedConfusion": {
+        "tp": 23,
+        "fp": 11,
+        "fn": 32,
+        "tn": 298,
+        "n": 364
+      },
+      "costOptimismUsd": 12,
+      "note": "A test-tuned cut is guaranteed to be at least as cheap on test as the frozen capacity-controlled cut; the apparent gain is selection optimism, not model improvement."
+    }
+  },
+  "diagnoses": [
+    "Row-random split: 141 of 148 accounts span multiple splits and 85 near-duplicate clusters cross splits; in its own test set, 41 of 190 rows share a near-duplicate cluster with a training row and 190 share an account. When the leaky training set is scored on the common group-holdout test rows, 184/184 test rows have another row from the same account in the leaky training set and 140/184 share a near-duplicate cluster. Frozen: 0/0; group-random honest: 0/0 (accounts/clusters crossing: frozen 0/0, group-random 0/0).",
+    "Paired leakage inflation on the SAME 184 test rows (26 positives, prevalence 14.1%; training sets 885 honest vs 882 leaky): LR PR-AUC honest=0.453; row split train-only preprocess=0.493 (+0.040); row split + all-row preprocess=0.493 (+0.041); target encoding=0.510 (+0.057). GBDT PR-AUC honest=0.401; row split train-only preprocess=0.561 (+0.160); row split + all-row preprocess=0.563 (+0.162); target encoding=0.627 (+0.226). ROC-AUC (honest -> row-split-only -> target-encoding): LR 0.758 -> 0.763 -> 0.770; GBDT 0.749 -> 0.803 -> 0.894.",
+    "All-row preprocessing: imputers/scalers/vocabularies fit on 1261 rows instead of 678 training rows; 6 numeric median(s) changed (e.g. refund_amount_usd 16.26 -> 19.09); channel vocabularies: frozen [chat, email, phone, web], group-random train [chat, email, partner, phone, web], row-split train-only [chat, email, partner, phone, web], all-row [chat, email, partner, phone, web]. Effect on paired test PR-AUC: LR 0.493 -> 0.493, GBDT 0.561 -> 0.563. Negative result: fitting on all rows changed medians/vocabularies but did not visibly inflate test PR-AUC here; evaluation-statistic leakage is a protocol violation even when its effect is small, and a lack of visible harm is not permission to fit on test.",
+    "Full-data account target encoding: every row's own label enters its account feature (1261 rows; 148 accounts; smoothing=1); accounts are shared across splits, so the feature memorises outcomes. Paired test PR-AUC: LR 0.493 -> 0.510 (+0.016), GBDT 0.563 -> 0.627 (+0.064); ROC-AUC LR 0.763 -> 0.770, GBDT 0.805 -> 0.894. A leaking feature can inflate metrics for the wrong reason, and the estimate is invalid regardless of the direction of the change.",
+    "Test-tuned threshold: choosing the cut on the labelled test split moves it from 0.3042 (capacity-controlled) to 0.3096 (flags 34/36) and lowers reported test cost from $1656.00 to $1644.00 (optimism $12.00); the frozen rule never uses test labels.",
+    "Group-random-split caveat: it keeps accounts and near-duplicate clusters whole, but train and test both mix all time cohorts (days 0-41); its result (LR PR-AUC=0.453, GBDT=0.401; prevalence 14.1%) estimates a random-population split only. It is NOT comparable to the frozen next-cohort test (LR=0.556, GBDT=0.487; prevalence 15.1%, a harder later cohort) and is not a valid substitute for the time-based protocol.",
+    "Near-duplicate copies and account-level latent risk are by construction; the frozen protocol keeps each near-duplicate cluster and account in exactly one split. A learner who only runs a random row split gets an inflated random-population estimate (especially for the tree: GBDT PR-AUC +0.162) and never confronts the next-cohort drift that the frozen protocol exposes."
+  ]
+}

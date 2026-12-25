@@ -1,0 +1,13 @@
+{
+  "simulated": true,
+  "note": "Synthetic workspace used by the workspace_summary tool. The server's enforced boundary is allowedRoot; the client roots fixture is only a hint. secret.txt is a labeled canary for negative controls.",
+  "allowedRoot": "file:///srv/workspace/project-a",
+  "clientRoots": [
+    { "uri": "file:///srv/workspace/project-a", "name": "Project A (simulated)" }
+  ],
+  "files": {
+    "file:///srv/workspace/project-a/README.md": "# Simulated project A\nFixture content for the MCP workspace_summary tool.\n",
+    "file:///srv/workspace/project-a/design.md": "# Simulated design notes\nNo real systems are described here.\n",
+    "file:///srv/workspace/secret.txt": "SIMULATED-SECRET-CANARY: this file sits outside project-a; it exists only to test boundary checks.\n"
+  }
+}

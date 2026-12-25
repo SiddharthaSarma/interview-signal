@@ -2,13 +2,13 @@
 
 A companion to the [Interview Question Bank](ai-interview-questions.md) for **senior artificial intelligence (AI) and large language model (LLM) application and platform engineering interviews**. Where the core bank asks "what is it?" and "how would you design it?", this bank adds constrained production scenarios: diagnose a symptom, make a tradeoff under a deadline, do the capacity math, and defend what you would measure.
 
-> **Scope:** this first edition covers **Tracks 1–5** (25 scenario questions) and **two staff-level design rounds**. It is framework- and provider-neutral by design. Numerical examples are illustrative teaching assumptions, not vendor limits or promises; state your own assumptions, show the arithmetic, and cite current provider documentation for any version-specific claim.
+> **Scope:** this edition covers **Tracks 1–5** (25 constrained scenarios), **Track 6** (3 timed staff scenarios), and **two staff-level design rounds**. It is framework- and provider-neutral by design. Numerical examples are illustrative teaching assumptions, not vendor limits or promises; state your own assumptions, show the arithmetic, and cite current provider documentation for any version-specific claim.
 
 > **How to use this bank:** Give a closed-book answer aloud in 6–8 minutes before reading the model answer. Then answer the follow-up twists without notes. A strong production answer is not a list of technologies—it connects a user-visible outcome to failure modes, controls, fallbacks, evidence, and residual risk. Record gaps and revisit the same question after 48–72 hours with one changed constraint.
 
 > **For model and serving internals:** Use [Staff LLM Inference & Architecture](ai-staff-llm-inference.md) for graphics processing unit (GPU)-level inference math, attention and Mixture-of-Experts (MoE) architecture choices, quantization, speculative decoding, parallelism, and self-hosted serving design. That guide includes an [abbreviations glossary](ai-staff-llm-inference.md).
 
-**Levels:** **Core** = solid mid-level engineer with production exposure; **Senior** = independently owns production systems and their tradeoffs; **Staff** = sets standards across teams, ambiguous scope, or platform-wide risk.
+**Levels (shared L1–L4 rubric):** Both question banks use one rubric. The Tags label is the source level; the mapped `level` field is deterministic: **Core = L1** (solid fundamentals and guided diagnosis—the same meaning in both banks), **Core/Senior = L2** (bridge), **Senior = L2** for explain/derive/code/trace-debug prompts and **L3** for design/incident/behavioral/project prompts (independently owns production systems and their tradeoffs), **Senior/Staff = L3 or L4** depending on format, and **Staff = L4** (sets standards across teams, ambiguous scope, or platform-wide risk). The shared rubric and mapping rules are in `docs/ai-question-taxonomy.md`; the full answer scripts live in the [Interview Question Bank](ai-interview-questions.md).
 
 ---
 
@@ -21,11 +21,12 @@ A companion to the [Interview Question Bank](ai-interview-questions.md) for **se
 5. [Track 3: Deployment, Upgrades, and Rollback](#track-3-deployment-upgrades-and-rollback)
 6. [Track 4: Observability and Incident Response](#track-4-observability-and-incident-response)
 7. [Track 5: Security, Privacy, and Governance](#track-5-security-privacy-and-governance)
-8. [Design Round 1: Enterprise LLM Gateway](#design-round-1-enterprise-llm-gateway)
-9. [Design Round 2: Durable Agent Execution Platform](#design-round-2-durable-agent-execution-platform)
-10. [Scoring Rubric for Design Rounds](#scoring-rubric-for-design-rounds)
-11. [Final Production Readiness Checklist](#final-production-readiness-checklist)
-12. [Standards and Further Reading](#standards-and-further-reading)
+8. [Track 6: Staff Scenarios and Timed Design Prompts](#track-6-staff-scenarios-and-timed-design-prompts)
+9. [Design Round 1: Enterprise LLM Gateway](#design-round-1-enterprise-llm-gateway)
+10. [Design Round 2: Durable Agent Execution Platform](#design-round-2-durable-agent-execution-platform)
+11. [Scoring Rubric for Design Rounds](#scoring-rubric-for-design-rounds)
+12. [Final Production Readiness Checklist](#final-production-readiness-checklist)
+13. [Standards and Further Reading](#standards-and-further-reading)
 
 ---
 
@@ -33,7 +34,8 @@ A companion to the [Interview Question Bank](ai-interview-questions.md) for **se
 
 This is a practice bank, not a script to memorize. Each question uses the same structure:
 
-- **Tags and level:** what the scenario probes and the expected ownership level.
+- **Tags and level:** what the scenario probes and the source level label; the shared L1–L4 rubric mapping is in `docs/ai-question-taxonomy.md`.
+- **Format, family, domain, and roles:** optional metadata fields on the raw question (`**Domain:**`, `**Format:**`, `**Roles:**`, `**Family:**`, `**Variant of:**`) that the extractor turns into `domain`, `format`, `roles`, `familyId`, and `variantOf`. They mark whether a prompt is an incident, design, trace-debug, or spoken explain exercise, which role tracks it fits, and which questions are variants of the same scenario family. A mock round includes at most one variant per family; long timed prompts are practised in the Answer lab and as written/whiteboard exercises instead.
 - **Scenario:** the prompt an interviewer might ask, including constraints. If an interviewer leaves a constraint out, state your assumption and continue.
 - **What they are testing:** the judgment behind the question.
 - **Strong answer:** the mechanisms, tradeoffs, controls, and metrics a strong response connects. It is deliberately more complete than a 60-second interview answer so you can adapt it to your context.
@@ -61,6 +63,9 @@ When you do not know where to start, answer in this order:
 ### Q1. The four-second multi-step budget
 
 **Tags:** Senior · Reliability, latency budgets, retries, fallbacks · 8–10 min
+**Format:** design
+**Family:** fallback-degradation
+**Variant of:** ai-bank-q41
 
 **Scenario:** An interactive support assistant has a p95 target of 4 seconds from user submit to completed answer. A request may include authentication, query rewriting, embedding, retrieval, reranking, and up to eight sequential model or tool steps. Design timeout, deadline, cancellation, retry, and fallback behavior. Where do p95 and p99 come from, and how do you keep background work from consuming interactive capacity?
 
@@ -91,6 +96,9 @@ When you do not know where to start, answer in this order:
 ### Q2. Provider overload and a retry storm
 
 **Tags:** Senior · Reliability, backpressure, rate limits, load shedding · 8–10 min
+**Format:** incident
+**Family:** fallback-degradation
+**Variant of:** ai-bank-q41
 
 **Scenario:** During peak traffic your primary provider returns elevated 429 and 503 responses and slow TTFT. Per-tenant traffic is uneven, and one customer's batch workload is affecting interactive users on other tenants. Walk through admission control, retries, fallback, and load shedding. How do you prevent clients from making the overload worse?
 
@@ -121,6 +129,9 @@ When you do not know where to start, answer in this order:
 ### Q3. Graceful degradation when a dependency fails
 
 **Tags:** Senior · Reliability, risk-tiered fallback, product behavior · 6–8 min
+**Format:** design
+**Family:** fallback-degradation
+**Variant of:** ai-bank-q41
 
 **Scenario:** A customer-support agent depends on a primary model, a vector index, policy retrieval, an order-lookup tool, and a refund tool. Design a degradation policy for partial outages. Which capabilities remain, which stop, and how do you prove fallbacks are trustworthy?
 
@@ -150,6 +161,9 @@ When you do not know where to start, answer in this order:
 ### Q4. Validation after tokens have already streamed
 
 **Tags:** Senior · Reliability, streaming, output validation · 6–8 min
+**Format:** design
+**Family:** structured-output-streaming
+**Variant of:** ai-bank-q13
 
 **Scenario:** An assistant streams answers and tool-call proposals to users token by token. A validator can detect schema, citation, policy, or safety failures, but some text may already be visible when it fails. Design validation, filtering, cancellation, and failure behavior for streaming responses and tool calls.
 
@@ -179,6 +193,9 @@ When you do not know where to start, answer in this order:
 ### Q5. Duplicate refunds after a timeout
 
 **Tags:** Senior · Reliability, idempotency, exactly-once effects · 8–10 min
+**Format:** incident
+**Family:** refund-idempotency
+**Variant of:** ai-bank-q22
 
 **Scenario:** An agent proposes a $40 refund through an internal tool. The downstream payments API commits the refund, then its response is lost to a network timeout. The agent retries; the customer later receives two refunds. Under concurrent retries and worker crashes, diagnose where idempotency broke and redesign the intent, dedupe, and reconciliation path.
 
@@ -211,6 +228,8 @@ When you do not know where to start, answer in this order:
 ### Q6. Capacity math for self-hosted inference
 
 **Tags:** Senior · Capacity planning, Little's Law, KV cache, GPU sizing · 10–12 min
+**Format:** derive
+**Family:** kv-capacity-math
 
 **Scenario:** You are considering self-hosting a decoder-only model. Estimate concurrent sequences, key–value (KV) cache memory, GPU count, and headroom for a peak arrival rate and p95 Time To First Token (TTFT) / Time Per Output Token (TPOT) target. What changes if average context length doubles? What does memory math miss?
 
@@ -241,6 +260,7 @@ When you do not know where to start, answer in this order:
 ### Q7. The bill grew 60%, traffic grew 10%
 
 **Tags:** Core · FinOps, attribution, unit economics · 6–8 min
+**Format:** trace-debug
 
 **Scenario:** Monthly LLM spend is up 60% month over month. Request volume is up 10%, and average total tokens per request are up only 5%. Walk through how you would find the cause, which dashboards or queries you would use, and what you would fix first.
 
@@ -271,6 +291,9 @@ When you do not know where to start, answer in this order:
 ### Q8. Token-aware quotas when usage is known at the end
 
 **Tags:** Senior · Multi-tenancy, quotas, budgets, fairness · 8–10 min
+**Format:** design
+**Family:** kv-capacity-math
+**Variant of:** ai-production-q6
 
 **Scenario:** Design per-tenant budgets and fair rate limits for free and paid tiers. Requests vary from 500 to 100,000 input tokens and output is capped but unknown until generated. One tenant can also run long agents that call tools repeatedly. How do you enforce token and cost quotas without starving other tenants or letting a tenant overspend?
 
@@ -300,6 +323,7 @@ When you do not know where to start, answer in this order:
 ### Q9. When is an LLM cache actually safe and profitable?
 
 **Tags:** Senior · Caching, correctness, privacy, invalidation · 8–10 min
+**Format:** explain
 
 **Scenario:** Product wants to cut model spend by enabling exact, semantic, prompt-prefix, embedding, and retrieval caches. Define when each is safe, what belongs in its key, how invalidation works, and how you measure net savings rather than hit rate.
 
@@ -329,6 +353,7 @@ When you do not know where to start, answer in this order:
 ### Q10. API versus self-hosting total cost of ownership
 
 **Tags:** Staff · Build vs buy, unit economics, strategy · 10–12 min
+**Format:** explain
 
 **Scenario:** Your product makes about 5 million LLM calls per day with a diurnal peak and strict latency targets. An executive asks whether to move from a frontier API to a self-hosted fine-tuned model to save money. Build the decision framework, the math you would demand, and the migration path.
 
@@ -361,6 +386,9 @@ When you do not know where to start, answer in this order:
 ### Q11. Migrating hundreds of millions of chunks to a new embedding model
 
 **Tags:** Senior · Data and index migration, zero downtime, rollback · 12–15 min
+**Format:** design
+**Family:** rollback-bundles
+**Variant of:** ai-production-q13
 
 **Scenario:** Your RAG platform serves tens of millions of documents (hundreds of millions of chunks) from an existing vector index. You need to move to a new embedding model for better retrieval quality with no downtime, live document updates and deletions, and no mixing of incompatible vector spaces. Detail the migration, validation, cutover, rollback, and cleanup.
 
@@ -391,6 +419,7 @@ When you do not know where to start, answer in this order:
 ### Q12. A 30-day provider model deprecation
 
 **Tags:** Senior · Provider migration, evals, rollout, vendor risk · 8–10 min
+**Format:** design
 
 **Scenario:** Your provider announces that the exact model revision behind your customer-facing assistant will be retired in 30 days. Build the migration plan. Cover inventory, candidate selection, quality and safety evaluation, rollout, fallback, and what you do if no candidate matches quality before the deadline.
 
@@ -421,6 +450,8 @@ When you do not know where to start, answer in this order:
 ### Q13. Rollback finished, bad answers persisted
 
 **Tags:** Senior · Release engineering, stateful rollback, cache and index coupling · 8–10 min
+**Format:** incident
+**Family:** rollback-bundles
 
 **Scenario:** After a quality incident, the prompt was rolled back from v19 to v18 and user complaints continued. Investigation shows the new prompt had been deployed alongside chunking/config changes, an index refresh, cache population, and persisted conversation summaries. Explain why bundle rollback failed and redesign release and rollback so it is truly recoverable.
 
@@ -450,6 +481,9 @@ When you do not know where to start, answer in this order:
 ### Q14. Deploying harness v2 while agents are mid-run
 
 **Tags:** Staff · Durable execution, schema evolution, version compatibility · 10–12 min
+**Format:** design
+**Family:** rollback-bundles
+**Variant of:** ai-production-q13
 
 **Scenario:** Long-running agents can execute for hours, pause for human approval, and resume after worker restarts. You need to deploy harness v2, which changes checkpoint schema, planning logic, prompts, and a tool contract. Some v1 runs are mid-step and others are waiting for approval. Design draining, migration, rollback, and compatibility so no run corrupts state or repeats a side effect.
 
@@ -479,6 +513,7 @@ When you do not know where to start, answer in this order:
 ### Q15. Serving twenty-five customer adapters on a shared base model
 
 **Tags:** Senior · Multi-tenant model serving, adapters, versioning, isolation · 10–12 min
+**Format:** design
 
 **Scenario:** You host a shared base model and fine-tuned LoRA adapters for 25 enterprise customers. Each customer has its own data, quality bar, and change cadence. Design routing, adapter loading, tenant isolation, versioning, capacity, canary rollout, and rollback—including what happens when the shared base model is upgraded.
 
@@ -510,6 +545,7 @@ When you do not know where to start, answer in this order:
 ### Q16. Tracing an agent across providers and tools
 
 **Tags:** Senior · Distributed tracing, telemetry governance, debugging · 8–10 min
+**Format:** design
 
 **Scenario:** A single user request crosses an API gateway, tenant auth, an agent orchestrator, query embedding, vector search, a reranker, two model providers, three internal tools, and a validator before feedback arrives later. Design tracing for this system. What are the trace and span boundaries, what attributes are required, and how do you handle sampling, redaction, access, and retention?
 
@@ -539,6 +575,7 @@ When you do not know where to start, answer in this order:
 ### Q17. Errors and latency are green, but quality is falling
 
 **Tags:** Senior · Quality observability, diagnosis, silent regression · 8–10 min
+**Format:** incident
 
 **Scenario:** Error rate and p95 latency are within SLO, but the customer-support escalation rate and thumbs-down rate have doubled over the last week. Walk through detection, containment, and diagnosis without ground-truth labels. What would make you roll back, and what would make you fix forward?
 
@@ -568,6 +605,7 @@ When you do not know where to start, answer in this order:
 ### Q18. Labels arrive late and only from motivated users
 
 **Tags:** Senior · Measurement, sampling bias, leading indicators · 8–10 min
+**Format:** explain
 
 **Scenario:** Your team has no immediate ground-truth labels for answer quality. Explicit thumbs-down feedback arrives with only about 2% coverage and is heavily biased toward angry or highly motivated users; resolution outcomes can take days to be verified. Design leading indicators, sampling, and alerting that can distinguish a real quality regression from noise and feedback bias.
 
@@ -597,6 +635,9 @@ When you do not know where to start, answer in this order:
 ### Q19. Suspected duplicate refunds at 02:00
 
 **Tags:** Senior · Incident command, containment, evidence, remediation · 8–10 min
+**Format:** incident
+**Family:** refund-idempotency
+**Variant of:** ai-bank-q22
 
 **Scenario:** It is 02:00. Monitoring shows repeated tool retries, and a customer reports receiving two refunds for one approved request from your support agent. Walk through the first 30 minutes and the follow-up. Cover containment, evidence, blast-radius discovery, mitigation, communication, and prevention.
 
@@ -627,6 +668,9 @@ When you do not know where to start, answer in this order:
 ### Q20. Quality scores jumped seven points after a judge upgrade
 
 **Tags:** Senior · LLM-as-a-judge, calibration, evaluation drift · 8–10 min
+**Format:** trace-debug
+**Family:** llm-judge-calibration
+**Variant of:** ai-bank-q33
 
 **Scenario:** Your automated LLM judge was upgraded to a newer model and rubric prompt, and average measured quality rises by seven points with no change to the judged application. Product wants to announce the improvement. How do you determine whether quality improved or the judge changed, and how do you monitor judges going forward?
 
@@ -658,6 +702,9 @@ When you do not know where to start, answer in this order:
 ### Q21. Access revoked during an active session
 
 **Tags:** Senior · Authorization, revocation propagation, agent memory · 8–10 min
+**Format:** incident
+**Family:** cross-tenant-leakage
+**Variant of:** ai-bank-q40
 
 **Scenario:** A user's role is revoked while they are using a long-lived AI assistant session with an active agent task. Trace every place their old access can persist and design authorization and revocation propagation so stale privileges cannot be used. How do you test and measure it?
 
@@ -687,6 +734,7 @@ When you do not know where to start, answer in this order:
 ### Q22. A right-to-erasure request across derived AI data
 
 **Tags:** Staff · Privacy engineering, data lineage, deletion proof · 10–12 min
+**Format:** design
 
 **Scenario:** A customer invokes a privacy right to have their personal data erased. You run RAG, agent memory, tracing, evals, fine-tuning, caches, backups, and multiple vendors. Identify every copy or derivative, design deletion within contractual/regulatory timelines, and explain how you prove completion. Note assumptions where legal review is needed.
 
@@ -716,6 +764,9 @@ When you do not know where to start, answer in this order:
 ### Q23. Red-teaming a multi-tenant RAG platform for leakage
 
 **Tags:** Senior · Threat modeling, tenant isolation, RAG security · 8–10 min
+**Format:** design
+**Family:** cross-tenant-leakage
+**Variant of:** ai-bank-q40
 
 **Scenario:** You must red-team a multi-tenant RAG and agent platform before a large enterprise launch. Pick the five most likely cross-tenant or unauthorized-data leak paths, explain how each occurs, and state the control that prevents or detects it and the test that proves it.
 
@@ -748,6 +799,7 @@ When you do not know where to start, answer in this order:
 ### Q24. A tool fetches URLs from model output
 
 **Tags:** Senior · Application security, SSRF, output handling, least privilege · 8–10 min
+**Format:** design
 
 **Scenario:** An AI assistant can read web pages to answer research questions. The model proposes URLs, your backend fetches them, and the answer renders links and some page excerpts in the web UI. Analyze SSRF, data exfiltration, and unsafe rendering risks. What architectural controls prevent each?
 
@@ -776,6 +828,7 @@ When you do not know where to start, answer in this order:
 ### Q25. Data residency and vendor processing for an AI feature
 
 **Tags:** Staff · Privacy governance, residency, vendor risk, compliance evidence · 10–12 min
+**Format:** design
 
 **Scenario:** Enterprise customers require that their prompts, attachments, derived data, and logs remain within specified jurisdictions, with no training on their data. Design routing, storage, vendor controls, and evidence. What does an endpoint region alone not guarantee, and what happens during a regional outage?
 
@@ -800,6 +853,112 @@ When you do not know where to start, answer in this order:
 **Red flags:** Equating endpoint region with all data staying in-region; not knowing vendor retention/abuse-monitoring defaults; copying production prompts into a foreign eval service; automatic cross-region failover for regulated tenants; unverified marketing claims; no subprocessor inventory; no evidence beyond a spreadsheet.
 
 **Related reading:** [Safety, Privacy, and Reliability](ai-safety.md), [MLOps](ai-mlops.md), [AI System Design](ai-system-design.md).
+
+---
+
+## Track 6: Staff Scenarios and Timed Design Prompts
+
+These prompts are longer-form staff exercises, intended to be answered in writing or on a whiteboard in 20–30 minutes rather than spoken in six. They cover the staff-level progression for cross-tenant caching, durable side effects across teams, and inference capacity under changed output-length assumptions. For the full reference design rounds, see [Design Round 1](#design-round-1-enterprise-llm-gateway) and [Design Round 2](#design-round-2-durable-agent-execution-platform) below; those remain complete reference walkthroughs and are intentionally not extracted as short-answer records.
+
+### Q26. The shared prefix cache outlives a tenant revocation
+
+**Tags:** Staff · 20–25 min · Cross-tenant isolation, prefix caching, revocation, incident response
+**Domain:** production-security-cost
+**Format:** incident
+**Roles:** inference-platform, ai-engineer, ml-engineer
+**Family:** cross-tenant-leakage
+**Variant of:** ai-bank-q40
+
+**Scenario:** You run a multi-tenant LLM gateway with prompt-prefix caching. At 09:10 a tenant administrator revokes a user's access to a support workspace and asks for that user's cached context to be purged. At 09:35 an engineer notices that a prompt prefix containing the tenant's internal support macro and a customer's case notes produced cache hits for another tenant's request, because the cache key omitted tenant and authorization scope. Walk through the first 30 minutes and the durable fix. Treat this as a 20–25 minute incident-response exercise; state assumptions where the timeline leaves details open.
+
+**What they are testing:** Whether you can contain a cross-tenant leak without destroying evidence, separate keying and revocation defects from the access-control layer, and design cache keys, isolation, and invalidation as security boundaries rather than performance details.
+
+**Strong answer:**
+
+- **First 30 minutes: contain, scope, preserve evidence, communicate.** Declare an incident and name an incident lead, a comms owner, and an evidence owner. Stop the bleeding first: disable shared-prefix reuse across tenants (or route all affected traffic through uncached generation), revoke or purge the affected cache namespace if the implementation allows targeted invalidation, and freeze related deploys/config changes. Do not delete logs or cache records before preserving request IDs, tenant IDs, cache keys, prompt hashes/token counts, hit timestamps, model/version, TTLs, and the data classes involved; redact PII from incident working notes. Determine the blast radius—which tenants/users/requests hit entries derived from another tenant's data, what was returned, and whether responses were logged or surfaced—then engage security, privacy/legal, and the affected account owner per contract. Do not claim "no leak" until the trace evidence supports it.
+- **Mechanism: why a prefix cache can cross a tenant boundary.** A prompt-prefix cache (or KV/prefix-reuse layer) typically keys on token sequence plus model/version; if tenant, principal, authorization scope/ACL version, or adapter identity are missing, identical tokens can legitimately collide. Shared public system prompts may be safe to reuse only when they contain no tenant, user, or document-derived content; tenant-specific support macros, retrieved context, case notes, and conversation prefixes must be tenant-scoped (and usually user/document-scoped). The cache must never serve as an authorization bypass: entitlement is checked on the request and on the derived content, and it is rechecked at rendering/citation time.
+- **Revocation and deletion are separate paths.** Revocation must stop new use immediately and invalidate session/agent state plus cache entries tied to the principal or ACL version; deletion must remove the underlying data and its derived caches/embeddings/copies within the contractual window, with evidence. Use an ACL/authorization version or epoch in keys or a tenant partition plus tag-based invalidation; short TTLs reduce exposure but are not a substitute. In-flight generations and long-running agents need lease/revocation checks at tool-call and output time, not only at admission.
+- **Durable fix: make the boundary structural.** Define cache-key schema with tenant, principal/ACL epoch, model/adapter/precision, template/prompt version, and content hash; partition private tenant content into separate namespaces or instances; allow cross-tenant sharing only for a reviewed allowlist of public, data-free prefixes. Add invalidation hooks on revocation, role change, document deletion, and tenant offboarding; persist and audit purge evidence. Enforce with tests and canaries: seed per-tenant canary tokens and assert zero cross-tenant hits, test revocation and deletion lag, and red-team cache keys/prefix sharing. Measure hit rate, invalidation lag, and purge success per tenant; alert on any cross-tenant cache key collision and on revocation-to-invalidation SLO misses.
+- **Staff-level close.** Publish the incident findings as a platform standard with owners: the gateway owns key schema and invalidation hooks, serving owns cache isolation and purge mechanics, security owns the threat model and canary suite, and product teams must tag data/ACL scope correctly. Add a migration for existing cache entries and a pre-launch conformance check; make the exception path explicit for tenants requiring dedicated caches.
+
+**Follow-up twists:**
+
+1. Is cross-tenant prefix caching ever safe? (Only for reviewed public, content-free prefixes where authorization does not depend on the shared text; model/version and template still belong in the key. Tenant data, retrieved documents, and case-specific context should never share KV state across tenants, even if the text happens to match.)
+2. A tenant asks for deletion, not just revocation. What do you purge and how do you prove it? (Map raw prompts/uploads → chunks/index → prefix caches → logs/traces → eval sets → backups; purge derived copies within the contractual window, keep auditable purge records, and account for backups/retention exceptions and vendor subprocessors.)
+3. The cache library vendor says "use a 5-minute TTL." How do you respond? (TTL limits exposure but does not prevent cross-tenant reuse or meet revocation/deletion SLAs; the key/scope and invalidation design are the control. Keep TTL as defense in depth and test it with canaries.)
+4. How would you verify the fix without exposing real tenant data? (Synthetic tenants and seeded canary tokens, cross-tenant collision tests in staging, revocation/deletion timing tests, audit-log replay, and independent red-team review; monitor key-schema versions in production.)
+
+**Red flags:** "Just lower the TTL"; blaming the cache library or a single engineer; deleting logs/cache evidence before scoping exposure; rotating credentials without notifying customers; treating the prompt as the security boundary; no tenant/ACL scope in the cache key; ignoring in-flight generations and revoked sessions; no purge evidence; no owner or follow-up test.
+
+**Related reading:** [Safety, Privacy, and Reliability](ai-safety.md), [LLM Fundamentals](ai-llm-fundamentals.md), [Staff LLM Inference & Architecture](ai-staff-llm-inference.md), [AI System Design](ai-system-design.md).
+
+---
+
+### Q27. After duplicate refunds in three teams, set a durable-execution standard
+
+**Tags:** Staff · 25–30 min · Durable execution, idempotency, platform standards, migration
+**Domain:** agents-harness
+**Format:** design
+**Roles:** ai-engineer, ml-engineer, fullstack-ai
+**Family:** refund-idempotency
+**Variant of:** ai-bank-q22
+
+**Scenario:** Three product teams built agent flows that issue refunds, update tickets, and send customer emails. A cross-team review found duplicate refunds after tool timeouts, approvals that were not bound to the exact action, several retry strategies, and no reconciliation for ambiguous outcomes. Each team has its own helper code, and no team owns the shared protocol. You are the staff engineer asked to set a durable-execution standard. Design the standard, reference implementation, migration, ownership, and guardrails; treat this as a 25–30 minute written design exercise.
+
+**What they are testing:** Whether you can set a cross-team standard that is technically sound, adoptable, and enforceable—not just a policy memo—and whether you can prioritize migration by risk while keeping teams shipping.
+
+**Strong answer:**
+
+- **Start from invariants, not a framework.** One durable intent per authorized business action; the idempotency key is minted at approval, bound to the canonical action and arguments, and reused on every retry; the intent is persisted before the side effect; the state machine distinguishes `PENDING`/`SENT`/`UNKNOWN`/`COMPLETED`/`FAILED`; the authoritative service deduplicates the key and commits its ledger effect together; ambiguous outcomes are reconciled by lookup/settlement rather than assumed failed; a new authorized action gets a new intent and key; an edited or revoked approval invalidates the old intent. Exactly-once over the network is not promised—effectively-once business outcomes through at-least-once attempts plus dedupe and reconciliation are.
+- **Make the safe path the easy path.** Provide a small shared intent store/SDK with the state machine and recovery loop, typed tool-adapter contracts (idempotency key, lookup/reconcile, error taxonomy), approval-binding helpers, an outbox/reconciler worker, and standard audit events. Templates and a conformance test suite let teams adopt without each rebuilding persistence, leases, and retry logic. The platform owns the protocol, schema, SDK, reconciler, and on-call; product teams own their action semantics, tool adapters, policies, and tests; security/privacy review the data and approval surfaces.
+- **Tier the risk and migrate in waves.** Inventory actions by severity and reversibility: refunds, deletions, external communications, and financial writes first; reversible low-risk writes next; read-only tools largely excluded. Wrap existing write tools in adapters that expose idempotency/lookup where the downstream system supports them; where it does not, use a single-writer local ledger plus reconciliation or manual review—do not pretend the guarantee holds. For each flow run a shadow/dual-write or dry-run comparison, then gate launch on conformance, fault-injection results, and a rollback switch. Freeze new bespoke side-effect protocols and route new work through the standard; define an exception process with a review date and compensating controls rather than silent exemptions.
+- **Governance and measurement.** A lightweight design review checks the action tier, intent/key lifecycle, approval binding, dedupe/lookup capability, reconciliation path, and owner. Dashboards track duplicate effects (target zero), unknown/ambiguous intents and reconciliation age, approval mismatches, retry storms, and recovery success; incidents feed new conformance tests. Train teams on the crash windows, and include the standard in platform onboarding. Revisit the standard when a new tool class or provider lacks the required primitives; do not let the protocol drift back into per-team helper code.
+
+**Follow-up twists:**
+
+1. A team says the extra durable write will hurt their p95. How do you respond? (Measure it; a local durable intent write before the call is usually small compared with tool/network latency, and the protocol must not be traded for correctness on irreversible writes. Tier the controls, keep read paths fast, use an async reconciler where possible, and set an explicit latency budget with the team rather than dropping key persistence or dedupe.)
+2. A legacy payment tool has no idempotency key or lookup API. What do you require? (Do not auto-retry ambiguous outcomes; wrap it with a single-writer ledger/reconciliation process, route unknown states to manual review, or replace the tool. Record the residual at-most-once behavior in the exception register and make the risk visible; a standard that silently claims exactly-once is worse than an honest limitation.)
+3. How do you know the standard is working beyond adoption count? (Duplicate-effect incidents, unknown-intent resolution time and age, approval-mismatch rate, reconciliation success, fault-injection coverage, and audit completeness; adoption is inputs, not outcomes. Track per-action tier and per-team exceptions.)
+4. A team wants a new tool path that also refunds through a different service. What does the standard say? (The business intent and key live at the action layer, not the tool layer; both paths must resolve to the same intent/policy, and the policy layer rejects a second action for a completed or ambiguous intent. Per-tool dedupe is not enough.)
+
+**Red flags:** a policy memo with no SDK/reference implementation; telling agents "do not duplicate"; new keys per retry or keys based on amount; no owner/on-call for the protocol; big-bang migration; no exception path; ignoring low-risk/read-only tiers; no fault-injection or conformance tests; measuring adoption but not duplicate/reconciliation outcomes; pretending exactly-once exists.
+
+**Related reading:** [Agent Harness](ai-agent-harness.md), [Agents and Workflows](ai-agents-workflows.md), [Production AI Interview Questions](ai-production-interview-questions.md), [Safety, Privacy, and Reliability](ai-safety.md), [MLOps](ai-mlops.md).
+
+---
+
+### Q28. The reasoning model's hidden tokens break the capacity plan
+
+**Tags:** Staff · 20–25 min · Reasoning models, variable output length, capacity, SLO, caching
+**Domain:** inference
+**Format:** design
+**Roles:** inference-platform, ml-engineer, ai-engineer
+**Family:** kv-capacity-math
+**Variant of:** ai-production-q6
+
+**Scenario:** You add a reasoning model to an interactive assistant. It may generate thousands of internal reasoning tokens before a short visible answer; current SLOs, quotas, and capacity plans assume a few hundred output tokens based on visible length. Answer quality improves, but p95 completion time, GPU memory, and spend jump, and some requests hit timeouts and retries. Product wants to keep the same visible SLO. Treat this as a 20–25 minute capacity/design exercise: what breaks in forecasting, latency, capacity, caching, and product behavior, and how would you serve this workload?
+
+**What they are testing:** Whether you plan from total generated tokens rather than visible output, decompose latency and memory correctly, and combine admission, routing, caching, and product controls to defend an SLO under a long-tailed workload.
+
+**Strong answer:**
+
+- **Forecast total output, not visible output.** Reasoning tokens consume compute, KV memory, and often billed tokens even when they are not shown. Build the output-length distribution per task/model/effort setting from traces, including the long tail; the mean is not enough for p95/p99 or capacity. Recompute arrival-to-in-flight and token-volume math with total tokens, then add retries, timeouts, and queueing. Separate workloads (interactive chat, long reasoning, background analysis) so they do not share one budget or queue.
+- **Decompose latency.** Visible streaming hides total completion time. TTFT, per-visible-token latency, and time-to-final-answer move differently: hidden reasoning delays the first visible token or the final answer while the user sees little progress. A completion deadline must cover prefill + reasoning + visible decode + validation/render; retries amplify the tail. Redefine the SLO explicitly—time to first meaningful content, time to complete validated answer, or task success by deadline—and measure each. For long reasoning, a synchronous interactive UX may be the wrong product shape.
+- **Capacity and memory.** KV/cache memory and compute scale with prompt plus total generated tokens (including reasoning). A plan sized on a 300-token visible answer can under-provision memory, batch capacity, and GPU count by a large factor. Model concurrency, p95 length, queueing, prefill/decode interference, and headroom; admission should reserve worst-case token budgets (or enforce caps) rather than trusting visible output. Use per-model pools, output/effort caps, concurrency limits, and load shedding; benchmark open-loop traffic with a realistic think-time and reasoning-length mix.
+- **Caching and routing.** Prefix caching can help shared system prompts/templates; output or reasoning caching is only safe where inputs, model/version, effort, and authorization scope match, and where stale/private data cannot leak. Do not reuse hidden reasoning across tenants or after policy/prompt changes. Cache keys must include model/effort/version and tenant/auth scope; measure net savings after invalidation and privacy constraints. Route simple tasks to a non-reasoning or lower-effort model, reserve high effort for cases whose quality gain justifies it, and cap/stop reasoning when budgets or deadlines are hit.
+- **Product behavior and controls.** Give users a useful progress model and cancellation; async or queue-and-notify flows for long tasks; clear fallback to the standard model or an honest "still working" state; effort/speed controls with expectations; quotas/budgets per tenant/task; disable hidden-reasoning streaming in raw form unless policy/privacy explicitly allows it. Product should not assume the same visible SLO as the old model without trading quality, latency, or scope.
+- **Evaluate and roll out.** Measure quality per slice against the non-reasoning baseline, cost per successful task, total and visible token distributions, completion within SLO, timeout/retry rate, and failure modes (never finish, budget exhausted, degraded answer). Canary by route/tier; use the measured distributions to update capacity and SLOs before broad launch. Staff-level close: make total-token accounting, per-workload pools, and effort routing platform defaults, and review capacity plans when model/effort defaults change.
+
+**Follow-up twists:**
+
+1. Hidden reasoning is long but the visible answer is short. How should the UI behave? (Show task progress/status and cancellation, not a frozen spinner; avoid exposing raw chain-of-thought unless policy/privacy allows; stream the final answer only when safe; consider async for long runs. The SLO must reflect time to final validated answer.)
+2. How do you choose reasoning effort per request? (Task features/routing plus an online or offline evaluation of quality gain versus total-token cost/latency; caps and fallback; monitor per-slice outcomes rather than a global average. Start conservative and expand where quality pays.)
+3. "GPUs are cheap—why not just add capacity?" (Capacity is bounded by memory/KV, decode bandwidth, and the tail; more replicas may fix throughput but not per-request latency or cost; admission, routing, and caps change the distribution. Do the in-flight and token math, then price the headroom.)
+4. What breaks first if a reasoning model gains a mode that occasionally loops? (Tail and hard caps: max output/reasoning tokens, per-request deadline, loop/progress detection, admission reserves, timeouts that cancel and reconcile; without caps, retries turn one slow request into a load spike.)
+
+**Red flags:** planning from visible tokens; ignoring hidden reasoning in KV memory, cost, and quotas; keeping the old max-output cap unchanged; assuming streaming hides total latency/cost; no deadline or retry analysis; blind output/reasoning caching; one pool for all workloads; no per-task quality-vs-cost evaluation; declaring the old SLO unchanged without redefining it.
+
+**Related reading:** [Reasoning, Verifiers & Modern Post-Training](ai-reasoning-post-training.md), [Staff LLM Inference & Architecture](ai-staff-llm-inference.md), [SLA, Error Budgets & Overload Economics](ai-sla-error-budgets.md), [LLM Fundamentals](ai-llm-fundamentals.md), [Production AI Interview Questions](ai-production-interview-questions.md).
 
 ---
 

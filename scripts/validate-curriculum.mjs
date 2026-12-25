@@ -3,17 +3,17 @@
  * Validate Signal's curriculum map (`src/data/curriculum.json`).
  * Usage: node scripts/validate-curriculum.mjs (or `npm run validate:curriculum`)
  *
- * The map is the learning-path and practice-plan layer over the 108-topic
+ * The map is the learning-path and practice-plan layer over the 125-topic
  * catalog. This gate pins its shape and keeps it honest against the existing
  * content sources:
  *
- *  - 108 entries (one per catalog topic, no extras), 26 stages, shelf-order
- *    category counts (3/10/7/10/42/35/1) and the HLD/AI section counts
- *    (13/29; 2/4/6/4/15/4);
+ *  - 125 entries (one per catalog topic, no extras), 29 stages, shelf-order
+ *    category counts (3/10/7/10/42/52/1) and the HLD/AI section counts
+ *    (13/29; 2/4/4/6/5/15/4/12);
  *  - stage registry: known disciplines/tracks, contiguous stage and entry
  *    orders, per-discipline stage counts;
- *  - `backed` matches the real lesson/bank backing (`studio` 20 = 18 + 2;
- *    `archive` 88), and studio targets are pinned to `lesson`/`bank` with
+ *  - `backed` matches the real lesson/bank backing (`studio` 21 = 19 + 2;
+ *    `archive` 104), and studio targets are pinned to `lesson`/`bank` with
  *    priority `done`;
  *  - prerequisite edges resolve, stay acyclic, and never point later than the
  *    dependent within the same track; `related` is symmetric and disjoint
@@ -61,29 +61,34 @@ const DISCIPLINE_TRACK = {
 };
 
 // Pinned map shape — intentional growth bumps these alongside the content.
-const EXPECTED_ENTRIES = 108;
-const EXPECTED_STAGES = 26;
-const EXPECTED_STUDIO = 20;
-const EXPECTED_ARCHIVE = 88;
-const EXPECTED_CATEGORY_COUNTS = { Basics: 3, DSA: 10, LLD: 7, Frontend: 10, HLD: 42, AI: 35, Career: 1 };
-const EXPECTED_TRACK_COUNTS = { dsa: 10, lld: 7, hld: 42, ai: 35, frontend: 10 };
-const EXPECTED_STAGE_COUNTS = { Basics: 2, DSA: 5, LLD: 3, Frontend: 4, HLD: 5, AI: 6, Career: 1 };
+const EXPECTED_ENTRIES = 125;
+const EXPECTED_STAGES = 29;
+const EXPECTED_STUDIO = 21;
+const EXPECTED_ARCHIVE = 104;
+const EXPECTED_CATEGORY_COUNTS = { Basics: 3, DSA: 10, LLD: 7, Frontend: 10, HLD: 42, AI: 52, Career: 1 };
+const EXPECTED_TRACK_COUNTS = { dsa: 10, lld: 7, hld: 42, ai: 52, frontend: 10 };
+const EXPECTED_STAGE_COUNTS = { Basics: 2, DSA: 5, LLD: 3, Frontend: 4, HLD: 5, AI: 9, Career: 1 };
 const EXPECTED_SECTION_COUNTS = {
   HLD: { 'Fundamentals & Building Blocks': 13, 'Real-World Interview Questions': 29 },
   AI: {
     'Start Here': 2,
+    'Foundations: Math, Data & Classical ML': 4,
     'Model Foundations': 4,
     'LLM Apps & Agents': 6,
-    'Quality & Production': 4,
+    'Quality & Production': 5,
     'Learning: AI Inference Infra': 15,
     'Interview Practice': 4,
+    'Specialist Tracks': 12,
   },
 };
 const EXPECTED_STAGE_ENTRY_COUNTS = {
   'hld-designs-core': 10,
   'hld-designs-infra': 8,
   'hld-designs-breadth': 9,
+  'ai-math-data': 4,
+  'ai-eval-primer': 2,
   'ai-inference': 15,
+  'ai-specialists': 12,
   'lld-worked': 4,
 };
 const EXPECTED_HUB_COUNTS = { hldDesigns: 27, aiChapters: 14, lldProblems: 4 };

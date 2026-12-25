@@ -1,0 +1,119 @@
+{
+  "_note": "SIMULATED load trace for labs/ai/structured-output. Times are simulated milliseconds, not wall-clock measurements. 'attempts' is the scripted sequence available to the bounded repair ladder (attempt 1 + at most 1 repair); 'target' strings are valid schema-language outputs used to drive a deterministic constrained sampler. dropAfterTokens simulates a transport drop mid-stream; maxTokens simulates a decode cut. Never cite these counts or simulated waits as throughput or latency measurements.",
+  "label": "simulated-structured-output-trace-v1",
+  "seed": 20261224,
+  "compilerVersion": "toy-schema-compiler-v1",
+  "tokenizer": "base",
+  "warmSchemas": ["status_ok", "range"],
+  "compile": {
+    "workerCount": 1,
+    "costMsPerCompile": 12,
+    "budgetMs": 25,
+    "cacheCapacity": 8
+  },
+  "maxRepairs": 1,
+  "requests": [
+    {
+      "id": "r01",
+      "arrivalMs": 0,
+      "schema": "status_ok",
+      "attempts": [{ "target": "{\"status\":\"ok\"}" }]
+    },
+    {
+      "id": "r02",
+      "arrivalMs": 0,
+      "schema": "range",
+      "attempts": [{ "target": "{\"amount\":4,\"approved\":false}" }]
+    },
+    {
+      "id": "r03",
+      "arrivalMs": 10,
+      "schema": "nested",
+      "attempts": [{ "target": "{\"id\":\"t1\",\"items\":[{\"sku\":\"A\",\"qty\":1}]}" }]
+    },
+    {
+      "id": "r04",
+      "arrivalMs": 11,
+      "schema": "large_enum",
+      "attempts": [{ "target": "{\"region\":\"eu-west\"}" }]
+    },
+    {
+      "id": "r05",
+      "arrivalMs": 12,
+      "schema": "ticket",
+      "attempts": [{ "target": "{\"ticket\":\"ok-0\",\"priority\":\"normal\",\"attempts\":0}" }]
+    },
+    {
+      "id": "r06",
+      "arrivalMs": 13,
+      "schema": "status3",
+      "attempts": [{ "target": "{\"status\":\"fail\"}" }]
+    },
+    {
+      "id": "r07",
+      "arrivalMs": 20,
+      "schema": "range",
+      "attempts": [
+        { "target": "{\"amount\":22,\"approved\":true}" },
+        { "target": "{\"amount\":3,\"approved\":false}" }
+      ]
+    },
+    {
+      "id": "r08",
+      "arrivalMs": 20,
+      "schema": "range",
+      "attempts": [
+        { "target": "{\"amount\":22,\"approved\":true}" },
+        { "target": "{\"amount\":22,\"approved\":true}" }
+      ]
+    },
+    {
+      "id": "r09",
+      "arrivalMs": 25,
+      "schema": "nested",
+      "attempts": [
+        { "target": "{\"id\":\"t2\",\"items\":[{\"sku\":\"A\",\"qty\":1},{\"sku\":\"B\",\"qty\":1}]}", "maxTokens": 3 },
+        { "target": "{\"id\":\"t2\",\"items\":[{\"sku\":\"A\",\"qty\":1},{\"sku\":\"B\",\"qty\":1}]}" }
+      ]
+    },
+    {
+      "id": "r10",
+      "arrivalMs": 30,
+      "schema": "large_enum",
+      "attempts": [
+        { "target": "{\"region\":\"us-east\"}", "maxTokens": 2 },
+        { "target": "{\"region\":\"us-east\"}", "maxTokens": 2 }
+      ]
+    },
+    {
+      "id": "r11",
+      "arrivalMs": 42,
+      "schema": "status3",
+      "attempts": [{ "target": "{\"status\":\"retry\"}" }]
+    },
+    {
+      "id": "r12",
+      "arrivalMs": 50,
+      "schema": "ticket",
+      "attempts": [
+        { "target": "{\"ticket\":\"retry-1\",\"priority\":\"urgent\",\"attempts\":1}", "dropAfterTokens": 2 },
+        { "target": "{\"ticket\":\"retry-1\",\"priority\":\"urgent\",\"attempts\":1}" }
+      ]
+    },
+    {
+      "id": "r13",
+      "arrivalMs": 55,
+      "schema": "nested",
+      "attempts": [
+        { "target": "{\"id\":\"t1\",\"items\":[{\"sku\":\"A\",\"qty\":1}]}", "dropAfterTokens": 2 },
+        { "target": "{\"id\":\"t1\",\"items\":[{\"sku\":\"A\",\"qty\":1}]}", "dropAfterTokens": 2 }
+      ]
+    },
+    {
+      "id": "r14",
+      "arrivalMs": 60,
+      "schema": "range",
+      "attempts": [{ "target": "{\"amount\":5,\"approved\":true}" }]
+    }
+  ]
+}

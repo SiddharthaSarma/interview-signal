@@ -1,0 +1,169 @@
+{
+  "simulated": true,
+  "note": "Tool catalog fixture served by tools/list. Annotations are hints only and are treated as untrusted metadata. The server enforces scopes, tenant checks and argument validation independently.",
+  "tools": [
+    {
+      "name": "get_ticket",
+      "title": "Get ticket",
+      "description": "Read one support ticket in the caller's tenant. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string", "minLength": 1, "description": "Ticket id such as T-100" }
+        },
+        "required": ["ticket_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "type": "string" },
+          "priority": { "type": "string" }
+        },
+        "required": ["ticket_id", "title", "status", "priority"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    },
+    {
+      "name": "build_report",
+      "title": "Build ticket report",
+      "description": "Build a small report for the caller's tenant. Emits progress notifications and is cancellable. Read-only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "report_id": { "type": "string", "enum": ["RPT-1"], "description": "Report id" }
+        },
+        "required": ["report_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "report_id": { "type": "string" },
+          "tenant": { "type": "string" },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ticket_id": { "type": "string" },
+                "title": { "type": "string" },
+                "status": { "type": "string" },
+                "priority": { "type": "string" }
+              },
+              "required": ["ticket_id", "title", "status", "priority"],
+              "additionalProperties": false
+            }
+          },
+          "generated_at_tick": { "type": "integer" }
+        },
+        "required": ["report_id", "tenant", "rows", "generated_at_tick"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    },
+    {
+      "name": "update_ticket",
+      "title": "Update ticket",
+      "description": "Change a ticket's priority in the caller's tenant. Consequential write: the host must obtain exact-argument approval and the call must carry an idempotency_key. Emits progress notifications.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string", "minLength": 1, "description": "Ticket id such as T-100" },
+          "priority": { "type": "string", "enum": ["low", "medium", "high"] },
+          "note": { "type": "string", "maxLength": 200 },
+          "idempotency_key": { "type": "string", "minLength": 8, "maxLength": 80, "description": "Stable key for safe retries; the host fills one if omitted" }
+        },
+        "required": ["ticket_id", "priority", "idempotency_key"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string" },
+          "priority": { "type": "string" },
+          "updated": { "type": "boolean" },
+          "version": { "type": "integer" }
+        },
+        "required": ["ticket_id", "priority", "updated", "version"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    },
+    {
+      "name": "summarize_ticket",
+      "title": "Summarize ticket via client sampling",
+      "description": "Read a ticket and ask the client to summarize it through sampling/createMessage. Read-only; requires the client's sampling capability and user approval.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string", "minLength": 1, "description": "Ticket id such as T-100" }
+        },
+        "required": ["ticket_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string" },
+          "summary": { "type": "string" },
+          "sampled": { "type": "boolean" }
+        },
+        "required": ["ticket_id", "summary", "sampled"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    },
+    {
+      "name": "triage_ticket",
+      "title": "Triage ticket with user input",
+      "description": "Ask the user for a priority through elicitation/create and return a triage draft. No side effect; requires the client's elicitation capability.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string", "minLength": 1, "description": "Ticket id such as T-100" }
+        },
+        "required": ["ticket_id"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "ticket_id": { "type": "string" },
+          "priority": { "type": "string" },
+          "confirmed": { "type": "boolean" }
+        },
+        "required": ["ticket_id", "priority", "confirmed"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    },
+    {
+      "name": "workspace_summary",
+      "title": "Summarize a workspace file",
+      "description": "Return a short preview of a file inside the server's configured workspace boundary. Asks the client for roots as a hint, but the server's own boundary is what it enforces.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "uri": { "type": "string", "minLength": 1, "description": "file:// URI inside the workspace" }
+        },
+        "required": ["uri"],
+        "additionalProperties": false
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "uri": { "type": "string" },
+          "bytes": { "type": "integer" },
+          "preview": { "type": "string" }
+        },
+        "required": ["uri", "bytes", "preview"],
+        "additionalProperties": false
+      },
+      "annotations": { "readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false }
+    }
+  ]
+}

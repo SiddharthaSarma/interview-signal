@@ -102,6 +102,12 @@ const TOPIC_META: TopicMeta[] = [
   { id: 'ai-interview-prep', title: 'AI Interview Prep (Roadmap)', category: 'AI', section: 'Start Here', path: 'content/ai-interview-prep.md' },
   { id: 'ai-study-plan', title: 'Study Plan & Projects', category: 'AI', section: 'Start Here', path: 'content/ai-study-plan.md' },
 
+  // Foundations: Math, Data & Classical ML
+  { id: 'ai-math-foundations', title: 'Mathematics, Probability & Statistics for ML', category: 'AI', section: 'Foundations: Math, Data & Classical ML', path: 'content/ai-math-foundations.md' },
+  { id: 'ai-experimentation-causal-inference', title: 'Experimentation & Causal Inference', category: 'AI', section: 'Foundations: Math, Data & Classical ML', path: 'content/ai-experimentation-causal-inference.md' },
+  { id: 'ai-data-centric', title: 'Data-Centric AI: Labels, Feedback & Synthetic Data', category: 'AI', section: 'Foundations: Math, Data & Classical ML', path: 'content/ai-data-centric.md' },
+  { id: 'ai-ml-system-design', title: 'Applied ML System Design', category: 'AI', section: 'Foundations: Math, Data & Classical ML', path: 'content/ai-ml-system-design.md' },
+
   // Model Foundations
   { id: 'ai-ml-fundamentals', title: 'ML Fundamentals', category: 'AI', section: 'Model Foundations', path: 'content/ai-ml-fundamentals.md' },
   { id: 'ai-deep-learning', title: 'Deep Learning', category: 'AI', section: 'Model Foundations', path: 'content/ai-deep-learning.md' },
@@ -119,6 +125,7 @@ const TOPIC_META: TopicMeta[] = [
   // Quality & Production
   { id: 'ai-evaluation', title: 'Evaluation & Metrics', category: 'AI', section: 'Quality & Production', path: 'content/ai-evaluation.md' },
   { id: 'ai-safety', title: 'Safety, Privacy & Reliability', category: 'AI', section: 'Quality & Production', path: 'content/ai-safety.md' },
+  { id: 'ai-responsible-ai', title: 'Responsible AI: Fairness, Human Factors & Governance', category: 'AI', section: 'Quality & Production', path: 'content/ai-responsible-ai.md' },
   { id: 'ai-mlops', title: 'MLOps & Production', category: 'AI', section: 'Quality & Production', path: 'content/ai-mlops.md' },
   { id: 'ai-staff-llm-inference', title: 'Staff LLM Inference & Architecture', category: 'AI', section: 'Quality & Production', path: 'content/ai-staff-llm-inference.md' },
 
@@ -147,6 +154,20 @@ const TOPIC_META: TopicMeta[] = [
   { id: 'ai-interview-questions', title: 'Interview Question Bank', category: 'AI', section: 'Interview Practice', path: 'scripts/sources/ai-interview-questions.md' },
   { id: 'ai-production-questions', title: 'Production AI Interview Questions', category: 'AI', section: 'Interview Practice', path: 'scripts/sources/ai-production-interview-questions.md' },
 
+  // Specialist Tracks
+  { id: 'ai-ranking-recommenders', title: 'Ranking & Recommender Systems', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-ranking-recommenders.md' },
+  { id: 'ai-multimodal-document-voice', title: 'Multimodal, Document & Voice AI', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-multimodal-document-voice.md' },
+  { id: 'ai-reasoning-post-training', title: 'Reasoning, Verifiers & Modern Post-Training', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-reasoning-post-training.md' },
+  { id: 'ai-pretraining-distributed-training', title: 'Pretraining, Scaling & Distributed Training', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-pretraining-distributed-training.md' },
+  { id: 'ai-product-human-oversight', title: 'AI Product & Human Oversight Design', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-product-human-oversight.md' },
+  { id: 'ai-ssm-hybrid-architectures', title: 'SSM & Hybrid Model Architectures', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-ssm-hybrid-architectures.md' },
+  { id: 'ai-multimodal-realtime-serving', title: 'Multimodal & Realtime Serving', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-multimodal-realtime-serving.md' },
+  { id: 'ai-constrained-structured-decoding', title: 'Constrained & Structured Decoding', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-constrained-structured-decoding.md' },
+  { id: 'ai-multi-lora-serving', title: 'Multi-LoRA & Adaptive Model Serving', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-multi-lora-serving.md' },
+  { id: 'ai-sla-error-budgets', title: 'SLA, Error Budgets & Overload Economics', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-sla-error-budgets.md' },
+  { id: 'ai-unknown-output-scheduling', title: 'Unknown-Output & Fan-Out Scheduling', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-unknown-output-scheduling.md' },
+  { id: 'ai-quality-cascades', title: 'Quality-Aware Cascades & Benchmark Uncertainty', category: 'AI', section: 'Specialist Tracks', path: 'content/ai-quality-cascades.md' },
+
   // Career
   { id: 'principal-fullstack', title: 'Principal Engineer (Full-Stack)', category: 'Career', path: 'content/principal-fullstack.md' },
 ];
@@ -158,11 +179,13 @@ export const CATEGORY_SECTION_ORDER: Partial<Record<Category, readonly string[]>
   HLD: ['Fundamentals & Building Blocks', 'Real-World Interview Questions'],
   AI: [
     'Start Here',
+    'Foundations: Math, Data & Classical ML',
     'Model Foundations',
     'LLM Apps & Agents',
     'Quality & Production',
     'Learning: AI Inference Infra',
     'Interview Practice',
+    'Specialist Tracks',
   ],
 };
 
@@ -207,7 +230,7 @@ export const NAV_GROUPS: NavGroup[] = CATEGORY_ORDER.map(name => {
  * Load the original full-notes markdown source for a topic.
  *
  * The archive is scoped to the three note roots that back the shelf:
- * `content/**\/*.md` (88 original notes), `graphs/**\/*.md` (graph notes) and
+ * `content/**\/*.md` (122 original notes), `graphs/**\/*.md` (graph notes) and
  * `scripts/sources/*.md` (the two AI bank source notes). In the Vite build these
  * are bundled as lazy raw-string chunks (`assetsInclude: ['**\/*.md']`). If a
  * note is not part of the bundle (e.g. added after the last deploy), it is

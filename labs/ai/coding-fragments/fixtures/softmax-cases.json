@@ -1,0 +1,631 @@
+{
+  "description": "Fixtures for src/softmax.mjs. JSON has no -Infinity, so masked logits and mask entries are encoded as null and decoded to -Infinity by the tests. Expected values are rounded to 12 decimals; tests also compare against an independent naive reference within 1e-12. NaN/+Infinity cases are tested inline because JSON cannot represent them.",
+  "softmax": [
+    {
+      "name": "plain 1-D",
+      "input": [
+        1,
+        2,
+        3
+      ],
+      "axis": -1,
+      "expected": [
+        0.09003057317,
+        0.244728471055,
+        0.665240955775
+      ]
+    },
+    {
+      "name": "uniform logits",
+      "input": [
+        0,
+        0
+      ],
+      "axis": -1,
+      "expected": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "large positive logits are shifted (same as [0,1,2])",
+      "input": [
+        1000,
+        1001,
+        1002
+      ],
+      "axis": -1,
+      "expected": [
+        0.09003057317,
+        0.244728471055,
+        0.665240955775
+      ]
+    },
+    {
+      "name": "large negative logits are shifted",
+      "input": [
+        -1000,
+        -1000
+      ],
+      "axis": -1,
+      "expected": [
+        0.5,
+        0.5
+      ]
+    },
+    {
+      "name": "saturating logits (exp underflow gives 0, not NaN)",
+      "input": [
+        1000,
+        -1000
+      ],
+      "axis": -1,
+      "expected": [
+        1,
+        0
+      ]
+    },
+    {
+      "name": "masked entry is null in fixture (-Infinity), probability 0",
+      "input": [
+        1,
+        null,
+        2
+      ],
+      "axis": -1,
+      "expected": [
+        0.26894142137,
+        0,
+        0.73105857863
+      ]
+    },
+    {
+      "name": "2-D rows (axis=-1)",
+      "input": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "axis": -1,
+      "expected": [
+        [
+          0.26894142137,
+          0.73105857863
+        ],
+        [
+          0.26894142137,
+          0.73105857863
+        ]
+      ]
+    },
+    {
+      "name": "2-D columns (axis=0)",
+      "input": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "axis": 0,
+      "expected": [
+        [
+          0.119202922022,
+          0.119202922022
+        ],
+        [
+          0.880797077978,
+          0.880797077978
+        ]
+      ]
+    },
+    {
+      "name": "integer input is accepted and computed in float64",
+      "input": [
+        1,
+        2
+      ],
+      "axis": -1,
+      "expected": [
+        0.26894142137,
+        0.73105857863
+      ]
+    }
+  ],
+  "attention": [
+    {
+      "name": "two queries, three keys, two value dims",
+      "Q": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "K": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "mask": null,
+      "expected": {
+        "output": [
+          [
+            1.604448370719,
+            1.59888790732
+          ],
+          [
+            1.40111209268,
+            2.005560463399
+          ]
+        ],
+        "weights": [
+          [
+            0.40111209268,
+            0.19777581464,
+            0.40111209268
+          ],
+          [
+            0.19777581464,
+            0.40111209268,
+            0.40111209268
+          ]
+        ]
+      }
+    },
+    {
+      "name": "masked middle key: hand-checkable weights [0.5, 0, 0.5] and output [2, 1.5]",
+      "Q": [
+        [
+          1,
+          0
+        ]
+      ],
+      "K": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ],
+      "mask": [
+        [
+          0,
+          null,
+          0
+        ]
+      ],
+      "expected": {
+        "output": [
+          [
+            2,
+            1.5
+          ]
+        ],
+        "weights": [
+          [
+            0.5,
+            0,
+            0.5
+          ]
+        ]
+      }
+    },
+    {
+      "name": "each query has a different single valid key",
+      "Q": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "K": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "mask": [
+        [
+          0,
+          null
+        ],
+        [
+          null,
+          0
+        ]
+      ],
+      "expected": {
+        "output": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            2
+          ]
+        ],
+        "weights": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      }
+    }
+  ],
+  "errors": [
+    {
+      "fn": "softmax",
+      "name": "empty 1-D input",
+      "input": [],
+      "axis": -1,
+      "expectedError": "non-empty"
+    },
+    {
+      "fn": "softmax",
+      "name": "all-masked row (all -Infinity)",
+      "input": [
+        null,
+        null
+      ],
+      "axis": -1,
+      "expectedError": "at least one finite score"
+    },
+    {
+      "fn": "softmax",
+      "name": "all-masked row inside a matrix",
+      "input": [
+        [
+          1,
+          2
+        ],
+        [
+          null,
+          null
+        ]
+      ],
+      "axis": -1,
+      "expectedError": "at least one finite score"
+    },
+    {
+      "fn": "softmax",
+      "name": "empty matrix",
+      "input": [],
+      "axis": -1,
+      "expectedError": "non-empty"
+    },
+    {
+      "fn": "softmax",
+      "name": "empty row",
+      "input": [
+        []
+      ],
+      "axis": -1,
+      "expectedError": "non-empty"
+    },
+    {
+      "fn": "softmax",
+      "name": "ragged rows",
+      "input": [
+        [
+          1,
+          2
+        ],
+        [
+          3
+        ]
+      ],
+      "axis": -1,
+      "expectedError": "rectangular"
+    },
+    {
+      "fn": "softmax",
+      "name": "unsupported axis for 1-D input",
+      "input": [
+        1,
+        2
+      ],
+      "axis": 1,
+      "expectedError": "axis must be -1 or 0"
+    },
+    {
+      "fn": "softmax",
+      "name": "unsupported axis for 2-D input",
+      "input": [
+        [
+          1,
+          2
+        ],
+        [
+          3,
+          4
+        ]
+      ],
+      "axis": -2,
+      "expectedError": "axis must be -1 or 0"
+    },
+    {
+      "fn": "softmax",
+      "name": "non-numeric entry",
+      "input": [
+        1,
+        "2"
+      ],
+      "axis": -1,
+      "expectedError": "numeric"
+    },
+    {
+      "fn": "attention",
+      "name": "incompatible Q and K dimensions",
+      "Q": [
+        [
+          1,
+          0
+        ]
+      ],
+      "K": [
+        [
+          1,
+          0,
+          0
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ]
+      ],
+      "mask": null,
+      "expectedError": "incompatible Q, K, V shapes"
+    },
+    {
+      "fn": "attention",
+      "name": "incompatible K and V row counts",
+      "Q": [
+        [
+          1,
+          0
+        ]
+      ],
+      "K": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ]
+      ],
+      "mask": null,
+      "expectedError": "incompatible Q, K, V shapes"
+    },
+    {
+      "fn": "attention",
+      "name": "fully masked query row",
+      "Q": [
+        [
+          1,
+          0
+        ]
+      ],
+      "K": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "mask": [
+        [
+          null,
+          null
+        ]
+      ],
+      "expectedError": "at least one valid key"
+    },
+    {
+      "fn": "attention",
+      "name": "mask shape mismatch",
+      "Q": [
+        [
+          1,
+          0
+        ]
+      ],
+      "K": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "mask": [
+        [
+          0,
+          0,
+          0
+        ]
+      ],
+      "expectedError": "mask must have shape"
+    },
+    {
+      "fn": "attention",
+      "name": "mask value not 0 or -Infinity",
+      "Q": [
+        [
+          1,
+          0
+        ]
+      ],
+      "K": [
+        [
+          1,
+          0
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ]
+      ],
+      "mask": [
+        [
+          1
+        ]
+      ],
+      "expectedError": "mask entries must be 0 or -Infinity"
+    },
+    {
+      "fn": "attention",
+      "name": "empty Q",
+      "Q": [],
+      "K": [
+        [
+          1,
+          0
+        ]
+      ],
+      "V": [
+        [
+          1,
+          0
+        ]
+      ],
+      "mask": null,
+      "expectedError": "non-empty 2-D numeric array"
+    },
+    {
+      "fn": "attention",
+      "name": "empty K",
+      "Q": [
+        [
+          1,
+          0
+        ]
+      ],
+      "K": [],
+      "V": [
+        [
+          1,
+          0
+        ]
+      ],
+      "mask": null,
+      "expectedError": "non-empty 2-D numeric array"
+    }
+  ]
+}

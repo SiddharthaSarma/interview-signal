@@ -1,8 +1,8 @@
 /**
  * The curriculum map — the learning-path and practice-plan layer over the
- * 108-topic reference catalog.
+ * 125-topic reference catalog.
  *
- * `curriculum.json` is the data: a stage registry (26 stages across the seven
+ * `curriculum.json` is the data: a stage registry (29 stages across the seven
  * disciplines) plus exactly one entry per catalog topic. Each entry says where
  * the topic sits in a learning sequence (`track`, `stage`, `order`), what to
  * read first (`prereqs`), what to read next to it (`related`), and what it
@@ -10,7 +10,7 @@
  * (`practice.target` / `practice.priority`).
  *
  * `scripts/validate-curriculum.mjs` (`npm run validate:curriculum`) is the
- * gate: it pins the 108 entries and 26 stages, rejects unknown/duplicate ids,
+ * gate: it pins the 125 entries and 29 stages, rejects unknown/duplicate ids,
  * keeps the per-discipline counts aligned with the catalog, checks stage
  * order, prerequisite ordering and acyclicity, keeps `related` symmetric,
  * ties studio/archive backing to the real lessons and bank, and cross-checks
@@ -92,7 +92,7 @@ export const DISCIPLINE_ORDER: readonly Category[] = ['Basics', 'DSA', 'LLD', 'F
 /** Stage registry, in data order. */
 export const STAGES: readonly CurriculumStage[] = curriculum.stages;
 
-/** All 108 curriculum entries, in data order (by track, then stage, then order). */
+/** All 125 curriculum entries, in data order (by track, then stage, then order). */
 export const CURRICULUM: readonly CurriculumEntry[] = curriculum.entries;
 
 export const PRACTICE_TARGET_LABELS: Record<PracticeTarget, string> = {

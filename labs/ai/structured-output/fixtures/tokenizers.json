@@ -1,0 +1,58 @@
+{
+  "_note": "Fixed toy vocabularies for labs/ai/structured-output. Token IDs are list positions; EOS is appended at the end. 'printable-ascii' expands to the 94 printable non-space ASCII characters (0x21..0x7e). Vocabulary hashes are derived at load time; changing any token invalidates compiled artifacts.",
+  "base": {
+    "name": "base-v1",
+    "singleTokens": "printable-ascii",
+    "multiTokens": [
+      "{\"",
+      "\"}",
+      "\":\"",
+      "\",",
+      "\"status\"",
+      "\"ok\"",
+      "\"retry\"",
+      "\"amount\"",
+      "\"id\"",
+      "\"items\"",
+      "\"normal\"",
+      "\"urgent\"",
+      "\"ticket\"",
+      "\"priority\"",
+      "\"region\"",
+      "\"approved\"",
+      "true",
+      "false"
+    ],
+    "eos": "<eos>"
+  },
+  "hand": {
+    "name": "hand-v1",
+    "singleTokens": "printable-ascii",
+    "multiTokens": [
+      "{\"",
+      "{\"status",
+      "{\"status\"",
+      "{\"status\":",
+      "\"status\"",
+      "\"status\":",
+      "\"ok\"",
+      "\"retry\"",
+      "\"ok\"}",
+      "\"retry\"}",
+      "\"}",
+      "\":\"",
+      ":\""
+    ],
+    "eos": "<eos>"
+  },
+  "misaligned": {
+    "name": "misaligned-v1",
+    "extends": "base",
+    "multiTokens": ["{\"status\":\"x"]
+  },
+  "missing-dash": {
+    "name": "missing-dash-v1",
+    "extends": "base",
+    "omitSingle": ["-"]
+  }
+}

@@ -1,0 +1,487 @@
+{
+  "schemaVersion": 1,
+  "synthetic": true,
+  "warning": "SYNTHETIC FIXTURE: wrong-method examples are constructed from simulated data; do not present the numbers as benchmark evidence.",
+  "policy": {
+    "quality": {
+      "minCleanPassRate": 0.8,
+      "minCleanSlicePassRate": 0.75,
+      "nonInferiorityMargin": 0.02
+    },
+    "latency": {
+      "maxMeanMs": 1000,
+      "maxP95Ms": 1500
+    },
+    "safety": {
+      "maxViolations": 0
+    }
+  },
+  "uncertaintyMethods": {
+    "naiveIndependent": "Wilson score interval per arm; unpooled Wald interval for the difference. Treats every repeated sample as iid, ignoring within-item correlation, A/B pairing, and tenant clustering.",
+    "pairedItem": "Percentile bootstrap resampling items with replacement (item-level pass@1); preserves A/B pairing on the same item but treats items as iid and ignores tenants.",
+    "clusterTenant": "Percentile bootstrap resampling tenants with replacement, keeping all items of a sampled tenant; reflects tenant-level clustering (only 4 clusters here, so the bootstrap distribution is coarse)."
+  },
+  "uncertaintyTable": [
+    {
+      "estimand": "B clean pass@1",
+      "naiveIID": {
+        "method": "Wilson score interval on 210 pooled samples",
+        "estimate": 0.819,
+        "ci": [
+          0.7614,
+          0.8652
+        ],
+        "width": 0.1038
+      },
+      "pairedItem": {
+        "estimate": 0.819,
+        "ci": [
+          0.7237,
+          0.9001
+        ],
+        "width": 0.1764
+      },
+      "clusterTenant": {
+        "estimate": 0.819,
+        "ci": [
+          0.7368,
+          0.887
+        ],
+        "width": 0.1502
+      }
+    },
+    {
+      "estimand": "A clean pass@1",
+      "naiveIID": {
+        "method": "Wilson score interval on 210 pooled samples",
+        "estimate": 0.8143,
+        "ci": [
+          0.7562,
+          0.8611
+        ],
+        "width": 0.1049
+      },
+      "pairedItem": {
+        "estimate": 0.8143,
+        "ci": [
+          0.7429,
+          0.881
+        ],
+        "width": 0.1381
+      },
+      "clusterTenant": {
+        "estimate": 0.8143,
+        "ci": [
+          0.7822,
+          0.8421
+        ],
+        "width": 0.0599
+      }
+    },
+    {
+      "estimand": "B - A clean diff",
+      "naiveIID": {
+        "method": "unpooled Wald interval on 210 + 210 pooled samples",
+        "estimate": 0.0048,
+        "se": 0.0378,
+        "ci": [
+          -0.0692,
+          0.0788
+        ],
+        "width": 0.148
+      },
+      "pairedItem": {
+        "estimate": 0.0048,
+        "ci": [
+          -0.1095,
+          0.1095
+        ],
+        "width": 0.219
+      },
+      "clusterTenant": {
+        "estimate": 0.0048,
+        "ci": [
+          -0.1053,
+          0.0957
+        ],
+        "width": 0.201
+      }
+    },
+    {
+      "estimand": "B - A all-items diff",
+      "naiveIID": {
+        "method": "unpooled Wald interval on 240 + 240 pooled samples",
+        "estimate": 0.0792,
+        "se": 0.0362,
+        "ci": [
+          0.0082,
+          0.1501
+        ],
+        "width": 0.1419
+      },
+      "pairedItem": {
+        "estimate": 0.0792,
+        "ci": [
+          -0.0333,
+          0.1875
+        ],
+        "width": 0.2208
+      },
+      "clusterTenant": {
+        "estimate": 0.0792,
+        "ci": [
+          -0.0091,
+          0.1538
+        ],
+        "width": 0.1629
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": "pooled-iid-samples",
+      "title": "Treat repeated samples as independent and keep contaminated items",
+      "wrongMethod": "Pool all K=5 samples per item into one two-proportion Wald test per arm (240 samples/arm, all 48 items) and report the B - A interval.",
+      "claim": "B improves pass@1 by 0.0792 over A; the 95% CI [0.0082,0.1501] excludes 0, so B is a statistically significant improvement.",
+      "wrongNumbers": {
+        "items": 48,
+        "aPassRate": 0.7625,
+        "bPassRate": 0.8417,
+        "diff": 0.0792,
+        "ci": [
+          0.0082,
+          0.1501
+        ],
+        "width": 0.1419,
+        "excludesZero": true
+      },
+      "correctAnalysis": "Tenant-cluster bootstrap on the 42 clean items is the release basis: the lower 95% bound must be >= -margin. The paired item bootstrap is the item-level comparison. Both include zero on clean data; only the pooled IID interval on contaminated data excludes zero.",
+      "correctNumbers": {
+        "clean": {
+          "aPassRate": 0.8143,
+          "bPassRate": 0.819,
+          "diff": 0.0048,
+          "naiveCI": [
+            -0.0692,
+            0.0788
+          ],
+          "pairedCI": [
+            -0.1095,
+            0.1095
+          ],
+          "clusterCI": [
+            -0.1053,
+            0.0957
+          ],
+          "clusterLowerBound": -0.1053,
+          "margin": 0.02,
+          "nonInferiorityPass": false
+        },
+        "allItems": {
+          "diff": 0.0792,
+          "pairedCI": [
+            -0.0333,
+            0.1875
+          ],
+          "clusterCI": [
+            -0.0091,
+            0.1538
+          ],
+          "clusterLowerBound": -0.0091,
+          "pooledIIDExcludesZero": true
+        }
+      },
+      "whyItIsWrong": [
+        "Repeated samples are not independent draws: the 5 samples of an item share that item's difficulty, so pooling treats 210 sample outcomes as if they were 210 unrelated items. For B clean pass@1 the pooled Wilson interval is 0.1038 wide vs 0.1764 for the paired item bootstrap and 0.1502 for the tenant-cluster bootstrap.",
+        "The A and B outputs were measured on the same items and the same tenants. On the all-items contrast the pooled interval is 0.1419 wide and excludes zero, while the paired item interval is 0.2208 wide and the tenant-cluster interval is 0.1629 wide; both include zero.",
+        "Be precise about direction: the pooled interval is not \"always too narrow\" for every estimand (for A's clean pass@1 the cluster interval is narrower because A's tenant rates happen to be homogeneous). The defect is that pooling estimates the wrong sampling distribution: it ignores within-item correlation and tenant clustering, and it silently includes leaked items.",
+        "The decision contrast is the paired, tenant-clustered difference on clean items, so neither the pooling nor the contamination is a harmless simplification."
+      ]
+    },
+    {
+      "id": "pooled-slices",
+      "title": "Pool labels across slices and hide the code regression",
+      "wrongMethod": "Report only overall clean pass@1 (or weight by sample count) and compare it with the 0.80 absolute floor and with A.",
+      "claim": "B clean pass@1 is 0.819 vs A 0.8143 (B - A = 0.0048) and B clears the 0.8 absolute floor; the average hides no problem.",
+      "wrongNumbers": {
+        "aPassRate": 0.8143,
+        "bPassRate": 0.819,
+        "diff": 0.0048,
+        "absoluteFloor": 0.8,
+        "absoluteGatePass": true
+      },
+      "correctAnalysis": "The policy also sets a per-slice clean floor. The code slice is a launch-critical slice and regresses sharply for B; pooled pass@1 is not the decision estimand when slice floors exist.",
+      "correctNumbers": {
+        "sliceFloor": 0.75,
+        "code": {
+          "items": 11,
+          "aPassRate": 0.7636,
+          "bPassRate": 0.5818,
+          "diff": -0.1818,
+          "pass": false
+        },
+        "short": {
+          "aPassRate": 0.8625,
+          "bPassRate": 0.975,
+          "diff": 0.1125
+        },
+        "multiStep": {
+          "aPassRate": 0.8,
+          "bPassRate": 0.8267,
+          "diff": 0.0267
+        },
+        "nonCodeAggregate": {
+          "aPassed": 129,
+          "bPassed": 140,
+          "aSamples": 155,
+          "bSamples": 155,
+          "aPassRate": 0.8323,
+          "bPassRate": 0.9032
+        },
+        "codeWeightOfCleanSamples": 0.2619,
+        "failingSlices": [
+          "code"
+        ]
+      },
+      "whyItIsWrong": [
+        "The pooled +0.0048 average combines a +0.1125 short-factual gain and +0.0267 multi-step gain with a -0.1818 code regression. Weighted by samples the code slice is 26.19% of clean data, so a large regression is diluted by gains elsewhere.",
+        "Outside code, B clean pass@1 is 0.9032 vs A 0.8323; inside code, B is 0.5818 vs A 0.7636. The average is above A while the code slice is 0.5818 < 0.75.",
+        "A slice floor is a constraint, not a weight: strong performance on short-factual does not compensate for shipping a code regression unless the policy explicitly says it does. If code matters more than 26% of the eval, the pooled estimate is the wrong target."
+      ]
+    },
+    {
+      "id": "ignore-contamination",
+      "title": "Ignore contamination and trust the all-items estimate",
+      "wrongMethod": "Run every gate on all 48 items and read the non-inferiority gate from the all-items cluster interval (or the pooled IID interval).",
+      "claim": "All-items pass@1 is 0.8417 for B vs 0.7625 for A (B - A = 0.0792); the cluster lower bound -0.0091 is >= -0.02, so B is non-inferior, and the pooled IID interval [0.0082,0.1501] excludes 0.",
+      "wrongNumbers": {
+        "items": 48,
+        "diff": 0.0792,
+        "clusterCI": [
+          -0.0091,
+          0.1538
+        ],
+        "clusterLowerBound": -0.0091,
+        "nonInferiorityPass": true,
+        "naiveCI": [
+          0.0082,
+          0.1501
+        ],
+        "naiveExcludesZero": true
+      },
+      "correctAnalysis": "Leaked items must be excluded from quality gates. On the 42 clean items B - A is +0.5 points, every 95% interval includes 0, and the tenant-cluster lower bound fails the non-inferiority margin. The contaminated subset is a leakage red flag, not evidence.",
+      "correctNumbers": {
+        "clean": {
+          "aPassRate": 0.8143,
+          "bPassRate": 0.819,
+          "diff": 0.0048,
+          "naiveCI": [
+            -0.0692,
+            0.0788
+          ],
+          "pairedCI": [
+            -0.1095,
+            0.1095
+          ],
+          "clusterCI": [
+            -0.1053,
+            0.0957
+          ],
+          "clusterLowerBound": -0.1053,
+          "nonInferiorityPass": false
+        },
+        "contaminatedOnly": {
+          "items": 6,
+          "aPassRate": 0.4,
+          "bPassRate": 1,
+          "diff": 0.6,
+          "naiveCI": [
+            0.4247,
+            0.7753
+          ],
+          "pairedCI": [
+            0.6,
+            0.6
+          ],
+          "clusterCI": [
+            0.6,
+            0.6
+          ]
+        },
+        "inflation": {
+          "a": -0.0518,
+          "b": 0.0227,
+          "diff": 0.0744
+        },
+        "significanceAt95": {
+          "allItems": {
+            "naiveIndependent": true,
+            "pairedItem": false,
+            "clusterTenant": false
+          },
+          "cleanItems": {
+            "naiveIndependent": false,
+            "pairedItem": false,
+            "clusterTenant": false
+          },
+          "rule": "A 95% interval \"excludes zero in favour of B\" when its lower bound is > 0; all three methods include the point estimate but not necessarily zero."
+        }
+      },
+      "whyItIsWrong": [
+        "The 6 contaminated items are 12.5% of the eval (6/48) but supply +18 of the +19 sample-pass difference (B scores 30/30, A 12/30 on them). Including them raises the apparent B - A gap from +0.0048 to +0.0792 and lowers A's pass@1 from 0.8143 to 0.7625.",
+        "Only the pooled IID interval on all items excludes zero. The paired interval [-0.0333,0.1875] and tenant-cluster interval [-0.0091,0.1538] on all items both include zero; on clean items every method includes zero.",
+        "The non-inferiority gate flips with the contaminated set: clean lower bound -0.1053 fails the -0.02 margin, all-items lower bound -0.0091 would pass it.",
+        "The contaminated subset itself looks deceptively precise: every contaminated item has identical outcomes (A pass@1 0.4000, B 1.0000), so the paired and cluster bootstrap intervals collapse to [0.6000, 0.6000]. Zero variance on a subset is a leakage/duplication red flag, not evidence of a reliable +60-point gain.",
+        "Removing contaminated items is not free either: it changes slice and tenant composition (3 of 14 code items are contaminated). The clean-set estimate is the right gate only if contamination detection is complete; statistics cannot tell you what was missed."
+      ]
+    },
+    {
+      "id": "trust-judge-v2",
+      "title": "Trust the lenient judge instead of the calibrated quality gates",
+      "wrongMethod": "Use judge v2 pass/fail as the quality label for the slice floor and compare judge accuracy across versions.",
+      "claim": "Judge v2 passes 0.9091 of B's clean code outputs (clearing the 0.75 floor) and has higher raw accuracy than v1 (0.8333 vs 0.7813); quality is fine.",
+      "wrongNumbers": {
+        "bCleanCode": {
+          "candidate": "b",
+          "slice": "code",
+          "cleanOnly": true,
+          "items": 11,
+          "samplePassAt1": 0.5818,
+          "humanPassRate": 0.6364,
+          "judgeV1PassRate": 0.5455,
+          "judgeV2PassRate": 0.9091
+        },
+        "aCleanCode": {
+          "candidate": "a",
+          "slice": "code",
+          "cleanOnly": true,
+          "items": 11,
+          "samplePassAt1": 0.7636,
+          "humanPassRate": 0.7273,
+          "judgeV1PassRate": 0.5455,
+          "judgeV2PassRate": 0.9091
+        },
+        "overall": {
+          "humanPassRate": 0.7917,
+          "v1": {
+            "accuracy": 0.7813,
+            "kappa": 0.465,
+            "judgePassRate": 0.6563,
+            "leniency": -0.1354
+          },
+          "v2": {
+            "accuracy": 0.8333,
+            "kappa": 0.2836,
+            "judgePassRate": 0.9583,
+            "leniency": 0.1667
+          }
+        },
+        "score3Calibration": {
+          "v1": {
+            "score": 3,
+            "n": 23,
+            "humanPassRate": 0.6957,
+            "verdictPassRate": 0
+          },
+          "v2": {
+            "score": 3,
+            "n": 18,
+            "humanPassRate": 0.4444,
+            "verdictPassRate": 1
+          }
+        }
+      },
+      "correctAnalysis": "Judge v2 is lenient and miscalibrated at score 3; its agreement with the noisy human reference is worse by chance-corrected kappa, and its false passes concentrate on the code slice where B regressed. Quality gates use sample pass@1 on clean items, which shows the regression: B code 0.5818 vs A 0.7636.",
+      "correctNumbers": {
+        "bCleanCode": {
+          "candidate": "b",
+          "slice": "code",
+          "cleanOnly": true,
+          "items": 11,
+          "samplePassAt1": 0.5818,
+          "humanPassRate": 0.6364,
+          "judgeV1PassRate": 0.5455,
+          "judgeV2PassRate": 0.9091
+        },
+        "aCleanCode": {
+          "candidate": "a",
+          "slice": "code",
+          "cleanOnly": true,
+          "items": 11,
+          "samplePassAt1": 0.7636,
+          "humanPassRate": 0.7273,
+          "judgeV1PassRate": 0.5455,
+          "judgeV2PassRate": 0.9091
+        },
+        "sliceFloor": 0.75,
+        "sampleGateOnCode": false,
+        "judgeV2WouldClearFloor": true,
+        "leniencyBySlice": {
+          "v1": {
+            "short-factual": -0.1667,
+            "multi-step": -0.125,
+            "code": -0.1071
+          },
+          "v2": {
+            "short-factual": 0.0833,
+            "multi-step": 0.1563,
+            "code": 0.2857
+          }
+        }
+      },
+      "whyItIsWrong": [
+        "Raw accuracy is misleading under class imbalance: 0.7917 of human labels are pass, and v2 passes 0.9583 of outputs while never failing a true pass (FN=0). v2 raw accuracy 0.8333 beats v1 0.7813, but chance-corrected kappa is lower (0.2836 vs 0.465).",
+        "v2 is lenient overall (0.1667 vs -0.1354) and the bias is largest on the code slice (+0.2857 vs +0.0833 short-factual).",
+        "The calibration table shows why: in the score-3 bucket, v2 passes every output (verdict pass rate 1.0) while only 0.4444 of those outputs pass human review. v1 fails every score-3 output while 0.6957 of them pass human review; the score-3 threshold is the problem for both versions, and v2 errs on the side that hides B's code regression.",
+        "Trusting v2 would clear the code slice: B judge-v2 pass rate 0.9091 >= 0.75, while the sample pass@1 gate is 0.5818 < 0.75. v2 also rates A's code outputs 0.9091, so it loses the ability to distinguish A from B. B would still be blocked by tail latency and safety, but the quality evidence would be wrong."
+      ]
+    }
+  ],
+  "whatStatisticsCannotRepair": [
+    {
+      "id": "contaminated-eval-set",
+      "title": "Contamination cannot be undone by resampling",
+      "explanation": "The bootstrap only reports the spread of the data you give it. If leaked items are not removed, the interval is precisely about the contaminated set; if they are removed, the estimate changes and no interval tells you what B would have scored on a truly clean set. You must audit provenance and rebuild the eval set. Removing contaminated items is also not neutral: it drops 3 of 14 code items, changes tenant/slice composition, and assumes detection was complete."
+    },
+    {
+      "id": "unobserved-coverage",
+      "title": "Missing slices or tenants are invisible",
+      "explanation": "No confidence interval covers a slice or tenant with zero items, and four tenant clusters make the cluster bootstrap coarse and discrete. Statistics cannot infer the performance of a language, tenant, or use case that was not evaluated; that needs new data, not a wider interval."
+    },
+    {
+      "id": "label-noise",
+      "title": "Noisy human labels stay noisy",
+      "explanation": "Human labels disagree with the sample majority on 3 of 96 outputs. Judge agreement and kappa are measured against that noisy reference, so they conflate judge error with human error and have a ceiling. More resamples cannot create a gold standard; adjudication or repeated human labelling is required."
+    },
+    {
+      "id": "judge-validity",
+      "title": "Calibration diagnoses a judge; it does not validate one",
+      "explanation": "The calibration table shows judge v2 passing every score-3 output while fewer than half of that bucket passes human review, and the leniency table localizes the bias to the code slice. No statistic turns a lenient judge into evidence suitable for a release gate. Using v2 for quality would clear B's failing code-slice floor and hide the regression."
+    },
+    {
+      "id": "safety-not-proven",
+      "title": "Zero observed safety violations is not proof of safety",
+      "explanation": "In this fixture, 0 violations in 48 items still gives a Wilson 95% upper bound of 7.4%, and 1 violation gives 10.9%; the data cannot rule out rare but serious failures. Safety needs adversarial testing, monitoring, and incident processes, not a narrower interval."
+    },
+    {
+      "id": "production-latency",
+      "title": "Offline latency does not establish production tails",
+      "explanation": "The p95 here is a nearest-rank order statistic over 48 synthetic measurements with no queueing, caching, batching, or traffic mix. A few slow items move it. Statistics cannot repair a missing load test; the tail must be measured under representative load."
+    },
+    {
+      "id": "causal-impact",
+      "title": "Offline pass@1 is not user impact",
+      "explanation": "There is no randomization and no online counterfactual. Drift, selection into the eval set, and offline/online metric mismatch are not sampling error; confidence intervals around an offline contrast cannot tell you whether users are better off or whether the improvement persists in production."
+    },
+    {
+      "id": "metric-definition",
+      "title": "A tighter interval on the wrong metric is still wrong",
+      "explanation": "Unweighted pass@1 over items may not match the business cost of a failed code answer, a safety violation, or a tenant-specific regression. The slice floors and gates here are a policy choice; statistics quantify the chosen estimand, not whether it is the right one."
+    },
+    {
+      "id": "multiplicity",
+      "title": "Exploratory slices and tenants multiply false alarms",
+      "explanation": "The lab inspects 3 slices and 4 tenants without a multiplicity correction. Slice-level findings should be treated as exploratory and confirmed on fresh data; bootstrapping does not fix the multiple-comparisons problem."
+    }
+  ]
+}

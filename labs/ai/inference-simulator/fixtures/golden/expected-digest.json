@@ -1,0 +1,1642 @@
+{
+  "S1": {
+    "base/P0-oracle": {
+      "offered": 81,
+      "succeeded": 79,
+      "goodput": 0.9753,
+      "goodputPerSec": 2.6982,
+      "timeouts": 0,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 248.154,
+        "p95": 1094.042,
+        "p99": 3247.319
+      },
+      "itl": {
+        "p50": 4.78,
+        "p95": 20.82
+      },
+      "total": {
+        "p50": 3287.554,
+        "p95": 8972.403
+      },
+      "kv": {
+        "highWaterTokens": 30360,
+        "highWaterPctOfPool": 89.29,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 1491.4,
+        "maxReservedTokens": 7000,
+        "avgReservedTokensByClass": {
+          "chat": 1100,
+          "long-context": 7000,
+          "long-output": 2200
+        },
+        "underReservedRequests": 0,
+        "reservedWasteTokens": 0
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 91600,
+        "decodeTokens": 29200,
+        "engineSeconds": 29.18,
+        "engineSecondsPerSuccess": 0.3694,
+        "tokensPerSuccess": 1529.1
+      },
+      "branches": {
+        "planned": 81,
+        "finished": 81,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 1,
+          "long-context": 0.6,
+          "long-output": 1
+        },
+        "waitMaxByClass": {
+          "chat": 914.123,
+          "long-context": 2295.951,
+          "long-output": 0
+        }
+      }
+    },
+    "base/P1-mean": {
+      "offered": 81,
+      "succeeded": 80,
+      "goodput": 0.9877,
+      "goodputPerSec": 2.8483,
+      "timeouts": 0,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 274.369,
+        "p95": 1214.314,
+        "p99": 2497.688
+      },
+      "itl": {
+        "p50": 4.84,
+        "p95": 20.82
+      },
+      "total": {
+        "p50": 3383.781,
+        "p95": 8989.923
+      },
+      "kv": {
+        "highWaterTokens": 33558,
+        "highWaterPctOfPool": 98.7,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 1535.9,
+        "maxReservedTokens": 6405,
+        "avgReservedTokensByClass": {
+          "chat": 1205,
+          "long-context": 6405,
+          "long-output": 1605
+        },
+        "underReservedRequests": 7,
+        "reservedWasteTokens": 7770
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 91600,
+        "decodeTokens": 29200,
+        "engineSeconds": 27.988,
+        "engineSecondsPerSuccess": 0.3499,
+        "tokensPerSuccess": 1510
+      },
+      "branches": {
+        "planned": 81,
+        "finished": 81,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 1,
+          "long-context": 0.8,
+          "long-output": 1
+        },
+        "waitMaxByClass": {
+          "chat": 1071.034,
+          "long-context": 1351.785,
+          "long-output": 576.623
+        }
+      }
+    },
+    "base/P2-p95": {
+      "offered": 81,
+      "succeeded": 72,
+      "goodput": 0.8889,
+      "goodputPerSec": 2.4428,
+      "timeouts": 0,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 785.828,
+        "p95": 2339.513,
+        "p99": 4176.41
+      },
+      "itl": {
+        "p50": 4.6,
+        "p95": 20.64
+      },
+      "total": {
+        "p50": 3531.412,
+        "p95": 9091.343
+      },
+      "kv": {
+        "highWaterTokens": 27853,
+        "highWaterPctOfPool": 81.92,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 2130.9,
+        "maxReservedTokens": 7000,
+        "avgReservedTokensByClass": {
+          "chat": 1800,
+          "long-context": 7000,
+          "long-output": 2200
+        },
+        "underReservedRequests": 0,
+        "reservedWasteTokens": 51800
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 91600,
+        "decodeTokens": 29200,
+        "engineSeconds": 29.376,
+        "engineSecondsPerSuccess": 0.408,
+        "tokensPerSuccess": 1677.8
+      },
+      "branches": {
+        "planned": 81,
+        "finished": 81,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.9189,
+          "long-context": 0.4,
+          "long-output": 1
+        },
+        "waitMaxByClass": {
+          "chat": 2662.892,
+          "long-context": 3217.051,
+          "long-output": 1326.931
+        }
+      }
+    },
+    "base/P3-cap": {
+      "offered": 81,
+      "succeeded": 71,
+      "goodput": 0.8765,
+      "goodputPerSec": 2.2624,
+      "timeouts": 1,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 537.568,
+        "p95": 2551.164,
+        "p99": 8788.105
+      },
+      "itl": {
+        "p50": 4.6,
+        "p95": 20.46
+      },
+      "total": {
+        "p50": 2860.925,
+        "p95": 8972.064
+      },
+      "kv": {
+        "highWaterTokens": 22809,
+        "highWaterPctOfPool": 67.09,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 3130.9,
+        "maxReservedTokens": 8000,
+        "avgReservedTokensByClass": {
+          "chat": 2800,
+          "long-context": 8000,
+          "long-output": 3200
+        },
+        "underReservedRequests": 0,
+        "reservedWasteTokens": 132802
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 91600,
+        "decodeTokens": 29198,
+        "engineSeconds": 31.284,
+        "engineSecondsPerSuccess": 0.4406,
+        "tokensPerSuccess": 1701.4
+      },
+      "branches": {
+        "planned": 81,
+        "finished": 80,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.9324,
+          "long-context": 0,
+          "long-output": 1
+        },
+        "waitMaxByClass": {
+          "chat": 2414.037,
+          "long-context": 9104.565,
+          "long-output": 884.794
+        }
+      }
+    },
+    "base/P4-incremental": {
+      "offered": 81,
+      "succeeded": 75,
+      "goodput": 0.9259,
+      "goodputPerSec": 2.1815,
+      "timeouts": 3,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 314.544,
+        "p95": 1829.459,
+        "p99": 3230.958
+      },
+      "itl": {
+        "p50": 5.32,
+        "p95": 20.94
+      },
+      "total": {
+        "p50": 3609.413,
+        "p95": 10239.229
+      },
+      "kv": {
+        "highWaterTokens": 30031,
+        "highWaterPctOfPool": 88.33,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 1194.9,
+        "maxReservedTokens": 6064,
+        "avgReservedTokensByClass": {
+          "chat": 864,
+          "long-context": 6064,
+          "long-output": 1264
+        },
+        "underReservedRequests": 81,
+        "reservedWasteTokens": 0
+      },
+      "preemptions": {
+        "count": 8,
+        "preemptedRequests": 4,
+        "recomputeTokensEstimate": 49299
+      },
+      "work": {
+        "prefillTokens": 138544,
+        "decodeTokens": 28660,
+        "engineSeconds": 34.282,
+        "engineSecondsPerSuccess": 0.4571,
+        "tokensPerSuccess": 2229.4
+      },
+      "branches": {
+        "planned": 81,
+        "finished": 78,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.973,
+          "long-context": 0.2,
+          "long-output": 1
+        },
+        "waitMaxByClass": {
+          "chat": 31.514,
+          "long-context": 1065.314,
+          "long-output": 0
+        }
+      }
+    },
+    "base/P5-quantile-incremental": {
+      "offered": 81,
+      "succeeded": 77,
+      "goodput": 0.9506,
+      "goodputPerSec": 2.4873,
+      "timeouts": 1,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 274.369,
+        "p95": 1353.899,
+        "p99": 3709.754
+      },
+      "itl": {
+        "p50": 4.96,
+        "p95": 20.82
+      },
+      "total": {
+        "p50": 3525.833,
+        "p95": 9449.03
+      },
+      "kv": {
+        "highWaterTokens": 30023,
+        "highWaterPctOfPool": 88.3,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 1930.9,
+        "maxReservedTokens": 6800,
+        "avgReservedTokensByClass": {
+          "chat": 1600,
+          "long-context": 6800,
+          "long-output": 2000
+        },
+        "underReservedRequests": 7,
+        "reservedWasteTokens": 37000
+      },
+      "preemptions": {
+        "count": 3,
+        "preemptedRequests": 3,
+        "recomputeTokensEstimate": 19231
+      },
+      "work": {
+        "prefillTokens": 109600,
+        "decodeTokens": 30332,
+        "engineSeconds": 30.859,
+        "engineSecondsPerSuccess": 0.4008,
+        "tokensPerSuccess": 1817.3
+      },
+      "branches": {
+        "planned": 81,
+        "finished": 80,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.9865,
+          "long-context": 0.4,
+          "long-output": 1
+        },
+        "waitMaxByClass": {
+          "chat": 31.514,
+          "long-context": 1791.577,
+          "long-output": 0
+        }
+      }
+    },
+    "stress/P0-oracle": {
+      "offered": 62,
+      "succeeded": 53,
+      "goodput": 0.8548,
+      "goodputPerSec": 1.7828,
+      "timeouts": 0,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 1005.49,
+        "p95": 5984.603,
+        "p99": 6409.158
+      },
+      "itl": {
+        "p50": 4.78,
+        "p95": 20.64
+      },
+      "total": {
+        "p50": 3698.552,
+        "p95": 13182.832
+      },
+      "kv": {
+        "highWaterTokens": 30568,
+        "highWaterPctOfPool": 89.91,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 1824.2,
+        "maxReservedTokens": 7000,
+        "avgReservedTokensByClass": {
+          "chat": 1100,
+          "long-output": 2200,
+          "long-context": 7000
+        },
+        "underReservedRequests": 0,
+        "reservedWasteTokens": 0
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 81200,
+        "decodeTokens": 31900,
+        "engineSeconds": 27.842,
+        "engineSecondsPerSuccess": 0.5253,
+        "tokensPerSuccess": 2134
+      },
+      "branches": {
+        "planned": 62,
+        "finished": 62,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.9767,
+          "long-context": 0.8,
+          "long-output": 0.5
+        },
+        "waitMaxByClass": {
+          "chat": 1879.639,
+          "long-context": 1454.249,
+          "long-output": 6204.914
+        }
+      }
+    },
+    "stress/P1-mean": {
+      "offered": 62,
+      "succeeded": 49,
+      "goodput": 0.7903,
+      "goodputPerSec": 1.6947,
+      "timeouts": 1,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 1148.522,
+        "p95": 4631.215,
+        "p99": 7150.877
+      },
+      "itl": {
+        "p50": 4.84,
+        "p95": 20.7
+      },
+      "total": {
+        "p50": 4094.749,
+        "p95": 11670.521
+      },
+      "kv": {
+        "highWaterTokens": 34003,
+        "highWaterPctOfPool": 100.01,
+        "overflowEvents": 1,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 1714.7,
+        "maxReservedTokens": 6405,
+        "avgReservedTokensByClass": {
+          "chat": 1205,
+          "long-output": 1605,
+          "long-context": 6405
+        },
+        "underReservedRequests": 19,
+        "reservedWasteTokens": 4515
+      },
+      "preemptions": {
+        "count": 1,
+        "preemptedRequests": 1,
+        "recomputeTokensEstimate": 6916
+      },
+      "work": {
+        "prefillTokens": 87200,
+        "decodeTokens": 32338,
+        "engineSeconds": 27.026,
+        "engineSecondsPerSuccess": 0.5516,
+        "tokensPerSuccess": 2439.6
+      },
+      "branches": {
+        "planned": 62,
+        "finished": 61,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.8837,
+          "long-context": 0.8,
+          "long-output": 0.5
+        },
+        "waitMaxByClass": {
+          "chat": 2486.386,
+          "long-context": 0,
+          "long-output": 6954.423
+        }
+      }
+    },
+    "stress/P2-p95": {
+      "offered": 62,
+      "succeeded": 40,
+      "goodput": 0.6452,
+      "goodputPerSec": 1.3166,
+      "timeouts": 0,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 1427.835,
+        "p95": 5888.092,
+        "p99": 6580.994
+      },
+      "itl": {
+        "p50": 4.84,
+        "p95": 20.64
+      },
+      "total": {
+        "p50": 4309.741,
+        "p95": 13649.323
+      },
+      "kv": {
+        "highWaterTokens": 28730,
+        "highWaterPctOfPool": 84.5,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 2309.7,
+        "maxReservedTokens": 7000,
+        "avgReservedTokensByClass": {
+          "chat": 1800,
+          "long-output": 2200,
+          "long-context": 7000
+        },
+        "underReservedRequests": 0,
+        "reservedWasteTokens": 30100
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 81200,
+        "decodeTokens": 31900,
+        "engineSeconds": 28.494,
+        "engineSecondsPerSuccess": 0.7123,
+        "tokensPerSuccess": 2827.5
+      },
+      "branches": {
+        "planned": 62,
+        "finished": 62,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.7209,
+          "long-context": 0.8,
+          "long-output": 0.3571
+        },
+        "waitMaxByClass": {
+          "chat": 3076.262,
+          "long-context": 2177.529,
+          "long-output": 6376.45
+        }
+      }
+    },
+    "stress/P3-cap": {
+      "offered": 62,
+      "succeeded": 26,
+      "goodput": 0.4194,
+      "goodputPerSec": 0.783,
+      "timeouts": 4,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 2542.9,
+        "p95": 6099.309,
+        "p99": 6191.069
+      },
+      "itl": {
+        "p50": 4.54,
+        "p95": 20.4
+      },
+      "total": {
+        "p50": 5522.198,
+        "p95": 12639.387
+      },
+      "kv": {
+        "highWaterTokens": 22262,
+        "highWaterPctOfPool": 65.48,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 3309.7,
+        "maxReservedTokens": 8000,
+        "avgReservedTokensByClass": {
+          "chat": 2800,
+          "long-output": 3200,
+          "long-context": 8000
+        },
+        "underReservedRequests": 0,
+        "reservedWasteTokens": 92255
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 81200,
+        "decodeTokens": 31745,
+        "engineSeconds": 31.32,
+        "engineSecondsPerSuccess": 1.2046,
+        "tokensPerSuccess": 4344
+      },
+      "branches": {
+        "planned": 62,
+        "finished": 59,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.4884,
+          "long-context": 0.4,
+          "long-output": 0.2143
+        },
+        "waitMaxByClass": {
+          "chat": 6366.171,
+          "long-context": 5236.15,
+          "long-output": 5926.314
+        }
+      }
+    },
+    "stress/P4-incremental": {
+      "offered": 62,
+      "succeeded": 37,
+      "goodput": 0.5968,
+      "goodputPerSec": 1.1424,
+      "timeouts": 20,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 1106.743,
+        "p95": 2999.537,
+        "p99": 4855.717
+      },
+      "itl": {
+        "p50": 20.52,
+        "p95": 21.3
+      },
+      "total": {
+        "p50": 6761.277,
+        "p95": 13744.709
+      },
+      "kv": {
+        "highWaterTokens": 30064,
+        "highWaterPctOfPool": 88.42,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 1373.7,
+        "maxReservedTokens": 6064,
+        "avgReservedTokensByClass": {
+          "chat": 864,
+          "long-output": 1264,
+          "long-context": 6064
+        },
+        "underReservedRequests": 62,
+        "reservedWasteTokens": 0
+      },
+      "preemptions": {
+        "count": 22,
+        "preemptedRequests": 14,
+        "recomputeTokensEstimate": 63518
+      },
+      "work": {
+        "prefillTokens": 135456,
+        "decodeTokens": 27796,
+        "engineSeconds": 30.503,
+        "engineSecondsPerSuccess": 0.8244,
+        "tokensPerSuccess": 4412.2
+      },
+      "branches": {
+        "planned": 62,
+        "finished": 42,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.7442,
+          "long-context": 0.2,
+          "long-output": 0.2857
+        },
+        "waitMaxByClass": {
+          "chat": 1117.263,
+          "long-context": 1263.469,
+          "long-output": 2199.929
+        }
+      }
+    },
+    "stress/P5-quantile-incremental": {
+      "offered": 62,
+      "succeeded": 54,
+      "goodput": 0.871,
+      "goodputPerSec": 1.7313,
+      "timeouts": 3,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 943.375,
+        "p95": 2437.916,
+        "p99": 3893.17
+      },
+      "itl": {
+        "p50": 5.2,
+        "p95": 21.3
+      },
+      "total": {
+        "p50": 4739.983,
+        "p95": 12470.455
+      },
+      "kv": {
+        "highWaterTokens": 30017,
+        "highWaterPctOfPool": 88.29,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 2109.7,
+        "maxReservedTokens": 6800,
+        "avgReservedTokensByClass": {
+          "chat": 1600,
+          "long-output": 2000,
+          "long-context": 6800
+        },
+        "underReservedRequests": 16,
+        "reservedWasteTokens": 23224
+      },
+      "preemptions": {
+        "count": 6,
+        "preemptedRequests": 3,
+        "recomputeTokensEstimate": 36960
+      },
+      "work": {
+        "prefillTokens": 110832,
+        "decodeTokens": 29907,
+        "engineSeconds": 29.304,
+        "engineSecondsPerSuccess": 0.5427,
+        "tokensPerSuccess": 2606.3
+      },
+      "branches": {
+        "planned": 62,
+        "finished": 59,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 0.9535,
+          "long-context": 0.2,
+          "long-output": 0.8571
+        },
+        "waitMaxByClass": {
+          "chat": 265.836,
+          "long-context": 1054.835,
+          "long-output": 237.934
+        }
+      }
+    }
+  },
+  "S2": {
+    "independent-wait-all": {
+      "offered": 8,
+      "succeeded": 3,
+      "goodput": 0.375,
+      "goodputPerSec": 0.1474,
+      "timeouts": 1,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 3148.074,
+        "p95": 8263.596,
+        "p99": 8263.596
+      },
+      "itl": {
+        "p50": 20.46,
+        "p95": 20.58
+      },
+      "total": {
+        "p50": 11168.463,
+        "p95": 14810.969
+      },
+      "kv": {
+        "highWaterTokens": 67964,
+        "highWaterPctOfPool": 56.64,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 14964,
+        "maxReservedTokens": 33024,
+        "avgReservedTokensByClass": {
+          "fanout-1": 2064,
+          "fanout-4": 8256,
+          "fanout-8": 16512,
+          "fanout-16": 33024
+        },
+        "underReservedRequests": 8,
+        "reservedWasteTokens": 0
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 116000,
+        "decodeTokens": 8452,
+        "engineSeconds": 20.22,
+        "engineSecondsPerSuccess": 6.7398,
+        "tokensPerSuccess": 41484
+      },
+      "branches": {
+        "planned": 58,
+        "finished": 58,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "fanout-1": 0.5,
+          "fanout-16": 0,
+          "fanout-4": 0.5,
+          "fanout-8": 0.5
+        },
+        "waitMaxByClass": {
+          "fanout-1": 0,
+          "fanout-16": 7936.889,
+          "fanout-4": 0,
+          "fanout-8": 1173.85
+        }
+      }
+    },
+    "independent-early-exit": {
+      "offered": 8,
+      "succeeded": 3,
+      "goodput": 0.375,
+      "goodputPerSec": 0.2346,
+      "timeouts": 0,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 2748.766,
+        "p95": 7244.855,
+        "p99": 7244.855
+      },
+      "itl": {
+        "p50": 20.28,
+        "p95": 20.58
+      },
+      "total": {
+        "p50": 4683.725,
+        "p95": 11415.881
+      },
+      "kv": {
+        "highWaterTokens": 24986,
+        "highWaterPctOfPool": 20.82,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 14964,
+        "maxReservedTokens": 33024,
+        "avgReservedTokensByClass": {
+          "fanout-1": 2064,
+          "fanout-4": 8256,
+          "fanout-8": 16512,
+          "fanout-16": 33024
+        },
+        "underReservedRequests": 5,
+        "reservedWasteTokens": 41153
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 78480,
+        "decodeTokens": 3087,
+        "engineSeconds": 12.656,
+        "engineSecondsPerSuccess": 4.2187,
+        "tokensPerSuccess": 27189
+      },
+      "branches": {
+        "planned": 58,
+        "finished": 10,
+        "rejectedByVerifier": 2,
+        "earlyExitRequests": 8,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "fanout-1": 0.5,
+          "fanout-16": 0,
+          "fanout-4": 0.5,
+          "fanout-8": 0.5
+        },
+        "waitMaxByClass": {
+          "fanout-1": 0,
+          "fanout-16": 6917.489,
+          "fanout-4": 0,
+          "fanout-8": 1171.87
+        }
+      }
+    },
+    "shared-wait-all": {
+      "offered": 8,
+      "succeeded": 7,
+      "goodput": 0.875,
+      "goodputPerSec": 0.9107,
+      "timeouts": 0,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 348.498,
+        "p95": 567.225,
+        "p99": 567.225
+      },
+      "itl": {
+        "p50": 5.02,
+        "p95": 21.9
+      },
+      "total": {
+        "p50": 2436.94,
+        "p95": 3111.06
+      },
+      "kv": {
+        "highWaterTokens": 16129,
+        "highWaterPctOfPool": 13.44,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 2464,
+        "maxReservedTokens": 3024,
+        "avgReservedTokensByClass": {
+          "fanout-1": 2064,
+          "fanout-8": 2512,
+          "fanout-4": 2256,
+          "fanout-16": 3024
+        },
+        "underReservedRequests": 8,
+        "reservedWasteTokens": 0
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 16000,
+        "decodeTokens": 8452,
+        "engineSeconds": 6.458,
+        "engineSecondsPerSuccess": 0.9225,
+        "tokensPerSuccess": 3493.1
+      },
+      "branches": {
+        "planned": 58,
+        "finished": 58,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "fanout-1": 1,
+          "fanout-16": 0.5,
+          "fanout-4": 1,
+          "fanout-8": 1
+        },
+        "waitMaxByClass": {
+          "fanout-1": 0,
+          "fanout-16": 0,
+          "fanout-4": 0,
+          "fanout-8": 0
+        }
+      }
+    },
+    "shared-early-exit": {
+      "offered": 8,
+      "succeeded": 8,
+      "goodput": 1,
+      "goodputPerSec": 1.2603,
+      "timeouts": 0,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 348.498,
+        "p95": 567.225,
+        "p99": 567.225
+      },
+      "itl": {
+        "p50": 5.74,
+        "p95": 21.9
+      },
+      "total": {
+        "p50": 1639.858,
+        "p95": 2980.98
+      },
+      "kv": {
+        "highWaterTokens": 14474,
+        "highWaterPctOfPool": 12.06,
+        "overflowEvents": 0,
+        "cacheTokens": 0
+      },
+      "reservation": {
+        "avgReservedTokens": 2464,
+        "maxReservedTokens": 3024,
+        "avgReservedTokensByClass": {
+          "fanout-1": 2064,
+          "fanout-8": 2512,
+          "fanout-4": 2256,
+          "fanout-16": 3024
+        },
+        "underReservedRequests": 8,
+        "reservedWasteTokens": 0
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 16000,
+        "decodeTokens": 5499,
+        "engineSeconds": 4.989,
+        "engineSecondsPerSuccess": 0.6236,
+        "tokensPerSuccess": 2687.4
+      },
+      "branches": {
+        "planned": 58,
+        "finished": 14,
+        "rejectedByVerifier": 3,
+        "earlyExitRequests": 8,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "fanout-1": 1,
+          "fanout-16": 1,
+          "fanout-4": 1,
+          "fanout-8": 1
+        },
+        "waitMaxByClass": {
+          "fanout-1": 0,
+          "fanout-16": 0,
+          "fanout-4": 0,
+          "fanout-8": 0
+        }
+      }
+    }
+  },
+  "S3": {
+    "request-count": {
+      "offered": 175,
+      "succeeded": 40,
+      "goodput": 0.2286,
+      "goodputPerSec": 1.6635,
+      "timeouts": 21,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 2336.288,
+        "p95": 3444.51,
+        "p99": 10880.98
+      },
+      "itl": {
+        "p50": 4.66,
+        "p95": 20.1
+      },
+      "total": {
+        "p50": 3037.72,
+        "p95": 5075.588
+      },
+      "kv": {
+        "highWaterTokens": 4684,
+        "highWaterPctOfPool": 58.55,
+        "overflowEvents": 0,
+        "cacheTokens": 512
+      },
+      "reservation": {
+        "avgReservedTokens": 1219.2,
+        "maxReservedTokens": 3584,
+        "avgReservedTokensByClass": {
+          "single": 649,
+          "fanout-8": 3584
+        },
+        "underReservedRequests": 1,
+        "reservedWasteTokens": 131820
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 46612,
+        "decodeTokens": 35540,
+        "engineSeconds": 23.737,
+        "engineSecondsPerSuccess": 0.5934,
+        "tokensPerSuccess": 2053.8
+      },
+      "branches": {
+        "planned": 413,
+        "finished": 338,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "A": 0.5245,
+          "B": 0.4755
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "fanout-8": 0.1471,
+          "single": 0.2482
+        },
+        "waitMaxByClass": {
+          "fanout-8": 11774.824,
+          "single": 3414.828
+        }
+      }
+    },
+    "branch-weighted": {
+      "offered": 175,
+      "succeeded": 75,
+      "goodput": 0.4286,
+      "goodputPerSec": 3.1321,
+      "timeouts": 35,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 1511.529,
+        "p95": 9260.063,
+        "p99": 10506.641
+      },
+      "itl": {
+        "p50": 4.54,
+        "p95": 19.208
+      },
+      "total": {
+        "p50": 2165.196,
+        "p95": 10192.285
+      },
+      "kv": {
+        "highWaterTokens": 3991,
+        "highWaterPctOfPool": 49.89,
+        "overflowEvents": 0,
+        "cacheTokens": 512
+      },
+      "reservation": {
+        "avgReservedTokens": 1060.6,
+        "maxReservedTokens": 3584,
+        "avgReservedTokensByClass": {
+          "single": 649,
+          "fanout-8": 3584
+        },
+        "underReservedRequests": 2,
+        "reservedWasteTokens": 101516
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 42828,
+        "decodeTokens": 30299,
+        "engineSeconds": 23.637,
+        "engineSecondsPerSuccess": 0.3152,
+        "tokensPerSuccess": 975
+      },
+      "branches": {
+        "planned": 413,
+        "finished": 295,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "A": 0.7202,
+          "B": 0.2798
+        },
+        "timedOutBeforeAdmission": 11,
+        "timedOutBeforeAdmissionByClass": {
+          "fanout-8": 11
+        },
+        "goodputByClass": {
+          "fanout-8": 0.1176,
+          "single": 0.5035
+        },
+        "waitMaxByClass": {
+          "fanout-8": 12012.464,
+          "single": 5942.29
+        }
+      }
+    },
+    "branch-weighted-shed-early": {
+      "offered": 175,
+      "succeeded": 77,
+      "goodput": 0.44,
+      "goodputPerSec": 3.3781,
+      "timeouts": 0,
+      "shedEarly": 30,
+      "ttft": {
+        "p50": 1457.899,
+        "p95": 8806.991,
+        "p99": 9563.453
+      },
+      "itl": {
+        "p50": 4.54,
+        "p95": 19.208
+      },
+      "total": {
+        "p50": 2033.15,
+        "p95": 9902.545
+      },
+      "kv": {
+        "highWaterTokens": 3991,
+        "highWaterPctOfPool": 49.89,
+        "overflowEvents": 0,
+        "cacheTokens": 512
+      },
+      "reservation": {
+        "avgReservedTokens": 1074.1,
+        "maxReservedTokens": 3584,
+        "avgReservedTokensByClass": {
+          "single": 649,
+          "fanout-8": 3584
+        },
+        "underReservedRequests": 2,
+        "reservedWasteTokens": 89226
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 37992,
+        "decodeTokens": 29224,
+        "engineSeconds": 22.485,
+        "engineSecondsPerSuccess": 0.292,
+        "tokensPerSuccess": 872.9
+      },
+      "branches": {
+        "planned": 413,
+        "finished": 292,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "A": 0.7271,
+          "B": 0.2729
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "fanout-8": 0.1176,
+          "single": 0.5177
+        },
+        "waitMaxByClass": {
+          "fanout-8": 10146.611,
+          "single": 4345.973
+        }
+      }
+    },
+    "edf": {
+      "offered": 175,
+      "succeeded": 106,
+      "goodput": 0.6057,
+      "goodputPerSec": 4.4082,
+      "timeouts": 21,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 1062.608,
+        "p95": 9320.633,
+        "p99": 10475.36
+      },
+      "itl": {
+        "p50": 4.66,
+        "p95": 19.98
+      },
+      "total": {
+        "p50": 1774.907,
+        "p95": 10261.386
+      },
+      "kv": {
+        "highWaterTokens": 4670,
+        "highWaterPctOfPool": 58.38,
+        "overflowEvents": 0,
+        "cacheTokens": 512
+      },
+      "reservation": {
+        "avgReservedTokens": 1219.2,
+        "maxReservedTokens": 3584,
+        "avgReservedTokensByClass": {
+          "single": 649,
+          "fanout-8": 3584
+        },
+        "underReservedRequests": 2,
+        "reservedWasteTokens": 131973
+      },
+      "preemptions": {
+        "count": 0,
+        "preemptedRequests": 0,
+        "recomputeTokensEstimate": 0
+      },
+      "work": {
+        "prefillTokens": 46612,
+        "decodeTokens": 35482,
+        "engineSeconds": 23.738,
+        "engineSecondsPerSuccess": 0.2239,
+        "tokensPerSuccess": 774.5
+      },
+      "branches": {
+        "planned": 413,
+        "finished": 337,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "A": 0.5269,
+          "B": 0.4731
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "fanout-8": 0.0882,
+          "single": 0.7305
+        },
+        "waitMaxByClass": {
+          "fanout-8": 11775.344,
+          "single": 2126.31
+        }
+      }
+    },
+    "request-count-first-branch": {
+      "offered": 175,
+      "succeeded": 72,
+      "goodput": 0.4114,
+      "goodputPerSec": 3.5566,
+      "timeouts": 1,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 1996.269,
+        "p95": 4588.123,
+        "p99": 5975.295
+      },
+      "itl": {
+        "p50": 5.44,
+        "p95": 21.3
+      },
+      "total": {
+        "p50": 2949.669,
+        "p95": 6968.677
+      },
+      "kv": {
+        "highWaterTokens": 8037,
+        "highWaterPctOfPool": 100.46,
+        "overflowEvents": 10,
+        "cacheTokens": 512
+      },
+      "reservation": {
+        "avgReservedTokens": 668.4,
+        "maxReservedTokens": 749,
+        "avgReservedTokensByClass": {
+          "single": 649,
+          "fanout-8": 749
+        },
+        "underReservedRequests": 35,
+        "reservedWasteTokens": 44462
+      },
+      "preemptions": {
+        "count": 10,
+        "preemptedRequests": 7,
+        "recomputeTokensEstimate": 10975
+      },
+      "work": {
+        "prefillTokens": 50052,
+        "decodeTokens": 48063,
+        "engineSeconds": 19.936,
+        "engineSecondsPerSuccess": 0.2769,
+        "tokensPerSuccess": 1362.7
+      },
+      "branches": {
+        "planned": 413,
+        "finished": 412,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "A": 0.5302,
+          "B": 0.4698
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "fanout-8": 0.3824,
+          "single": 0.4184
+        },
+        "waitMaxByClass": {
+          "fanout-8": 5995.458,
+          "single": 3816.253
+        }
+      }
+    }
+  },
+  "S4": {
+    "steady-state-P5-quantile-incremental": {
+      "offered": 105,
+      "succeeded": 100,
+      "goodput": 0.9524,
+      "goodputPerSec": 2.9548,
+      "timeouts": 4,
+      "shedEarly": 0,
+      "ttft": {
+        "p50": 335.199,
+        "p95": 1417.171,
+        "p99": 1659.325
+      },
+      "itl": {
+        "p50": 5.38,
+        "p95": 21.18
+      },
+      "total": {
+        "p50": 4148.455,
+        "p95": 11795.657
+      },
+      "kv": {
+        "highWaterTokens": 42348,
+        "highWaterPctOfPool": 88.23,
+        "overflowEvents": 0,
+        "cacheTokens": 768
+      },
+      "reservation": {
+        "avgReservedTokens": 1873.5,
+        "maxReservedTokens": 6544,
+        "avgReservedTokensByClass": {
+          "chat": 1344,
+          "long-context": 6544,
+          "long-output": 1744
+        },
+        "underReservedRequests": 17,
+        "reservedWasteTokens": 43361
+      },
+      "preemptions": {
+        "count": 5,
+        "preemptedRequests": 5,
+        "recomputeTokensEstimate": 31847
+      },
+      "work": {
+        "prefillTokens": 142208,
+        "decodeTokens": 45897,
+        "engineSeconds": 33.695,
+        "engineSecondsPerSuccess": 0.3369,
+        "tokensPerSuccess": 1881.1
+      },
+      "branches": {
+        "planned": 105,
+        "finished": 101,
+        "rejectedByVerifier": 0,
+        "earlyExitRequests": 0,
+        "falseAcceptRequests": 0
+      },
+      "fairness": {
+        "serviceShareByTenant": {
+          "default": 1
+        },
+        "timedOutBeforeAdmission": 0,
+        "timedOutBeforeAdmissionByClass": {},
+        "goodputByClass": {
+          "chat": 1,
+          "long-context": 0.5,
+          "long-output": 1
+        },
+        "waitMaxByClass": {
+          "chat": 366.628,
+          "long-context": 2636.302,
+          "long-output": 0
+        }
+      }
+    }
+  }
+}

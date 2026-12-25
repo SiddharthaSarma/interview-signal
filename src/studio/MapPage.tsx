@@ -84,8 +84,8 @@ const MapRow: React.FC<{ entry: CurriculumEntry }> = ({ entry }) => {
 };
 
 /**
- * The learning map: all 108 topics in curriculum order, grouped by discipline
- * and stage. It renders the 88 archive-only topics alongside the 20 studio-backed
+ * The learning map: all 125 topics in curriculum order, grouped by discipline
+ * and stage. It renders the 104 archive-only topics alongside the 21 studio-backed
  * ones, with each topic's practice target/priority and the raw material behind it.
  */
 export const MapPage: React.FC<{ initialDiscipline?: Category }> = ({ initialDiscipline }) => {
@@ -325,7 +325,7 @@ export const MapPage: React.FC<{ initialDiscipline?: Category }> = ({ initialDis
           <strong>How to read a row:</strong> the number is the topic&apos;s place in its stage; the pill is its practice
           plan — <em>In the loop</em> means lessons or the question bank already back it, while <em>Recall cards</em>,{' '}
           <em>Drill pack</em> and <em>Guided lesson</em> mark the planned pack and its priority, with the note&apos;s
-          follow-ups, Q&amp;A or code as the raw material. <a href={`#${paths.library}`}>Shelf view</a> lists the same 108
+          follow-ups, Q&amp;A or code as the raw material. <a href={`#${paths.library}`}>Shelf view</a> lists the same {CURRICULUM.length}
           topics grouped by category and section, and the <a href={`#${paths.learn}`}>guided tracks</a> hold the {ALL_LESSONS.length}
           studio lessons. Practice-plan tags are editorial targets, not available features yet.
         </p>

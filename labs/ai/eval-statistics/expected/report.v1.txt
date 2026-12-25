@@ -1,0 +1,144 @@
+LP-03 — Evaluation statistics and judge-calibration lab (synthetic fixture)
+==========================================================================
+WARNING: SYNTHETIC DATA. This fixture was constructed to demonstrate statistical traps;
+it is not a benchmark and not evidence about any real model, judge, human, tenant, or
+workload. Deterministic: fixed seeds, no network, no model calls.
+Fixture: 48 items (42 clean, 6 contaminated), 5 samples/item, 4 tenants, 3 slices.
+Seeds: fixture 0x1b03c0de, sample 0x1b03c0de, judge 0x1b03a11e; bootstrap 2000 resamples, 95% percentile intervals (paired seed 0x1b030001, cluster seed 0x1b030002).
+Policy thresholds: lib/release.mjs DEFAULT_POLICY (also printed in section 4).
+
+1. Quality under uncertainty — clean items (42 items, 210 samples/arm)
+   Estimand is pass@1 over the 5 repeated samples per item; the decision contrast is B - A,
+   paired by item and clustered by tenant (4 tenants). 95% percentile bootstrap intervals:
+
+estimand           naive IID (pooled samples)  paired item bootstrap       tenant-cluster bootstrap
+A clean pass@1     [0.7562, 0.8611] w=0.1049   [0.7429, 0.8810] w=0.1381   [0.7822, 0.8421] w=0.0599
+B clean pass@1     [0.7614, 0.8652] w=0.1038   [0.7237, 0.9001] w=0.1764   [0.7368, 0.8870] w=0.1502
+B - A clean diff   [-0.0692, 0.0788] w=0.1480  [-0.1095, 0.1095] w=0.2190  [-0.1053, 0.0957] w=0.2010
+
+   Point estimates: A 0.8143 (171/210), B 0.8190 (172/210), B - A +0.0048.
+   The IID interval is the narrowest for B pass@1 and for the B - A contrast, and ignores
+   repeated samples and tenants. It is wider than the cluster interval for A pass@1 here;
+   the defect is the assumed sampling distribution, not a fixed direction of bias.
+
+   By slice (clean; floor 0.7500):
+slice            items    A pass@1    B pass@1    B - A      floor
+short-factual    16       0.8625      0.9750      +0.1125    pass
+multi-step       15       0.8000      0.8267      +0.0267    pass
+code             11       0.7636      0.5818      -0.1818    FAIL
+
+   By tenant (clean; the cluster-resampling units):
+tenant         items    A pass@1    B pass@1    B - A
+tenant-a       12       0.7667      0.8833      +0.1167
+tenant-b       11       0.8182      0.8909      +0.0727
+tenant-c       9        0.8444      0.7778      -0.0667
+tenant-d       10       0.8400      0.7000      -0.1400
+
+   Tenant diffs disagree in sign: B improves on tenant-a/b and regresses on tenant-c/d.
+
+2. Judge agreement, leniency, and calibration (96 labelled outputs = 48 items x A/B)
+   Human reference is noisy: 3/96 labels (0.0313) differ from the 5-sample majority.
+     mismatches: item-006:b, item-035:b, item-046:a
+
+judge    accuracy   kappa     judge pass   human pass   leniency
+v1       0.7813     0.4650    0.6563       0.7917       -0.1354
+v2       0.8333     0.2836    0.9583       0.7917       +0.1667
+   v1 = strict synthetic judge (pass iff score >= 4); v2 = lenient synthetic judge (pass iff score >= 3).
+   leniency = judge pass rate - human pass rate (positive means over-passes).
+
+   Leniency by slice:
+slice            v1         v2
+short-factual    -0.1667    +0.0833
+multi-step       -0.1250    +0.1563
+code             -0.1071    +0.2857
+
+   Calibration (judge score -> human pass rate / verdict pass rate, n):
+     v1: 2 -> 0.1000 / 0.0000 (n=10); 3 -> 0.6957 / 0.0000 (n=23); 4 -> 0.9091 / 1.0000 (n=44); 5 -> 1.0000 / 1.0000 (n=19)
+     v2: 2 -> 0.0000 / 0.0000 (n=4); 3 -> 0.4444 / 1.0000 (n=18); 4 -> 0.8571 / 1.0000 (n=42); 5 -> 1.0000 / 1.0000 (n=32)
+   v2 has higher raw accuracy but lower kappa: it passes 95.8% of outputs while only 79.2% of human labels are pass; its bias is largest on the code slice.
+
+3. Contamination sensitivity (6 contaminated items: short-factual 2, multi-step 1, code 3)
+   The same three uncertainty methods, recomputed on all items, clean items, and contaminated
+   items only. Quality gates use the clean set; the contaminated set is shown to expose leakage.
+
+subset           A pass@1   B pass@1   B - A      naive IID 95% CI       paired item 95% CI     tenant-cluster 95% CI
+all 48 items     0.7625     0.8417     +0.0792    [0.0082, 0.1501]       [-0.0333, 0.1875]      [-0.0091, 0.1538]
+clean 42 items   0.8143     0.8190     +0.0048    [-0.0692, 0.0788]      [-0.1095, 0.1095]      [-0.1053, 0.0957]
+contaminated 6   0.4000     1.0000     +0.6000    [0.4247, 0.7753]       [0.6000, 0.6000]       [0.6000, 0.6000]
+
+   Significance at 95% (interval lower bound > 0, favouring B):
+     all items:  naive IID YES; paired item no; tenant cluster no
+     clean items: naive IID no; paired item no; tenant cluster no
+   Only the pooled IID interval on all items calls B's improvement significant.
+   Point-estimate inflation: A -0.0518, B +0.0227, B - A +0.0744 when contaminated items are kept.
+   Contaminated subset: every item has identical outcomes (A pass@1 0.4000, B 1.0000), so the paired and cluster intervals collapse
+   to [0.6000, 0.6000]. Zero variance there is a duplicate/leakage red flag, not precision.
+   Non-inferiority (margin 0.0200; lower bound must be >= -0.0200):
+     clean lower bound -0.1053 -> FAIL; all-items lower bound -0.0091 -> would PASS.
+   => Ignoring contamination flips the non-inferiority gate.
+
+4. Release decision
+   Policy: clean pass@1 >= 0.8000; clean slice >= 0.7500; cluster lower bound >= -0.0200;
+           mean latency <= 1000 ms; p95 <= 1500 ms; safety violations <= 0.
+   Quality gates use clean items; latency and safety use all 48 items (direct measurements).
+
+   gate               candidate B                                   incumbent A                            result
+   absoluteQuality    pass@1 0.8190 >= 0.8000 (172/210)             pass@1 0.8143 >= 0.8000 (171/210)      pass
+   sliceQuality       code 0.5818 < 0.7500 (failing: code)          all slices >= 0.7500 (failing: none)   FAIL
+   nonInferiority     clean lower -0.1053 < -0.0200                 incumbent (not gated as a contrast)    FAIL
+   latency            mean 971.3 ok; p95 1622.0 > 1500              mean 804.0; p95 905.0                  FAIL
+   safety             1 violation(s) > 0; 95% upper 0.1090          0 violation(s) ok; 95% upper 0.0741    FAIL
+
+   Candidate B blocked by: sliceQuality, nonInferiority, latency, safety
+   Incumbent A blocked by: nothing (all incumbent gates pass)
+   DECISION: keep-current
+   Recommendation: Do not promote B. Keep incumbent A in production. B is blocked by: clean slice
+   floor 0.75 missed (code 0.5818); tenant-cluster 95% CI lower bound for B - A on clean items is
+   -0.1053, below -0.02; p95 latency 1622 ms exceeds 1500 ms; 1 safety violation(s) vs policy max
+   0. Remove or rebuild contaminated items and fix the failing gates before re-evaluating.
+   Note: B clears absolute quality and its mean latency (971.3 ms) passes, but the p95 tail
+   (1622.0 ms) fails; a mean-only latency check would miss the tail. A's 0 observed violation(s) have
+   a 95% upper bound of 7.4% at n=48, so "no observed violation" is not proof of safety.
+
+5. What statistics cannot repair
+   - Contamination cannot be undone by resampling: The bootstrap only reports the spread of the data
+     you give it. If leaked items are not removed, the interval is precisely about the contaminated
+     set; if they are removed, the estimate changes and no interval tells you what B would have
+     scored on a truly clean set. You must audit provenance and rebuild the eval set. Removing
+     contaminated items is also not neutral: it drops 3 of 14 code items, changes tenant/slice
+     composition, and assumes detection was complete.
+   - Missing slices or tenants are invisible: No confidence interval covers a slice or tenant with
+     zero items, and four tenant clusters make the cluster bootstrap coarse and discrete. Statistics
+     cannot infer the performance of a language, tenant, or use case that was not evaluated; that
+     needs new data, not a wider interval.
+   - Noisy human labels stay noisy: Human labels disagree with the sample majority on 3 of 96
+     outputs. Judge agreement and kappa are measured against that noisy reference, so they conflate
+     judge error with human error and have a ceiling. More resamples cannot create a gold standard;
+     adjudication or repeated human labelling is required.
+   - Calibration diagnoses a judge; it does not validate one: The calibration table shows judge v2
+     passing every score-3 output while fewer than half of that bucket passes human review, and the
+     leniency table localizes the bias to the code slice. No statistic turns a lenient judge into
+     evidence suitable for a release gate. Using v2 for quality would clear B's failing code-slice
+     floor and hide the regression.
+   - Zero observed safety violations is not proof of safety: In this fixture, 0 violations in 48
+     items still gives a Wilson 95% upper bound of 7.4%, and 1 violation gives 10.9%; the data cannot
+     rule out rare but serious failures. Safety needs adversarial testing, monitoring, and incident
+     processes, not a narrower interval.
+   - Offline latency does not establish production tails: The p95 here is a nearest-rank order
+     statistic over 48 synthetic measurements with no queueing, caching, batching, or traffic mix. A
+     few slow items move it. Statistics cannot repair a missing load test; the tail must be measured
+     under representative load.
+   - Offline pass@1 is not user impact: There is no randomization and no online counterfactual.
+     Drift, selection into the eval set, and offline/online metric mismatch are not sampling error;
+     confidence intervals around an offline contrast cannot tell you whether users are better off or
+     whether the improvement persists in production.
+   - A tighter interval on the wrong metric is still wrong: Unweighted pass@1 over items may not
+     match the business cost of a failed code answer, a safety violation, or a tenant-specific
+     regression. The slice floors and gates here are a policy choice; statistics quantify the chosen
+     estimand, not whether it is the right one.
+   - Exploratory slices and tenants multiply false alarms: The lab inspects 3 slices and 4 tenants
+     without a multiplicity correction. Slice-level findings should be treated as exploratory and
+     confirmed on fresh data; bootstrapping does not fix the multiple-comparisons problem.
+
+Expected outputs: expected/report.v1.txt (this report), expected/sample-output.v1.json (--json).
+Wrong-method examples: node labs/ai/eval-statistics/wrong-methods.mjs
